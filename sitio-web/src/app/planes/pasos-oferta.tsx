@@ -1,10 +1,10 @@
 "use client";
 
 import type { OfertaCarrera } from "@/server/db/queries/ofertas";
-import type { Icon } from "@phosphor-icons/react";
+import type { Icon } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { Select } from "@base-ui/react/select";
-import { AndroidLogoIcon, AppleLogoIcon, DesktopIcon } from "@phosphor-icons/react/ssr";
+import { IconBrandAndroid, IconBrandApple, IconDeviceDesktop } from "@tabler/icons-react";
 import { ArrowUpRight, Check, ChevronDown, ChevronRight } from "@withicons/react/line";
 import Image from "next/image";
 import { useState } from "react";
@@ -15,10 +15,10 @@ import { FormularioOferta } from "./formulario-oferta";
 const URL_OFERTA_SIU = "https://guaraniautogestion.fi.uba.ar/g3w/oferta_comisiones";
 
 const PLATAFORMAS: { valor: Plataforma; label: string; icono: Icon }[] = [
-  { valor: "pc", label: "Windows / Linux", icono: DesktopIcon },
-  { valor: "mac", label: "macOS", icono: AppleLogoIcon },
-  { valor: "android", label: "Android", icono: AndroidLogoIcon },
-  { valor: "ios", label: "iPhone / iPad", icono: AppleLogoIcon }
+  { valor: "pc", label: "Windows / Linux", icono: IconDeviceDesktop },
+  { valor: "mac", label: "macOS", icono: IconBrandApple },
+  { valor: "android", label: "Android", icono: IconBrandAndroid },
+  { valor: "ios", label: "iPhone / iPad", icono: IconBrandApple }
 ];
 
 const INSTRUCCIONES_COPIA: Record<Plataforma, { seleccionar: ReactNode; copiar: ReactNode }> = {

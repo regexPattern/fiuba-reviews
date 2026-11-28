@@ -8,13 +8,19 @@ export const env = createEnv({
     LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info")
   },
   client: {
-    NEXT_PUBLIC_BASE_URL: z.url()
+    NEXT_PUBLIC_BASE_URL: z.url(),
+    NEXT_PUBLIC_CONTACTO_LINKEDIN: z.string().min(1),
+    NEXT_PUBLIC_CONTACTO_GITHUB: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
+    NEXT_PUBLIC_CONTACTO_CORREO: z.email()
   },
   runtimeEnv: {
     DATABASE_URL: process.env.DATABASE_URL,
     REVALIDATE_SECRET: process.env.REVALIDATE_SECRET,
     LOG_LEVEL: process.env.LOG_LEVEL,
-    NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL
+    NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL,
+    NEXT_PUBLIC_CONTACTO_LINKEDIN: process.env.NEXT_PUBLIC_CONTACTO_LINKEDIN,
+    NEXT_PUBLIC_CONTACTO_GITHUB: process.env.NEXT_PUBLIC_CONTACTO_GITHUB,
+    NEXT_PUBLIC_CONTACTO_CORREO: process.env.NEXT_PUBLIC_CONTACTO_CORREO
   },
   emptyStringAsUndefined: true,
   skipValidation: process.env.SKIP_ENV_VALIDATION === "1"

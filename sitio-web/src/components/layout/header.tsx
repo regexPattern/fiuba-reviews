@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BotonBuscar, CommandPalette } from "@/components/busqueda/command-palette";
 import { getMateriasVigentes } from "@/server/db/queries/materias";
+import { MenuContacto } from "./menu-contacto";
+import { Navegacion } from "./navegacion";
 
 async function BusquedaGlobal() {
   const materias = await getMateriasVigentes();
@@ -21,9 +23,13 @@ export function Header() {
         >
           FIUBA Reviews
         </Link>
-        <Suspense fallback={<BotonBuscar disabled />}>
-          <BusquedaGlobal />
-        </Suspense>
+        <div className="flex items-center gap-1">
+          <Suspense fallback={<BotonBuscar disabled />}>
+            <BusquedaGlobal />
+          </Suspense>
+          <Navegacion />
+          <MenuContacto />
+        </div>
       </nav>
     </header>
   );
