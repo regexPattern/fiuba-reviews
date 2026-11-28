@@ -1,11 +1,9 @@
 "use client";
 
 import { Field } from "@base-ui/react/field";
-import { Fieldset } from "@base-ui/react/fieldset";
-import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
+import { Slider } from "@base-ui/react/slider";
 import { Star } from "@withicons/react/plush";
-import { useState } from "react";
+import { type PointerEvent, useState } from "react";
 import { MAX_PUNTAJE, MIN_PUNTAJE } from "@/lib/calificaciones";
 import { formatearPuntaje } from "@/lib/utils";
 
@@ -25,58 +23,70 @@ export function SelectorPuntaje({
   const [resaltado, setResaltado] = useState<number | null>(null);
   const mostrado = resaltado ?? valor ?? 0;
 
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "mouse" || event.buttons !== 0) return;
+    setResaltado(calcularPuntaje(event));
+  }
+
   return (
     <Field.Root invalid={invalido} className="group">
-      <Fieldset.Root
-        render={
-          <RadioGroup
-            value={valor ?? null}
-            onValueChange={(valor) => valor !== null && onChange(valor)}
-            onPointerLeave={() => setResaltado(null)}
-          />
-        }
+      <Slider.Root
+        /*
+         * El mínimo es 0 y no MIN_PUNTAJE porque el slider necesita un valor
+         * aun sin puntaje. El 0 solo representa la ausencia de puntaje y nunca
+         * se guarda.
+         */
+        min={0}
+        max={MAX_PUNTAJE}
+        step={0.5}
+        largeStep={1}
+        value={valor ?? 0}
+        onValueChange={(nuevo) => {
+          setResaltado(null);
+          onChange(Math.max(nuevo as number, MIN_PUNTAJE));
+        }}
         className="flex items-center gap-3 py-0.5 md:gap-4 md:py-0.5"
       >
-        <Fieldset.Legend className="min-w-0 flex-1 text-sm text-stone-700 group-data-invalid:text-red-700">
+        <Slider.Label className="min-w-0 flex-1 text-sm text-stone-700 group-data-invalid:text-red-700">
           {label}
-        </Fieldset.Legend>
-        <div className="flex shrink-0">
-          {ESTRELLAS.map((estrella) => (
-            <span
-              key={estrella}
-              className="relative flex size-8 items-center justify-center rounded-md has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-fiuba"
-            >
-              <EstrellaPuntaje relleno={Math.min(Math.max(mostrado - (estrella - 1), 0), 1)} />
-              {[estrella - 0.5, estrella]
-                .filter((puntaje) => puntaje >= MIN_PUNTAJE)
-                .map((puntaje, _, mitades) => (
-                  <Radio.Root
-                    key={puntaje}
-                    value={puntaje}
-                    aria-label={`${formatearPuntaje(puntaje)} de ${MAX_PUNTAJE}`}
-                    onPointerEnter={(event) =>
-                      event.pointerType === "mouse" && setResaltado(puntaje)
-                    }
-                    className={`absolute inset-y-0 cursor-pointer outline-none ${
-                      mitades.length === 1
-                        ? "inset-x-0"
-                        : puntaje % 1 === 0
-                          ? "right-0 w-1/2"
-                          : "left-0 w-1/2"
-                    }`}
-                  />
-                ))}
-            </span>
-          ))}
-        </div>
+        </Slider.Label>
+        <Slider.Control
+          data-base-ui-swipe-ignore
+          className="-ml-2 shrink-0 cursor-pointer touch-none pr-2 select-none rounded-md has-focus-visible:outline-2 has-focus-visible:outline-fiuba"
+        >
+          <Slider.Track
+            onPointerMove={handlePointerMove}
+            onPointerLeave={() => setResaltado(null)}
+            className="relative flex w-40 translate-x-2"
+          >
+            {ESTRELLAS.map((estrella) => (
+              <span key={estrella} className="flex size-8 items-center justify-center">
+                <EstrellaPuntaje relleno={Math.min(Math.max(mostrado - (estrella - 1), 0), 1)} />
+              </span>
+            ))}
+            <Slider.Thumb
+              getAriaValueText={(_, puntaje) =>
+                puntaje > 0 ? `${formatearPuntaje(puntaje)} de ${MAX_PUNTAJE}` : "Sin puntaje"
+              }
+              className="size-0 outline-none"
+            />
+          </Slider.Track>
+        </Slider.Control>
         <span aria-hidden="true" className="w-6 shrink-0 text-right text-sm text-stone-500">
           <span className="font-mono tabular-nums">
             {mostrado > 0 ? formatearPuntaje(mostrado) : "–"}
           </span>
         </span>
-      </Fieldset.Root>
+      </Slider.Root>
     </Field.Root>
   );
+}
+
+/* Devuelve el puntaje correspondiente a la posición del puntero sobre las estrellas, redondeado hacia arriba a media estrella. */
+function calcularPuntaje(event: PointerEvent<HTMLElement>) {
+  const { left, width } = event.currentTarget.getBoundingClientRect();
+  const crudo = ((event.clientX - left) / width) * MAX_PUNTAJE;
+  return Math.min(Math.max(Math.ceil(crudo * 2) / 2, MIN_PUNTAJE), MAX_PUNTAJE);
 }
 
 function EstrellaPuntaje({ relleno }: { relleno: number }) {
