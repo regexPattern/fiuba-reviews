@@ -20,11 +20,11 @@ export function Header() {
         <Link
           href="/"
           aria-label="FIUBA Reviews"
-          className="flex min-h-11 shrink-0 items-center gap-2.5 text-lg font-medium tracking-tight text-stone-900"
+          className="flex min-h-11 shrink-0 items-center gap-2.5 text-base font-medium tracking-tight text-stone-900"
         >
           <span
             aria-hidden="true"
-            className="flex size-8 items-center justify-center relieve bg-fiuba text-sm font-semibold tracking-tighter text-white transition-[translate,box-shadow] duration-100 ease-out [--relieve-alto:2px] [--relieve:var(--color-fiuba-oscuro)] active:translate-y-0.5 active:[--relieve-alto:0px] motion-reduce:transition-none"
+            className="flex size-7 items-center justify-center relieve bg-fiuba text-sm font-semibold tracking-tighter text-white transition-[translate,box-shadow] duration-100 ease-out [--relieve-alto:2px] [--relieve:var(--color-fiuba-oscuro)] active:translate-y-0.5 active:[--relieve-alto:0px] motion-reduce:transition-none"
           >
             FR
           </span>
