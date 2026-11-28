@@ -12,3 +12,12 @@ const FORMATO_PUNTAJE = new Intl.NumberFormat("es-AR", {
 export function formatearPuntaje(puntaje: number) {
   return FORMATO_PUNTAJE.format(puntaje);
 }
+
+/**
+ * Indica si el error viene del servidor. Los errores de Server Components llegan con `digest`, un
+ * hash que genera Next para no mandarle al navegador el mensaje real del error. Con ese hash se lo
+ * encuentra en los logs del servidor.
+ */
+export function esErrorDelServidor(error: unknown) {
+  return error instanceof Error && "digest" in error;
+}

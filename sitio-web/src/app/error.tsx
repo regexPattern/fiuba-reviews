@@ -1,21 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import posthog from "posthog-js";
 import { useEffect } from "react";
 import { PaginaError } from "@/components/error/pagina-error";
+import { esErrorDelServidor } from "@/lib/utils";
 
 export default function Error({ error, retry }: { error: unknown; retry: () => void }) {
+  const esDelServidor = esErrorDelServidor(error);
+
   useEffect(() => {
     console.error(error);
-  }, [error]);
-
-  /*
-   * Los errores de Server Components llegan con `digest`, un hash que genera
-   * Next para no mandarle al navegador el mensaje real del error. Con ese hash
-   * se lo encuentra en los logs del servidor. Para esos errores la página dice
-   * "Error 500", y para los del navegador dice solo "Error".
-   */
-  const esDelServidor = error instanceof Error && "digest" in error;
+    if (!esDelServidor) posthog.captureException(error);
+  }, [error, esDelServidor]);
 
   return (
     <>
