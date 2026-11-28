@@ -45,7 +45,7 @@ export async function SidebarMateria({
               <span className="font-mono text-stone-700 tabular-nums">
                 {formatearCuatrimestre(materia.cuatrimestre)}
               </span>
-              .
+              . Si ves que la oferta está desactualizada, podés colaborar{" "}
             </>
           ) : (
             <>
@@ -53,10 +53,9 @@ export async function SidebarMateria({
               <span className="font-mono text-stone-700 tabular-nums">
                 {materia.equivalencias.map((e) => e.codigo).join(", ")}
               </span>
-              .
+              . Todavía no tenemos su oferta en los planes nuevos, pero podés colaborar{" "}
             </>
-          )}{" "}
-          Si ves que la oferta está desactualizada, podés colaborar{" "}
+          )}
           <Link
             href="/planes"
             className="text-fiuba underline decoration-fiuba/40 underline-offset-2 hover:decoration-fiuba"
