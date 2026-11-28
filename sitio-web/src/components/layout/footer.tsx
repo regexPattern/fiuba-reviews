@@ -1,9 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { IconBrandGithub, IconBrandLinkedin } from "@tabler/icons-react";
-import { Check, Copy, Mail } from "@withicons/react/line";
+import { ArrowUpRight, Check, Copy, Mail } from "@withicons/react/line";
+import Image from "next/image";
 import { useEffect, useState } from "react";
+import githubLogo from "@/assets/github.svg";
+import linkedinLogo from "@/assets/linkedin.svg";
 import { env } from "@/env";
 
 const DURACION_COPIADO_MS = 2000;
@@ -12,12 +14,12 @@ const CONTACTOS: { label: string; href: string; icono: ReactNode }[] = [
   {
     label: "GitHub",
     href: `https://github.com/${env.NEXT_PUBLIC_CONTACTO_GITHUB}`,
-    icono: <IconBrandGithub size={18} aria-hidden="true" className="text-[#181717]" />
+    icono: <Image src={githubLogo} alt="" aria-hidden="true" className="size-[18px]" />
   },
   {
     label: "LinkedIn",
     href: `https://www.linkedin.com/in/${env.NEXT_PUBLIC_CONTACTO_LINKEDIN}`,
-    icono: <IconBrandLinkedin size={18} aria-hidden="true" className="text-[#0a66c2]" />
+    icono: <Image src={linkedinLogo} alt="" aria-hidden="true" className="size-[18px]" />
   }
 ];
 
@@ -37,6 +39,7 @@ export function Footer({ className = "" }: { className?: string }) {
               >
                 {contacto.icono}
                 {contacto.label}
+                <ArrowUpRight size={14} aria-hidden="true" className="text-stone-400" />
               </a>
             </li>
           ))}
@@ -73,10 +76,21 @@ function BotonCopiarCorreo() {
       type="button"
       aria-label="Copiar correo"
       onClick={handleClick}
-      className="boton-terciario"
+      className="boton-terciario relative"
     >
       <Mail size={18} aria-hidden="true" className="text-amber-600" />
-      Correo
+      <span aria-hidden="true" className="grid overflow-hidden">
+        <span
+          className={`col-start-1 row-start-1 transition-[translate,opacity] duration-200 ease-out motion-reduce:transition-none ${estaCopiado ? "-translate-y-full opacity-0" : ""}`}
+        >
+          {env.NEXT_PUBLIC_CONTACTO_CORREO}
+        </span>
+        <span
+          className={`col-start-1 row-start-1 font-medium text-emerald-600 transition-[translate,opacity] duration-200 ease-out motion-reduce:transition-none ${estaCopiado ? "" : "translate-y-full opacity-0"}`}
+        >
+          ¡Copiado!
+        </span>
+      </span>
       {estaCopiado ? (
         <Check size={14} aria-hidden="true" className="text-emerald-600" />
       ) : (
