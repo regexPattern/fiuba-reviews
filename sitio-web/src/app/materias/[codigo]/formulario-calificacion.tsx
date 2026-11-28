@@ -202,7 +202,7 @@ export function FormularioCalificacion({
         </div>
       </Cuerpo>
 
-      <footer className="flex shrink-0 items-center justify-end gap-3 border-t border-stone-200 bg-stone-50 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6">
+      <footer className="flex shrink-0 items-center justify-end gap-3 border-t border-stone-200 bg-stone-50 px-4 pt-3 pb-[calc(0.75rem+3px+env(safe-area-inset-bottom))] md:px-6">
         <p aria-live="polite" className="min-w-0 flex-1 text-sm text-red-700">
           {errorCriterios ?? error}
         </p>

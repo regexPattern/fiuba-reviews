@@ -5,6 +5,7 @@
 - Siempre con `/* */`, incluso los de una línea. En JSX, `{/* */}`.
 - Los docstrings de funciones arrancan con un verbo: "Devuelve…", "Formatea…", "Indica si…".
 - No comentar lo que el nombre o el código ya explican, sobre todo en código interno. Dentro de una función, comentar el porqué y no el qué.
+- No comentar decisiones de UI (estilos, espaciados, clases) salvo que no se puedan inferir fácilmente del código.
 - Cortos e impersonales ("Se invalida…", no "Invalidamos…").
 
 ## Nombres

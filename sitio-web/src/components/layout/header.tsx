@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BotonBuscar, CommandPalette } from "@/components/busqueda/command-palette";
 import { getMateriasVigentes } from "@/server/db/queries/materias";
-import { MenuContacto } from "./menu-contacto";
+import { MenuConfiguracion } from "./menu-configuracion";
 import { Navegacion } from "./navegacion";
 
 async function BusquedaGlobal() {
@@ -19,16 +19,25 @@ export function Header() {
       >
         <Link
           href="/"
-          className="flex min-h-11 items-center text-lg font-medium tracking-tight text-stone-900"
+          aria-label="FIUBA Reviews"
+          className="flex min-h-11 shrink-0 items-center text-lg font-medium tracking-tight text-stone-900"
         >
-          FIUBA Reviews
+          <span
+            aria-hidden="true"
+            className="flex size-8 items-center justify-center relieve bg-fiuba text-sm font-semibold tracking-tighter text-white [--relieve-alto:2px] [--relieve:var(--color-fiuba-oscuro)] sm:hidden"
+          >
+            FR
+          </span>
+          <span aria-hidden="true" className="hidden sm:inline">
+            FIUBA Reviews
+          </span>
         </Link>
         <div className="flex items-center gap-1">
           <Suspense fallback={<BotonBuscar disabled />}>
             <BusquedaGlobal />
           </Suspense>
           <Navegacion />
-          <MenuContacto />
+          <MenuConfiguracion />
         </div>
       </nav>
     </header>

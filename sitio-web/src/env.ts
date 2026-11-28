@@ -11,7 +11,8 @@ export const env = createEnv({
     NEXT_PUBLIC_BASE_URL: z.url(),
     NEXT_PUBLIC_CONTACTO_LINKEDIN: z.string().min(1),
     NEXT_PUBLIC_CONTACTO_GITHUB: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
-    NEXT_PUBLIC_CONTACTO_CORREO: z.email()
+    NEXT_PUBLIC_CONTACTO_CORREO: z.email(),
+    NEXT_PUBLIC_URL_ESTADISTICAS: z.url()
   },
   runtimeEnv: {
     DATABASE_URL: process.env.DATABASE_URL,
@@ -20,7 +21,8 @@ export const env = createEnv({
     NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL,
     NEXT_PUBLIC_CONTACTO_LINKEDIN: process.env.NEXT_PUBLIC_CONTACTO_LINKEDIN,
     NEXT_PUBLIC_CONTACTO_GITHUB: process.env.NEXT_PUBLIC_CONTACTO_GITHUB,
-    NEXT_PUBLIC_CONTACTO_CORREO: process.env.NEXT_PUBLIC_CONTACTO_CORREO
+    NEXT_PUBLIC_CONTACTO_CORREO: process.env.NEXT_PUBLIC_CONTACTO_CORREO,
+    NEXT_PUBLIC_URL_ESTADISTICAS: process.env.NEXT_PUBLIC_URL_ESTADISTICAS
   },
   emptyStringAsUndefined: true,
   skipValidation: process.env.SKIP_ENV_VALIDATION === "1"

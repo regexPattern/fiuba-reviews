@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* El tema oscuro se activa con la clase `dark` en `<html>` (ver `src/lib/tema.ts`). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-fiuba: oklch(60% 0.141 241.55);
 
