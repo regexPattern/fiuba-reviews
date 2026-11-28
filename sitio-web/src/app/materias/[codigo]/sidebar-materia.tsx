@@ -32,7 +32,7 @@ export async function SidebarMateria({
   return (
     <>
       <header className="shrink-0 divide-y divide-stone-200 border-b border-stone-200">
-        <h1 className="flex min-h-14 items-center px-4 py-2 text-stone-900">
+        <h1 className="flex min-h-14 items-center px-4 py-2 text-stone-900 md:px-6">
           <span className="flex flex-1 items-baseline gap-2">
             <span className="min-w-0 flex-1 text-base/5 font-medium tracking-tight">
               {materia.nombre}
@@ -40,7 +40,7 @@ export async function SidebarMateria({
             <span className="shrink-0 font-mono text-sm/5">{materia.codigo}</span>
           </span>
         </h1>
-        <p className="px-4 py-3 text-sm text-stone-500">
+        <p className="px-4 py-3 text-sm text-stone-500 md:px-6">
           {materia.cuatrimestre ? (
             <>
               Última actualización de cátedras en{" "}

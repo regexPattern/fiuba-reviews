@@ -28,12 +28,12 @@ export function ListaCatedras({
   const resultados = useMemo(() => buscar(debouncedQuery), [buscar, debouncedQuery]);
 
   if (catedras.length === 0) {
-    return <p className="p-4 text-sm">Esta materia no tiene cátedras todavía.</p>;
+    return <p className="p-4 text-sm md:px-6">Esta materia no tiene cátedras todavía.</p>;
   }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 px-2 pt-3 pb-1">
+      <div className="shrink-0 px-2 pt-3 pb-1 md:px-3">
         <label className="relative block">
           <span className="sr-only">Filtrar cátedras por docente</span>
           <input
@@ -58,7 +58,7 @@ export function ListaCatedras({
         aria-label="Cátedras"
         className="min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain"
       >
-        <ul className="space-y-1.5 p-2">
+        <ul className="space-y-1.5 p-2 md:px-3">
           {resultados.map(({ item: catedra, matches }) => (
             <li key={catedra.codigo}>
               <Link
@@ -87,7 +87,7 @@ export function ListaCatedras({
             </li>
           ))}
         </ul>
-        {resultados.length === 0 && <p className="p-4 text-sm text-stone-400">Sin resultados.</p>}
+        {resultados.length === 0 && <p className="p-4 text-sm text-stone-400 md:px-6">Sin resultados.</p>}
       </nav>
     </div>
   );

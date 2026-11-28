@@ -129,6 +129,11 @@
 }
 
 @layer base {
+  /* Reserva el lugar de la scrollbar para que el layout no salte entre páginas con y sin scroll. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   /* 16px por defecto en los campos: con menos, iOS hace zoom al enfocar. Desde
   * `md` cada campo puede achicarse con `md:text-*`; sin `md:` vuelve el zoom. */
   input,
