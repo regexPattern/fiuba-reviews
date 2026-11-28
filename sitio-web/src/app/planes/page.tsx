@@ -21,13 +21,11 @@ export default async function Page() {
           Ofertas de comisiones
         </h1>
         <p className="text-base/relaxed text-stone-700">
-          Las cátedras de cada materia salen de la oferta de comisiones del SIU, pero cada alumno
-          solo puede ver la de su propia carrera. Por eso, desde el 1C2025 las ofertas se actualizan
-          gracias a alumnos de cada carrera que comparten la suya.
-        </p>
-        <p className="text-base/relaxed text-stone-500">
-          Antes se usaba la oferta horaria pública de la que se nutría Dolly FIUBA, que dejó de
-          actualizarse en el 1C2024.
+          Ni la facultad ni el SIU publican las ofertas de comisiones de cada cuatrimestre, así que la
+          única forma de conseguirlas es sacarlas del SIU. Pero cada alumno solo puede ver la de su
+          propia carrera: yo, por ejemplo, solo tengo acceso a la de Ingeniería en Informática. Por
+          eso, desde el 1C2025 las ofertas se actualizan gracias a alumnos de cada carrera que
+          comparten la suya.
         </p>
       </header>
 

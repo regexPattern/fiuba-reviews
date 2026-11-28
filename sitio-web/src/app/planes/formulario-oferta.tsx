@@ -2,17 +2,19 @@
 
 import type { OfertaCarrera } from "@/server/db/queries/ofertas";
 import type { ReactNode } from "react";
-import { LoaderCircle, Send } from "@withicons/react/line";
 import {
   AlertCircle,
   AlertTriangle,
   CircleCheckBig,
   Handshake,
   PartyPopper,
-  Paste
-} from "@withicons/react/plush";
+  Paste,
+  Send
+} from "@withicons/react/line";
 import { useActionState, useMemo, useState } from "react";
+import { IconoCargando } from "@/components/icono-cargando";
 import { type Cuatrimestre, esPosterior, formatearCuatrimestre } from "@/lib/cuatrimestres";
+import { conDuracionMinima } from "@/lib/utils";
 import { parsearMetadata } from "@fiuba-reviews/parser-siu";
 import { type ResultadoOferta, enviarOferta } from "./actions";
 import { buscarCarrera } from "./utils";
@@ -130,7 +132,7 @@ export function FormularioOferta({ ofertas }: { ofertas: OfertaCarrera[] }) {
   const [resultado, formAction, enviando] = useActionState(
     async (anterior: ResultadoOferta, formData: FormData) => {
       setEditado(false);
-      const resultado = await enviarOferta(anterior, formData);
+      const resultado = await conDuracionMinima(enviarOferta(anterior, formData));
       if (resultado.estado === "enviada") setContenido("");
       return resultado;
     },
@@ -172,7 +174,7 @@ export function FormularioOferta({ ofertas }: { ofertas: OfertaCarrera[] }) {
       </label>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div aria-live="polite" className="min-w-0 flex-1">
+        <div aria-live="polite" className="min-w-0 flex-1 sm:pt-[5.5px]">
           {respuesta.estado === "error" ? (
             <Estado variante="error">{respuesta.mensaje}</Estado>
           ) : (
@@ -185,7 +187,7 @@ export function FormularioOferta({ ofertas }: { ofertas: OfertaCarrera[] }) {
           className="boton-primario self-end disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400 disabled:[--relieve:var(--color-stone-300)] sm:self-start"
         >
           {enviando ? (
-            <LoaderCircle size={16} aria-hidden="true" className="shrink-0 animate-spin" />
+            <IconoCargando />
           ) : (
             <Send size={16} aria-hidden="true" className="shrink-0" />
           )}

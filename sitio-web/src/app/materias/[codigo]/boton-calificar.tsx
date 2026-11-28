@@ -7,6 +7,7 @@ import { Close, PenLine } from "@withicons/react/line";
 import { type ElementType, type ReactNode, useRef, useState, useTransition } from "react";
 import { enviarCalificacion } from "@/app/materias/actions";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { conDuracionMinima } from "@/lib/utils";
 import { type BorradorCalificacion, FormularioCalificacion } from "./formulario-calificacion";
 
 const BORRADOR_VACIO: BorradorCalificacion = {
@@ -43,10 +44,9 @@ export function BotonCalificar({
   function handleSubmit(calificacion: BorradorCalificacion) {
     setError(null);
     startTransition(async () => {
-      const resultado = await enviarCalificacion({
-        codigoDocente: docente.codigo,
-        ...calificacion
-      });
+      const resultado = await conDuracionMinima(
+        enviarCalificacion({ codigoDocente: docente.codigo, ...calificacion })
+      );
 
       if (resultado.estado === "error") {
         setError(resultado.mensaje);

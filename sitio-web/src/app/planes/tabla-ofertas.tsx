@@ -1,17 +1,16 @@
 import type { EstadoOferta, OfertaCarrera } from "@/server/db/queries/ofertas";
+import type { ReactNode } from "react";
 import { type Cuatrimestre, formatearCuatrimestre } from "@/lib/cuatrimestres";
 
-const ETIQUETAS: Record<EstadoOferta, { texto: string; clases: string }> = {
+const SIN_OFERTA = {
+  texto: "Sin oferta",
+  clases: "border-dashed border-stone-300 text-stone-500"
+};
+
+const ETIQUETAS: Partial<Record<EstadoOferta, { texto: string; clases: string }>> = {
   "al-dia": { texto: "Al día", clases: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  "en-proceso": { texto: "En proceso", clases: "bg-sky-50 text-fiuba-oscuro border-sky-200" },
-  desactualizada: {
-    texto: "Desactualizada",
-    clases: "bg-amber-50 text-amber-800 border-amber-200"
-  },
-  "sin-oferta": {
-    texto: "Sin oferta",
-    clases: "border-dashed border-stone-300 text-stone-500"
-  }
+  "en-proceso": { texto: "Procesando", clases: "bg-sky-50 text-fiuba-oscuro border-sky-200" },
+  "sin-oferta": SIN_OFERTA
 };
 
 export function TablaOfertas({
@@ -75,32 +74,59 @@ function Fila({ oferta }: { oferta: OfertaCarrera }) {
           </span>
         )}
       </th>
-      {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- Es una celda de datos, no un control: el texto es dinámico. */}
+      {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
       <td className="px-4 py-2.5 text-right align-top">
-        <span className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:justify-end sm:gap-2">
-          <span className="font-mono text-stone-700 tabular-nums">
-            {oferta.procesada ? formatearCuatrimestre(oferta.procesada) : "–"}
-          </span>
-          <span
-            className={`rounded-full border-[1.5px] px-2 py-px text-xs whitespace-nowrap ${etiqueta.clases}`}
-            title={
-              oferta.recibida
-                ? `Recibimos la oferta del ${formatearCuatrimestre(oferta.recibida)} y se está procesando.`
-                : undefined
-            }
-          >
-            {etiqueta.texto}
-            {oferta.recibida && (
-              <>
-                {" "}
-                <span className="font-mono tabular-nums">
-                  {formatearCuatrimestre(oferta.recibida)}
-                </span>
-              </>
-            )}
-          </span>
+        <span className="flex flex-col items-end gap-1">
+          {oferta.procesada ? (
+            <span className="font-mono text-stone-700 tabular-nums">
+              {formatearCuatrimestre(oferta.procesada)}
+            </span>
+          ) : (
+            oferta.estado === "en-proceso" && <Etiqueta {...SIN_OFERTA} />
+          )}
+          {etiqueta && (
+            <Etiqueta
+              {...etiqueta}
+              title={
+                oferta.recibida
+                  ? `Recibimos la oferta del ${formatearCuatrimestre(oferta.recibida)} y se está procesando.`
+                  : undefined
+              }
+            >
+              {oferta.recibida && (
+                <>
+                  {" "}
+                  <span className="font-mono tabular-nums">
+                    {formatearCuatrimestre(oferta.recibida)}
+                  </span>
+                </>
+              )}
+            </Etiqueta>
+          )}
         </span>
       </td>
     </tr>
+  );
+}
+
+function Etiqueta({
+  texto,
+  clases,
+  title,
+  children
+}: {
+  texto: string;
+  clases: string;
+  title?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <span
+      className={`rounded-full border-[1.5px] px-2 py-px text-xs whitespace-nowrap ${clases}`}
+      title={title}
+    >
+      {texto}
+      {children}
+    </span>
   );
 }

@@ -5,7 +5,7 @@ import { Field } from "@base-ui/react/field";
 import { Fieldset } from "@base-ui/react/fieldset";
 import { Form } from "@base-ui/react/form";
 import { Select } from "@base-ui/react/select";
-import { Check, ChevronsUpDown, LoaderCircle, Send } from "@withicons/react/line";
+import { Check, ChevronsUpDown, Send } from "@withicons/react/line";
 import {
   type ElementType,
   type ReactNode,
@@ -14,6 +14,7 @@ import {
   useRef,
   useState
 } from "react";
+import { IconoCargando } from "@/components/icono-cargando";
 import { CRITERIOS, type Criterio, MAX_CARACTERES_COMENTARIO } from "@/lib/calificaciones";
 import { type Cuatrimestre, formatearCuatrimestre } from "@/lib/cuatrimestres";
 import { SelectorPuntaje } from "./selector-puntaje";
@@ -208,7 +209,7 @@ export function FormularioCalificacion({
         </p>
         <Button type="submit" disabled={enviando} focusableWhenDisabled className="boton-primario">
           {enviando ? (
-            <LoaderCircle size={16} aria-hidden="true" className="shrink-0 animate-spin" />
+            <IconoCargando />
           ) : (
             <Send size={16} aria-hidden="true" className="shrink-0" />
           )}
