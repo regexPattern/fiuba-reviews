@@ -48,8 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="relative flex min-h-dvh flex-col bg-white font-sans antialiased">
         <Header />
         <div className="flex-1 pt-(--header-height)">{children}</div>
-        {/* En desktop, las páginas con `data-app-shell` scrollean por dentro y muestran su propio footer. */}
-        <Footer className="md:[body:has([data-app-shell])_&]:hidden" />
+        <Footer className="con-app-shell:hidden" />
       </body>
     </html>
   );

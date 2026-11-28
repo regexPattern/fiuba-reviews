@@ -3,6 +3,16 @@
 /* El tema oscuro se activa con la clase `dark` en `<html>` (ver `src/lib/tema.ts`). */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Página actual con `data-app-shell`. Con `cacheComponents`, las páginas anteriores siguen en el
+ * DOM ocultas por `<Activity>` (con `display: none` inline), así que se ignoran los shells ocultos.
+ */
+@custom-variant con-app-shell {
+  body:has([data-app-shell]:not([style*="display: none"] *)) & {
+    @slot;
+  }
+}
+
 @theme {
   --color-fiuba: oklch(60% 0.141 241.55);
 

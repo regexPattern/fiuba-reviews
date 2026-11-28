@@ -10,7 +10,6 @@ import {
   useRef,
   useState
 } from "react";
-import { Footer } from "@/components/layout/footer";
 
 const ShellContext = createContext<{ onNavigate: () => void }>({ onNavigate: () => {} });
 export const useMateriaShell = () => useContext(ShellContext);
@@ -114,7 +113,6 @@ export function MateriaShell({
               className="flex min-w-0 flex-1 flex-col md:mt-(--header-height) md:min-h-0 md:overflow-y-auto"
             >
               <main className="min-w-0 flex-1">{children}</main>
-              <Footer className="hidden md:block" />
             </div>
           </div>
         </div>
