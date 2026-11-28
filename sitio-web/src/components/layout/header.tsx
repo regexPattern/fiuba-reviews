@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BotonBuscar, CommandPalette } from "@/components/busqueda/command-palette";
 import { getMateriasVigentes } from "@/server/db/queries/materias";
-import { MenuConfiguracion } from "./menu-configuracion";
 import { Navegacion } from "./navegacion";
 
 async function BusquedaGlobal() {
@@ -47,7 +46,6 @@ export function Header() {
             <Headset size={18} aria-hidden="true" className="text-amber-600" />
             <span className="hidden sm:inline">Contacto</span>
           </button>
-          <MenuConfiguracion />
         </div>
       </nav>
     </header>
