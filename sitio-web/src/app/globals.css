@@ -144,6 +144,6 @@
 }
 
 :root {
-  /* Alto del header fijo, incluido el safe area superior (`viewport-fit=cover`). */
-  --header-height: calc(3.5rem + env(safe-area-inset-top));
+  /* Alto del header fijo, incluidos el borde inferior y el safe area superior (`viewport-fit=cover`). */
+  --header-height: calc(3.5rem + 1px + env(safe-area-inset-top));
 }
