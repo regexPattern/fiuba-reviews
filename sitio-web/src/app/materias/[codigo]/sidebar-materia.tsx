@@ -32,11 +32,13 @@ export async function SidebarMateria({
   return (
     <>
       <header className="shrink-0 divide-y divide-stone-200 border-b border-stone-200">
-        <h1 className="flex items-baseline gap-2 p-4 text-stone-900">
-          <span className="min-w-0 flex-1 text-base/5 font-medium tracking-tight">
-            {materia.nombre}
+        <h1 className="flex min-h-[calc(3.5rem-1px)] items-center px-4 py-2 text-stone-900">
+          <span className="flex flex-1 items-baseline gap-2">
+            <span className="min-w-0 flex-1 text-base/5 font-medium tracking-tight">
+              {materia.nombre}
+            </span>
+            <span className="shrink-0 font-mono text-sm/5">{materia.codigo}</span>
           </span>
-          <span className="shrink-0 font-mono text-sm/5">{materia.codigo}</span>
         </h1>
         <p className="px-4 py-3 text-sm text-stone-500">
           {materia.cuatrimestre ? (

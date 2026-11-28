@@ -73,7 +73,7 @@ export function MateriaShell({
                 onOpenChange={setDrawerAbierto}
                 swipeDirection="left"
               >
-                <Drawer.Trigger className="flex w-full items-center gap-3 px-4 py-3 text-left">
+                <Drawer.Trigger className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left">
                   <span className="min-w-0 flex-1 text-sm font-medium text-stone-900">
                     {titulo}
                   </span>
@@ -89,7 +89,7 @@ export function MateriaShell({
                   <Drawer.Viewport className="fixed inset-0 z-50 flex md:hidden">
                     <Drawer.Popup className="flex h-full w-[85vw] max-w-sm transform-[translateX(var(--drawer-swipe-movement-x))] flex-col border-r border-stone-300 bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-out outline-none data-ending-style:transform-[translateX(-100%)] data-ending-style:duration-[calc(var(--drawer-swipe-strength)*300ms)] data-starting-style:transform-[translateX(-100%)] data-swiping:duration-0 data-swiping:select-none motion-reduce:transition-none">
                       <Drawer.Content className="flex min-h-0 flex-1 flex-col">
-                        <div className="flex shrink-0 items-center justify-between border-b border-stone-300 py-1 pr-1 pl-4">
+                        <div className="flex h-[calc(3.5rem+1px)] shrink-0 items-center justify-between border-b border-stone-300 pr-1.5 pl-4">
                           <Drawer.Title className="text-base tracking-tight text-stone-900">
                             Cátedras
                           </Drawer.Title>
