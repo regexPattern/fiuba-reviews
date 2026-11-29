@@ -4,7 +4,6 @@ import "@fontsource-variable/geist-mono";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { env } from "@/env";
-import { SCRIPT_TEMA } from "@/lib/tema";
 import "./globals.css";
 
 const DESCRIPCION =
@@ -40,11 +39,7 @@ export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    /* El script de tema cambia la clase de `<html>` antes de hidratar. */
-    <html lang="es-AR" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
-      </head>
+    <html lang="es-AR">
       <body className="relative flex min-h-dvh flex-col bg-white font-sans antialiased">
         <Header />
         <div className="flex-1 pt-(--header-height)">{children}</div>
