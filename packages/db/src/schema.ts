@@ -280,7 +280,9 @@ export const calificacionDolly = snakeCase.table(
       foreignColumns: [docente.codigo]
     }),
     index("calificacion_dolly_codigo_docente_idx").on(t.codigoDocente),
-    /* El texto tiene que ser idéntico al que devuelve Postgres para que drizzle-kit no los recree. */
+    /*
+     * El texto tiene que ser idéntico al que devuelve Postgres para que drizzle-kit no los recree.
+     */
     ...COLUMNAS_PUNTAJE.map((columna) =>
       check(
         `calificacion_dolly_${columna}_check`,

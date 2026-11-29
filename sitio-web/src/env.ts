@@ -27,7 +27,9 @@ export const env = createEnv({
     LOG_LEVEL: process.env.LOG_LEVEL,
     POSTHOG_HOST: process.env.POSTHOG_HOST,
     POSTHOG_ASSETS_HOST: process.env.POSTHOG_ASSETS_HOST,
-    /* Las previews no tienen dominio fijo, así que usan la URL que Vercel le asigna a cada deploy. */
+    /*
+     * Las previews no tienen dominio fijo, así que usan la URL que Vercel le asigna a cada deploy.
+     */
     NEXT_PUBLIC_BASE_URL:
       process.env.NEXT_PUBLIC_BASE_URL ||
       (process.env.NEXT_PUBLIC_VERCEL_URL && `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`),
