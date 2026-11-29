@@ -5,7 +5,9 @@ export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
     REVALIDATE_SECRET: z.string().min(32),
-    LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info")
+    LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+    POSTHOG_HOST: z.url().default("https://us.i.posthog.com"),
+    POSTHOG_ASSETS_HOST: z.url().default("https://us-assets.i.posthog.com")
   },
   client: {
     NEXT_PUBLIC_BASE_URL: z.url(),
@@ -13,19 +15,24 @@ export const env = createEnv({
     NEXT_PUBLIC_CONTACTO_GITHUB: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
     NEXT_PUBLIC_URL_ESTADISTICAS: z.url(),
     NEXT_PUBLIC_POSTHOG_KEY: z.string().startsWith("phc_").optional(),
-    NEXT_PUBLIC_POSTHOG_HOST: z.url().default("https://us.i.posthog.com"),
+    NEXT_PUBLIC_POSTHOG_RUTA_PROXY: z
+      .string()
+      .regex(/^\/[\w-]+$/)
+      .default("/k"),
     NEXT_PUBLIC_POSTHOG_UI_HOST: z.url().default("https://us.posthog.com")
   },
   runtimeEnv: {
     DATABASE_URL: process.env.DATABASE_URL,
     REVALIDATE_SECRET: process.env.REVALIDATE_SECRET,
     LOG_LEVEL: process.env.LOG_LEVEL,
+    POSTHOG_HOST: process.env.POSTHOG_HOST,
+    POSTHOG_ASSETS_HOST: process.env.POSTHOG_ASSETS_HOST,
     NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL,
     NEXT_PUBLIC_CONTACTO_LINKEDIN: process.env.NEXT_PUBLIC_CONTACTO_LINKEDIN,
     NEXT_PUBLIC_CONTACTO_GITHUB: process.env.NEXT_PUBLIC_CONTACTO_GITHUB,
     NEXT_PUBLIC_URL_ESTADISTICAS: process.env.NEXT_PUBLIC_URL_ESTADISTICAS,
     NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
-    NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+    NEXT_PUBLIC_POSTHOG_RUTA_PROXY: process.env.NEXT_PUBLIC_POSTHOG_RUTA_PROXY,
     NEXT_PUBLIC_POSTHOG_UI_HOST: process.env.NEXT_PUBLIC_POSTHOG_UI_HOST
   },
   emptyStringAsUndefined: true,
