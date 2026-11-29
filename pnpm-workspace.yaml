@@ -9,5 +9,9 @@ catalog:
   typescript: ^5
 
 allowBuilds:
+  core-js: false
   sharp: false
   unrs-resolver: false
+
+patchedDependencies:
+  eslint-plugin-comment-length: patches/eslint-plugin-comment-length.patch

@@ -1,0 +1,26 @@
+diff --git a/lib/cjs/rules/limit-multi-line-comments/fix.overflow.cjs b/lib/cjs/rules/limit-multi-line-comments/fix.overflow.cjs
+index fcacce2096aa1939d31bfaf91a7f595eccd796c1..c77eac45e6e9647ab99a7fcf9e6f9c901f5d3da4 100644
+--- a/lib/cjs/rules/limit-multi-line-comments/fix.overflow.cjs
++++ b/lib/cjs/rules/limit-multi-line-comments/fix.overflow.cjs
+@@ -8,7 +8,7 @@ function fixOverflowingBlock(fixer, fixableBlock, context) {
+   if (context.comment.lines.length === 1) {
+     return fixer.replaceTextRange(
+       context.comment.range,
+-      `/**
++      `/*
+ ${newValue}
+ ${context.whitespace.string} */`
+     );
+diff --git a/lib/mjs/rules/limit-multi-line-comments/fix.overflow.js b/lib/mjs/rules/limit-multi-line-comments/fix.overflow.js
+index cb05d9972a8a2a8536f3812d634fde8f0d0ab5e4..f5540a3106c03feb9862dc57627e95aa3c032fef 100644
+--- a/lib/mjs/rules/limit-multi-line-comments/fix.overflow.js
++++ b/lib/mjs/rules/limit-multi-line-comments/fix.overflow.js
+@@ -6,7 +6,7 @@ function fixOverflowingBlock(fixer, fixableBlock, context) {
+   if (context.comment.lines.length === 1) {
+     return fixer.replaceTextRange(
+       context.comment.range,
+-      `/**
++      `/*
+ ${newValue}
+ ${context.whitespace.string} */`
+     );
