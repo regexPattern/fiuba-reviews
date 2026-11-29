@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BotonBuscar, CommandPalette } from "@/components/busqueda/command-palette";
 import { getMateriasVigentes } from "@/server/db/queries/materias";
-import { BotonContacto } from "./boton-contacto";
+import { BotonSugerencias } from "./boton-sugerencias";
 import { Navegacion } from "./navegacion";
 
 async function BusquedaGlobal() {
@@ -37,7 +37,7 @@ export function Header() {
             <BusquedaGlobal />
           </Suspense>
           <Navegacion />
-          <BotonContacto />
+          <BotonSugerencias />
         </div>
       </nav>
     </header>
