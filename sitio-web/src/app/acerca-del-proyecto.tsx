@@ -56,8 +56,9 @@ export function AcercaDelProyecto() {
           <p>
             Ahora que Dolly ya no está en funcionamiento, me parece necesario mantener activa una
             plataforma donde los alumnos puedan comentar sobre sus experiencias con las diferentes
-            cátedras. Fue una herramienta invaluable para mí, especialmente durante mis primeros
-            años en la facultad. FIUBA Reviews es mi forma de colaborar con la facu.
+            cátedras. Dolly fue una herramienta invaluable para mí, especialmente durante mis
+            primeros años en la facultad, y espero que FIUBA Reviews mantenga vivo su legado para
+            los futuros ingenieros e ingenieras.
           </p>
         </div>
       </div>
