@@ -1,7 +1,22 @@
-import Image from "next/image";
-import dollyLogo from "@/assets/dolly-logo.png";
-import dollyOveja from "@/assets/dolly-oveja.png";
-import dollyScreenshot from "@/assets/dolly-screenshot.png";
+import dollyEncuesta from "@/assets/dolly-encuesta.webp";
+import dollyResultadosCurso from "@/assets/dolly-resultados-curso.webp";
+import dollyResultadosDocente from "@/assets/dolly-resultados-docente.webp";
+import { type Captura, MazoPolaroids } from "./mazo-polaroids";
+
+const CAPTURAS: Captura[] = [
+  {
+    imagen: dollyEncuesta,
+    alt: "Dolly FIUBA: el formulario para calificar a los docentes de un curso."
+  },
+  {
+    imagen: dollyResultadosCurso,
+    alt: "Dolly FIUBA: los resultados de una materia, con el puntaje de cada curso y sus docentes."
+  },
+  {
+    imagen: dollyResultadosDocente,
+    alt: "Dolly FIUBA: el ranking de todos los docentes que dieron una materia."
+  }
+];
 
 export function AcercaDelProyecto() {
   return (
@@ -9,26 +24,7 @@ export function AcercaDelProyecto() {
       aria-labelledby="acerca-del-proyecto"
       className="grid items-center gap-10 py-12 md:grid-cols-2 md:gap-12 md:py-20"
     >
-      <figure className="min-w-0">
-        <div className="relieve bg-white p-2">
-          <Image
-            src={dollyScreenshot}
-            alt="El sitio original de Dolly FIUBA, con su formulario para calificar docentes."
-            placeholder="blur"
-            sizes="(min-width: 1152px) 528px, (min-width: 768px) calc((100vw - 96px) / 2), calc(100vw - 32px)"
-            className="h-auto w-full rounded-sm"
-          />
-        </div>
-        <figcaption className="mt-6 flex items-center justify-center gap-3 sm:gap-4">
-          <Image
-            src={dollyOveja}
-            alt="La oveja Dolly"
-            sizes="64px"
-            className="size-12 shrink-0 sm:size-16"
-          />
-          <Image src={dollyLogo} alt="Dolly" sizes="176px" className="h-auto w-36 sm:w-44" />
-        </figcaption>
-      </figure>
+      <MazoPolaroids capturas={CAPTURAS} />
       <div className="min-w-0">
         <h2
           id="acerca-del-proyecto"
