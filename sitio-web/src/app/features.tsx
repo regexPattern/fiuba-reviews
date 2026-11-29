@@ -25,7 +25,7 @@ const FEATURES = [
     animacion: "layers",
     titulo: "Nuevos planes, misma historia",
     descripcion:
-      "Las materias de los planes nuevos muestran las cátedras de sus equivalentes, con más de diez años de comentarios de Dolly."
+      "Más de diez años de comentarios de Dolly siguen acá, también en las materias de los planes nuevos."
   },
   {
     icono: Users,
@@ -38,23 +38,22 @@ const FEATURES = [
 
 export function Features() {
   return (
-    <section
-      aria-label="Qué ofrece FIUBA Reviews"
-      className="border-t border-stone-300 py-10 sm:py-12"
-    >
-      <ul className="grid gap-8  sm:grid-cols-2 lg:grid-cols-4">
+    <section aria-label="Qué ofrece FIUBA Reviews" className="pt-14 pb-10 sm:pt-20 sm:pb-12">
+      <ul className="mx-auto grid max-w-4xl gap-x-12 gap-y-8 sm:grid-cols-2">
         {FEATURES.map(({ icono: Icono, animacion, titulo, descripcion }) => (
-          <li key={titulo} className="min-w-0 space-y-3">
-            <span className="flex size-9 items-center justify-center relieve bg-white [--relieve-alto:2px]">
+          <li key={titulo} className="wm-trigger flex min-w-0 gap-4">
+            <span className="flex size-9 shrink-0 items-center justify-center relieve bg-white [--relieve-alto:2px]">
               <Icono
                 size={20}
                 aria-hidden="true"
                 data-wm={animacion}
-                className="wm wm-loop text-fiuba"
+                className="wm wm-hover text-fiuba"
               />
             </span>
-            <h3 className="font-medium tracking-tight text-stone-900">{titulo}</h3>
-            <p className="text-base/relaxed text-pretty text-stone-600">{descripcion}</p>
+            <div className="min-w-0 space-y-1.5">
+              <h3 className="leading-9 font-medium tracking-tight text-stone-900">{titulo}</h3>
+              <p className="text-base/relaxed text-pretty text-stone-600">{descripcion}</p>
+            </div>
           </li>
         ))}
       </ul>
