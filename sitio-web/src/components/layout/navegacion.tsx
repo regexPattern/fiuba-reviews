@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import type { ReactNode } from "react";
 import "@withicons/motion/motion.css";
-import { ChartBar, Compass, Home, Megaphone } from "@withicons/react/line";
+import { ChartBar, Compass, Home, Newspaper } from "@withicons/react/line";
 import Link from "next/link";
 import { env } from "@/env";
 import { GrupoMenuHeader, ItemMenuHeader, MenuHeader } from "./menu-header";
@@ -36,7 +36,7 @@ const SECCIONES: { label: string; paginas: Pagina[] }[] = [
       {
         href: "/planes",
         label: "Ofertas de comisiones",
-        icono: <Megaphone size={18} aria-hidden="true" className="text-stone-500" />
+        icono: <Newspaper size={18} aria-hidden="true" className="text-stone-500" />
       }
     ]
   }
