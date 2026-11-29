@@ -48,6 +48,17 @@ export function AcercaDelProyecto() {
             plataforma donde los alumnos puedan comentar sobre sus experiencias con las diferentes
             cátedras.
           </p>
+          <p>
+            El proyecto arrancó en 2023 con el aval de los autores originales de Dolly, a quienes
+            les pedí permiso para usar sus datos en{" "}
+            <a
+              href="https://github.com/lugfi/dolly/issues/80"
+              className="text-fiuba underline decoration-fiuba/40 underline-offset-2 hover:decoration-fiuba"
+            >
+              un issue de su repositorio
+            </a>
+            . Gracias a eso, sus más de diez años de comentarios siguen disponibles acá.
+          </p>
         </div>
       </div>
     </section>
