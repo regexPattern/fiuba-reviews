@@ -180,9 +180,6 @@ catalogs:
       specifier: ^5
       version: 5.9.3
 
-patchedDependencies:
-  eslint-plugin-comment-length: 7e8c39293b73d0efeadccc70fccaca595a99c5c1db65fb3e37435c22246a07b5
-
 importers:
 
   .:
@@ -192,7 +189,7 @@ importers:
         version: 4.11.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(oxlint@1.94.0)(tailwindcss@4.3.5)(typescript@5.9.3)
       eslint-plugin-comment-length:
         specifier: ^2.3.1
-        version: 2.3.1(patch_hash=7e8c39293b73d0efeadccc70fccaca595a99c5c1db65fb3e37435c22246a07b5)(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
+        version: 2.3.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
       oxfmt:
         specifier: ^0.79.0
         version: 0.79.0
@@ -6287,7 +6284,7 @@ snapshots:
       - '@eslint/css'
       - typescript
 
-  eslint-plugin-comment-length@2.3.1(patch_hash=7e8c39293b73d0efeadccc70fccaca595a99c5c1db65fb3e37435c22246a07b5)(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3):
+  eslint-plugin-comment-length@2.3.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3):
     dependencies:
       '@typescript-eslint/utils': 8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
       eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)

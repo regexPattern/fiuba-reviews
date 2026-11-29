@@ -14,6 +14,3 @@ allowBuilds:
   esbuild: false
   sharp: false
   unrs-resolver: false
-
-patchedDependencies:
-  eslint-plugin-comment-length: patches/eslint-plugin-comment-length.patch
