@@ -2,10 +2,6 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "trailingComma": "none",
   "sortPackageJson": false,
-  "sortTailwindcss": {
-    "stylesheet": "./sitio-web/src/app/globals.css",
-    "functions": ["cn", "clsx", "cva"]
-  },
   "ignorePatterns": [
     "**/.next/**",
     "**/out/**",
@@ -30,5 +26,16 @@
       ["parent", "sibling", "index"],
       "unknown"
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["sitio-web/**"],
+      "options": {
+        "sortTailwindcss": {
+          "stylesheet": "./sitio-web/src/app/globals.css",
+          "functions": ["cn", "clsx", "cva"]
+        }
+      }
+    }
+  ]
 }
