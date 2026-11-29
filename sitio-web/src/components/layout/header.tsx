@@ -1,8 +1,8 @@
-import { Headset } from "@withicons/react/line";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BotonBuscar, CommandPalette } from "@/components/busqueda/command-palette";
 import { getMateriasVigentes } from "@/server/db/queries/materias";
+import { BotonContacto } from "./boton-contacto";
 import { Navegacion } from "./navegacion";
 
 async function BusquedaGlobal() {
@@ -37,15 +37,7 @@ export function Header() {
             <BusquedaGlobal />
           </Suspense>
           <Navegacion />
-          <button
-            type="button"
-            id="boton-comentarios"
-            aria-label="Contacto"
-            className="boton-terciario h-9"
-          >
-            <Headset size={18} aria-hidden="true" className="text-amber-600" />
-            <span className="hidden sm:inline">Contacto</span>
-          </button>
+          <BotonContacto />
         </div>
       </nav>
     </header>
