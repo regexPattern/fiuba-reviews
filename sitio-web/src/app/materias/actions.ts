@@ -75,6 +75,7 @@ export async function enviarCalificacion(entrada: unknown): Promise<ResultadoCal
 
   for (const { codigo } of catedras) updateTag(tags.catedra(codigo));
   updateTag(tags.catedras(docente.codigoMateria));
+  updateTag(tags.estadisticas);
 
   return { estado: "enviada" };
 }
