@@ -2,8 +2,8 @@
   "name": "fiuba-reviews",
   "private": true,
   "scripts": {
-    "lint": "oxlint .",
-    "lint:fix": "oxlint --fix .",
+    "lint": "pnpm --recursive lint",
+    "lint:fix": "pnpm --recursive lint:fix",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "typecheck": "pnpm --recursive typecheck",

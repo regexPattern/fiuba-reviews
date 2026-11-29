@@ -7,6 +7,8 @@
     "./schema": "./src/schema.ts"
   },
   "scripts": {
+    "lint": "oxlint .",
+    "lint:fix": "oxlint --fix .",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

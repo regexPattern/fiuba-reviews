@@ -5,6 +5,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "lint": "oxlint .",
+    "lint:fix": "oxlint --fix .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --dir src"
   },
