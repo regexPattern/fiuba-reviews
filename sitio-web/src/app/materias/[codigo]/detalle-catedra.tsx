@@ -145,7 +145,7 @@ function Comentario({ comentario }: { comentario: ComentarioDocente }) {
       <Quote size={18} aria-hidden="true" className="mt-1 shrink-0 text-stone-400" />
       <p className="min-w-0 flex-1 text-base/relaxed text-stone-700">
         <span className="whitespace-pre-wrap">{comentario.contenido.trim()}</span>
-        {"\u00A0 "}
+        <span className="select-none">{"\u00A0 "}</span>
         <span className="whitespace-nowrap text-stone-400 select-none">
           <span className="text-xs">
             <span className="font-mono tabular-nums">
