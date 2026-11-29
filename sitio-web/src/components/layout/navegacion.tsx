@@ -2,32 +2,43 @@
 
 import type { Route } from "next";
 import type { ReactNode } from "react";
-import { ChartBar, Compass, UserHeart, Home } from "@withicons/react/line";
+import "@withicons/motion/motion.css";
+import { ChartBar, Compass, Home, Megaphone } from "@withicons/react/line";
 import Link from "next/link";
 import { env } from "@/env";
-import { ItemMenuHeader, MenuHeader } from "./menu-header";
+import { GrupoMenuHeader, ItemMenuHeader, MenuHeader } from "./menu-header";
 
 type Pagina = { label: string; icono: ReactNode } & (
   | { href: Route; esExterna?: false }
   | { href: string; esExterna: true }
 );
 
-const PAGINAS: Pagina[] = [
+const SECCIONES: { label: string; paginas: Pagina[] }[] = [
   {
-    href: "/",
-    label: "Inicio",
-    icono: <Home size={18} aria-hidden="true" className="text-fiuba" />
+    label: "Navegación",
+    paginas: [
+      {
+        href: "/",
+        label: "Inicio",
+        icono: <Home size={18} aria-hidden="true" className="text-stone-500" />
+      },
+      {
+        href: env.NEXT_PUBLIC_URL_ESTADISTICAS,
+        label: "Estadísticas",
+        icono: <ChartBar size={18} aria-hidden="true" className="text-stone-500" />,
+        esExterna: true
+      }
+    ]
   },
   {
-    href: "/planes",
     label: "Colaborar",
-    icono: <UserHeart size={18} aria-hidden="true" className="text-emerald-600" />
-  },
-  {
-    href: env.NEXT_PUBLIC_URL_ESTADISTICAS,
-    label: "Estadísticas",
-    icono: <ChartBar size={18} aria-hidden="true" className="text-violet-600" />,
-    esExterna: true
+    paginas: [
+      {
+        href: "/planes",
+        label: "Ofertas de comisiones",
+        icono: <Megaphone size={18} aria-hidden="true" className="text-stone-500" />
+      }
+    ]
   }
 ];
 
@@ -35,16 +46,24 @@ export function Navegacion() {
   return (
     <MenuHeader
       label="Navegación"
-      icono={<Compass size={18} aria-hidden="true" className="text-stone-500" />}
+      icono={
+        <Compass size={18} aria-hidden="true" className="wm wm-hover wm-p-tilt text-stone-500" />
+      }
     >
-      {PAGINAS.map((pagina) => (
-        <ItemMenuHeader
-          key={pagina.href}
-          label={pagina.label}
-          icono={pagina.icono}
-          esExterno={pagina.esExterna}
-          {...(pagina.esExterna ? { href: pagina.href } : { render: <Link href={pagina.href} /> })}
-        />
+      {SECCIONES.map((seccion) => (
+        <GrupoMenuHeader key={seccion.label} label={seccion.label}>
+          {seccion.paginas.map((pagina) => (
+            <ItemMenuHeader
+              key={pagina.href}
+              label={pagina.label}
+              icono={pagina.icono}
+              esExterno={pagina.esExterna}
+              {...(pagina.esExterna
+                ? { href: pagina.href }
+                : { render: <Link href={pagina.href} /> })}
+            />
+          ))}
+        </GrupoMenuHeader>
       ))}
     </MenuHeader>
   );
