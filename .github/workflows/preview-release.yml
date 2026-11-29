@@ -18,6 +18,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - run: npm install --global vercel@latest
-      # El checkout de un tag no tiene branch, así que se asocia el deploy a `preview` para que
-      # tome el dominio fijo de esa branch.
-      - run: vercel deploy --meta githubDeployment=1 --meta githubCommitRef=preview
+      - run: |
+          url=$(vercel deploy)
+          vercel alias set "$url" preview.fiuba-reviews.regexpattern.dev --scope "$VERCEL_ORG_ID"
