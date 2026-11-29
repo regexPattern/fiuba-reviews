@@ -14,7 +14,9 @@ export function crearIndiceDeBusqueda<T>(items: T[], keys: (keyof T & string)[])
     ignoreLocation: true,
     threshold: 0.35,
     includeMatches: true,
-    /* Las palabras separadas por espacios se buscan en cualquier orden y tienen que estar todas. */
+    /*
+     * Las palabras separadas por espacios se buscan en cualquier orden y tienen que estar todas.
+     */
     useExtendedSearch: true
   });
 

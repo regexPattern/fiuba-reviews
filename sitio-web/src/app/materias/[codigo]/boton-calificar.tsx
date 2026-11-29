@@ -122,7 +122,7 @@ export function BotonCalificar({
               <Drawer.Viewport className="fixed inset-0 z-50 flex items-end">
                 <Drawer.Popup
                   finalFocus={botonRef}
-                  className="flex max-h-[calc(100dvh-var(--header-height))] w-full [transform:translateY(var(--drawer-swipe-movement-y))] flex-col rounded-t-xl border-t-[1.5px] border-stone-300 bg-white text-stone-900 transition-transform duration-300 ease-out outline-none data-ending-style:[transform:translateY(100%)] data-ending-style:duration-[calc(var(--drawer-swipe-strength)*300ms)] data-starting-style:[transform:translateY(100%)] data-swiping:duration-0 data-swiping:select-none motion-reduce:transition-none"
+                  className="flex max-h-[calc(100dvh-var(--header-height))] w-full transform-[translateY(var(--drawer-swipe-movement-y))] flex-col rounded-t-xl border-t-[1.5px] border-stone-300 bg-white text-stone-900 transition-transform duration-300 ease-out outline-none data-ending-style:transform-[translateY(100%)] data-ending-style:duration-[calc(var(--drawer-swipe-strength)*300ms)] data-starting-style:transform-[translateY(100%)] data-swiping:duration-0 data-swiping:select-none motion-reduce:transition-none"
                 >
                   <div
                     aria-hidden="true"

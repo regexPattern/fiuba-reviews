@@ -52,7 +52,7 @@ export function SelectorPuntaje({
         </Slider.Label>
         <Slider.Control
           data-base-ui-swipe-ignore
-          className="-ml-2 shrink-0 cursor-pointer touch-none pr-2 select-none rounded-md has-focus-visible:outline-2 has-focus-visible:outline-fiuba"
+          className="-ml-2 shrink-0 cursor-pointer touch-none rounded-md pr-2 select-none has-focus-visible:outline-2 has-focus-visible:outline-fiuba"
         >
           <Slider.Track
             onPointerMove={handlePointerMove}
@@ -82,7 +82,10 @@ export function SelectorPuntaje({
   );
 }
 
-/* Devuelve el puntaje correspondiente a la posición del puntero sobre las estrellas, redondeado hacia arriba a media estrella. */
+/*
+ * Devuelve el puntaje correspondiente a la posición del puntero sobre las estrellas, redondeado
+ * hacia arriba a media estrella.
+ */
 function calcularPuntaje(event: PointerEvent<HTMLElement>) {
   const { left, width } = event.currentTarget.getBoundingClientRect();
   const crudo = ((event.clientX - left) / width) * MAX_PUNTAJE;

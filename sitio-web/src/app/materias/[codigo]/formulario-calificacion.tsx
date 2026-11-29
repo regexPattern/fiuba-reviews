@@ -91,7 +91,7 @@ export function FormularioCalificacion({
 
   return (
     <Form ref={formRef} onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-      <Cuerpo className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-6 md:space-y-0 md:px-6 md:py-6">
+      <Cuerpo className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-6 md:space-y-0 md:p-6">
         <Fieldset.Root>
           <Fieldset.Legend className="mb-1 rotulo text-stone-500 md:mb-2">
             Criterios

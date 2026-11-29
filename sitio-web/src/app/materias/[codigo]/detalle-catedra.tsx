@@ -95,9 +95,9 @@ function ResumenIA({ resumen }: { resumen: string }) {
   return (
     <div className="overflow-hidden relieve bg-white">
       {/*
-        * `px-6` alinea el texto con el de los comentarios, que tienen el ícono
-        * de comillas adelante.
-        */}
+       * `px-6` alinea el texto con el de los comentarios, que tienen el ícono
+       * de comillas adelante.
+       */}
       <p className="px-6 py-5 text-base/relaxed text-stone-700">{resumen}</p>
       <footer className="flex items-center gap-2 border-t border-stone-200 bg-stone-50 px-3 py-2 rotulo text-stone-500">
         <Sparkles size={18} aria-hidden="true" className="shrink-0" />
@@ -109,7 +109,7 @@ function ResumenIA({ resumen }: { resumen: string }) {
 
 function SinComentarios() {
   return (
-    <p className="flex items-center gap-2 rounded-md border-[1.5px] border-dashed border-stone-300 px-3 py-3 text-sm text-stone-500">
+    <p className="flex items-center gap-2 rounded-md border-[1.5px] border-dashed border-stone-300 p-3 text-sm text-stone-500">
       <MessageCircleQuestion size={18} aria-hidden="true" className="shrink-0 text-stone-400" />
       Todavía nadie comentó sobre este docente.
     </p>
@@ -141,7 +141,7 @@ function Comentarios({ id, comentarios }: { id: string; comentarios: ComentarioD
 
 function Comentario({ comentario }: { comentario: ComentarioDocente }) {
   return (
-    <article className="flex gap-2 px-2 py-2">
+    <article className="flex gap-2 p-2">
       <Quote size={18} aria-hidden="true" className="mt-1 shrink-0 text-stone-400" />
       <p className="min-w-0 flex-1 text-base/relaxed text-stone-700">
         <span className="whitespace-pre-wrap">{comentario.contenido.trim()}</span>

@@ -153,7 +153,7 @@ function SelectorPlataforma({
                 <Select.Item
                   key={opcion}
                   value={opcion}
-                  className="flex cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2 pl-2 text-stone-700 outline-none select-none data-highlighted:bg-stone-100 data-highlighted:text-stone-900 data-selected:font-medium data-selected:text-stone-900"
+                  className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-stone-700 outline-none select-none data-highlighted:bg-stone-100 data-highlighted:text-stone-900 data-selected:font-medium data-selected:text-stone-900"
                 >
                   <Icono size={16} aria-hidden="true" className="shrink-0 text-stone-500" />
                   <Select.ItemText className="flex-1">{label}</Select.ItemText>

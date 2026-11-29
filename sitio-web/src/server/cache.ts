@@ -9,8 +9,8 @@
  *    vigente que usa equivalencias depende de los `catedras:` de cada equivalencia.
  *  - `catedra:<uuid>`: detalle de una cátedra (docentes, promedios y comentarios).
  *  - `ofertas`: estado de las ofertas de comisiones de cada carrera (procesadas y recibidas).
- *  - `cuatrimestres`: cuatrimestres que se pueden elegir al calificar. Los cuatrimestres se cargan
- *    a mano en la base, así que hay que invalidarlo a mano al agregar uno.
+ *  - `cuatrimestres`: cuatrimestres que se pueden elegir al calificar. Los cuatrimestres se
+ *    cargan a mano en la base, así que hay que invalidarlo a mano al agregar uno.
  */
 export const tags = {
   materias: "materias",

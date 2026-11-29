@@ -9,12 +9,12 @@ const CONTACTOS: { label: string; href: string; icono: ReactNode }[] = [
   {
     label: "GitHub",
     href: `https://github.com/${env.NEXT_PUBLIC_CONTACTO_GITHUB}`,
-    icono: <Image src={githubLogo} alt="" aria-hidden="true" className="size-[18px]" />
+    icono: <Image src={githubLogo} alt="" aria-hidden="true" className="size-4.5" />
   },
   {
     label: "LinkedIn",
     href: `https://www.linkedin.com/in/${env.NEXT_PUBLIC_CONTACTO_LINKEDIN}`,
-    icono: <Image src={linkedinLogo} alt="" aria-hidden="true" className="size-[18px]" />
+    icono: <Image src={linkedinLogo} alt="" aria-hidden="true" className="size-4.5" />
   }
 ];
 
