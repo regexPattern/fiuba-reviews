@@ -20,4 +20,8 @@ jobs:
       - run: npm install --global vercel@latest
       - run: |
           url=$(vercel deploy)
-          vercel alias set "$url" preview.fiuba-reviews.regexpattern.dev --scope "$VERCEL_ORG_ID"
+          id=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v13/deployments/${url#https://}?teamId=$VERCEL_ORG_ID" | jq -r .id)
+          curl -fsS -X POST -H "Authorization: Bearer $VERCEL_TOKEN" -H "Content-Type: application/json" \
+            "https://api.vercel.com/v2/deployments/$id/aliases?teamId=$VERCEL_ORG_ID" \
+            -d '{"alias":"preview.fiuba-reviews.regexpattern.dev"}'
