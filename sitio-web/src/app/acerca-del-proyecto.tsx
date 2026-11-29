@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { ArrowUpRight } from "@withicons/react/line";
 import dollyEncuesta from "@/assets/dolly-encuesta.webp";
 import dollyResultadosCurso from "@/assets/dolly-resultados-curso.webp";
 import dollyResultadosDocente from "@/assets/dolly-resultados-docente.webp";
@@ -34,29 +36,49 @@ export function AcercaDelProyecto() {
         </h2>
         <div className="mt-5 space-y-4 text-base/relaxed text-pretty text-stone-600">
           <p>
-            Dolly FIUBA era el sitio original en donde los estudiantes de FIUBA publicaban
-            calificaciones y comentarios de los docentes con los que cursaban. Como alumno, desde
-            que entré a la facultad fue un recurso invaluable al momento de elegir cátedras al
-            iniciar cada cuatrimestre.
+            Cuando entré a la facu,{" "}
+            <LinkExterno href="https://github.com/lugfi/dolly">Dolly FIUBA</LinkExterno> era la
+            herramienta que todos usábamos para ver calificaciones y comentarios de los docentes
+            antes de inscribirnos en las materias cada cuatrimestre. Era una herramienta
+            increíblemente útil si no sabías nada de las cátedras de las materias en las que te
+            inscribías, como siempre me pasaba a mí.
+          </p>
+          <p>
+            En 2023 me propuse ayudar a los chicos de Dolly con algunas propuestas de mejora que
+            tenía en mente. Fue así como, con el{" "}
+            <LinkExterno href="https://github.com/lugfi/dolly/issues/80">
+              aval de los autores originales de Dolly
+            </LinkExterno>
+            , nació FIUBA Reviews. La idea era proponer cambios para mejorar la aplicación original,
+            pero se terminó convirtiendo en un proyecto nuevo casi desde cero. Gracias a Dolly,
+            FIUBA Reviews tiene comentarios que datan desde 2014.
           </p>
           <p>
             Ahora que Dolly ya no está en funcionamiento, me parece necesario mantener activa una
             plataforma donde los alumnos puedan comentar sobre sus experiencias con las diferentes
-            cátedras.
-          </p>
-          <p>
-            El proyecto arrancó en 2023 con el aval de los autores originales de Dolly, a quienes
-            les pedí permiso para usar sus datos en{" "}
-            <a
-              href="https://github.com/lugfi/dolly/issues/80"
-              className="text-fiuba underline decoration-fiuba/40 underline-offset-2 hover:decoration-fiuba"
-            >
-              un issue de su repositorio
-            </a>
-            . Gracias a eso, sus más de diez años de comentarios siguen disponibles acá.
+            cátedras. Fue una herramienta invaluable para mí, especialmente durante mis primeros
+            años en la facultad. FIUBA Reviews es mi forma de colaborar con la facu.
           </p>
         </div>
       </div>
     </section>
+  );
+}
+
+function LinkExterno({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-fiuba underline decoration-fiuba/40 underline-offset-2 hover:decoration-fiuba"
+    >
+      {children}
+      <ArrowUpRight
+        size={14}
+        aria-hidden="true"
+        className="ml-0.5 inline-block align-baseline text-stone-400"
+      />
+    </a>
   );
 }
