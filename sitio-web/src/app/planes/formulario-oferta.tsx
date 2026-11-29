@@ -11,9 +11,11 @@ import {
   Paste,
   Send
 } from "@withicons/react/line";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useRef, useState } from "react";
 import { IconoCargando } from "@/components/icono-cargando";
+import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
 import { type Cuatrimestre, esPosterior, formatearCuatrimestre } from "@/lib/cuatrimestres";
+import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 import { conDuracionMinima } from "@/lib/utils";
 import { parsearMetadata } from "@fiuba-reviews/parser-siu";
 import { type ResultadoOferta, enviarOferta } from "./actions";
@@ -129,10 +131,17 @@ export function FormularioOferta({ ofertas }: { ofertas: OfertaCarrera[] }) {
   const [contenido, setContenido] = useState("");
   /* El resultado del servidor solo se muestra hasta que se vuelve a editar lo pegado. */
   const [editado, setEditado] = useState(false);
+  const turnstileRef = useRef<TurnstileHandle>(null);
   const [resultado, formAction, enviando] = useActionState(
-    async (anterior: ResultadoOferta, formData: FormData) => {
+    async (anterior: ResultadoOferta, formData: FormData): Promise<ResultadoOferta> => {
       setEditado(false);
+      const token = await turnstileRef.current?.obtenerToken().catch(() => null);
+
+      if (!token) return { estado: "error", mensaje: MENSAJE_ERROR_TURNSTILE };
+
+      formData.set("turnstile", token);
       const resultado = await conDuracionMinima(enviarOferta(anterior, formData));
+      turnstileRef.current?.reset();
       if (resultado.estado === "enviada") setContenido("");
       return resultado;
     },
@@ -172,6 +181,8 @@ export function FormularioOferta({ ofertas }: { ofertas: OfertaCarrera[] }) {
           className="block w-full resize-y campo py-2 font-mono placeholder:font-sans md:text-xs/5 md:placeholder:text-sm"
         />
       </label>
+
+      <Turnstile ref={turnstileRef} accion="oferta" />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div aria-live="polite" className="min-w-0 flex-1 sm:pt-[5.5px]">

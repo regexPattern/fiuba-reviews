@@ -3,17 +3,26 @@
 import { eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { crearSchemaCalificacion } from "@/lib/calificaciones";
+import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 import { tags } from "@/server/cache";
 import { db, schema } from "@/server/db";
 import { getCuatrimestresCalificables } from "@/server/db/queries/cuatrimestres";
 import { logger } from "@/server/logger";
+import { esTokenTurnstileValido } from "@/server/turnstile";
 
 const log = logger.child({ scope: "enviarCalificacion" });
 
 type ResultadoCalificacion = { estado: "enviada" } | { estado: "error"; mensaje: string };
 
 /** Guarda la calificación de un docente y, si tiene, su comentario. */
-export async function enviarCalificacion(entrada: unknown): Promise<ResultadoCalificacion> {
+export async function enviarCalificacion(
+  entrada: unknown,
+  tokenTurnstile: unknown
+): Promise<ResultadoCalificacion> {
+  if (!(await esTokenTurnstileValido(tokenTurnstile))) {
+    return { estado: "error", mensaje: MENSAJE_ERROR_TURNSTILE };
+  }
+
   const calificables = await getCuatrimestresCalificables();
   const SchemaCalificacion = crearSchemaCalificacion(calificables);
   const validacion = SchemaCalificacion.safeParse(entrada, {

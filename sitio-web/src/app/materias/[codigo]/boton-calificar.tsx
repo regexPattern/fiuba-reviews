@@ -1,5 +1,6 @@
 "use client";
 
+import type { TurnstileHandle } from "@/components/turnstile";
 import type { Cuatrimestre } from "@/lib/cuatrimestres";
 import { Dialog } from "@base-ui/react/dialog";
 import { Drawer } from "@base-ui/react/drawer";
@@ -7,6 +8,7 @@ import { Close, PenLine } from "@withicons/react/line";
 import { type ElementType, type ReactNode, useRef, useState, useTransition } from "react";
 import { enviarCalificacion } from "@/app/materias/actions";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 import { conDuracionMinima } from "@/lib/utils";
 import { type BorradorCalificacion, FormularioCalificacion } from "./formulario-calificacion";
 
@@ -35,6 +37,7 @@ export function BotonCalificar({
   const [error, setError] = useState<string | null>(null);
   const [enviando, startTransition] = useTransition();
   const enviado = useRef(false);
+  const turnstileRef = useRef<TurnstileHandle>(null);
   /*
    * `48rem` es el breakpoint `md` de Tailwind, el mismo que usa el resto del sitio. El `false` del
    * SSR no se llega a ver, porque el panel se abre recién después de hidratar.
@@ -44,9 +47,17 @@ export function BotonCalificar({
   function handleSubmit(calificacion: BorradorCalificacion) {
     setError(null);
     startTransition(async () => {
+      const token = await turnstileRef.current?.obtenerToken().catch(() => null);
+
+      if (!token) {
+        setError(MENSAJE_ERROR_TURNSTILE);
+        return;
+      }
+
       const resultado = await conDuracionMinima(
-        enviarCalificacion({ codigoDocente: docente.codigo, ...calificacion })
+        enviarCalificacion({ codigoDocente: docente.codigo, ...calificacion }, token)
       );
+      turnstileRef.current?.reset();
 
       if (resultado.estado === "error") {
         setError(resultado.mensaje);
@@ -82,6 +93,7 @@ export function BotonCalificar({
       onSubmit={handleSubmit}
       enviando={enviando}
       error={error}
+      turnstileRef={turnstileRef}
       cuerpo={cuerpo}
     />
   );

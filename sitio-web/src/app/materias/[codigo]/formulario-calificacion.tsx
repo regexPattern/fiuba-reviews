@@ -9,12 +9,14 @@ import { Check, ChevronsUpDown, Send } from "@withicons/react/line";
 import {
   type ElementType,
   type ReactNode,
+  type Ref,
   type SubmitEvent,
   useMemo,
   useRef,
   useState
 } from "react";
 import { IconoCargando } from "@/components/icono-cargando";
+import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
 import { CRITERIOS, type Criterio, MAX_CARACTERES_COMENTARIO } from "@/lib/calificaciones";
 import { type Cuatrimestre, formatearCuatrimestre } from "@/lib/cuatrimestres";
 import { SelectorPuntaje } from "./selector-puntaje";
@@ -37,6 +39,7 @@ export function FormularioCalificacion({
   onSubmit,
   enviando = false,
   error = null,
+  turnstileRef,
   cuerpo: Cuerpo = "div"
 }: {
   borrador: BorradorCalificacion;
@@ -45,6 +48,7 @@ export function FormularioCalificacion({
   onSubmit: (borrador: BorradorCalificacion) => void;
   enviando?: boolean;
   error?: string | null;
+  turnstileRef: Ref<TurnstileHandle>;
   cuerpo?: ElementType<{ className?: string; children?: ReactNode }>;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -200,6 +204,8 @@ export function FormularioCalificacion({
               Se publica de forma anónima.
             </Field.Description>
           </Field.Root>
+
+          <Turnstile ref={turnstileRef} accion="calificacion" />
         </div>
       </Cuerpo>
 

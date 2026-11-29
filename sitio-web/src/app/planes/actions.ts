@@ -3,9 +3,11 @@
 import { and, eq, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { type Cuatrimestre, formatearCuatrimestre } from "@/lib/cuatrimestres";
+import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 import { tags } from "@/server/cache";
 import { db, schema } from "@/server/db";
 import { logger } from "@/server/logger";
+import { esTokenTurnstileValido } from "@/server/turnstile";
 import { parsearMetadata } from "@fiuba-reviews/parser-siu";
 import { buscarCarrera } from "./utils";
 
@@ -30,6 +32,10 @@ export async function enviarOferta(
   _anterior: ResultadoOferta,
   formData: FormData
 ): Promise<ResultadoOferta> {
+  if (!(await esTokenTurnstileValido(formData.get("turnstile")))) {
+    return { estado: "error", mensaje: MENSAJE_ERROR_TURNSTILE };
+  }
+
   const contenido = formData.get("contenido");
 
   if (typeof contenido !== "string" || contenido.length > MAX_CARACTERES_OFERTA) {
