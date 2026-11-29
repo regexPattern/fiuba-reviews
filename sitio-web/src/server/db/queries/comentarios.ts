@@ -55,12 +55,15 @@ export async function getComentariosDestacados(codigos: readonly number[]) {
 
 export type ComentarioDestacado = Awaited<ReturnType<typeof getComentariosDestacados>>[number];
 
-/*
+/**
  * Devuelve la cantidad de comentarios, calificaciones, docentes calificados y materias vigentes.
+ *
+ * No se invalida con cada calificación porque el inicio muestra los totales redondeados: alcanza
+ * con recalcularlos una vez por día.
  */
 export async function getEstadisticas() {
   "use cache";
-  cacheLife("max");
+  cacheLife("days");
   cacheTag(tags.estadisticas, tags.materias);
 
   const [comentarios, calificaciones, docentes, materias] = await Promise.all([
