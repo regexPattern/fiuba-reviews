@@ -1,11 +1,17 @@
+# Commits
+
+- Pequeños y enfocados en un solo cambio.
+- Siguen [Conventional Commits](https://www.conventionalcommits.org/) (`feat: …`, `fix: …`, `refactor: …`).
+
 # Convenciones
 
 ## Comentarios
 
+- Se escriben para un lector humano con conocimientos técnicos. Lo que ese lector podría deducir leyendo el código o preguntándole a un LLM no se comenta. Solo vale la pena lo que no se infiere (contexto, restricciones externas, decisiones no obvias).
 - Siempre con `/* */`, incluso los de una línea. En JSX, `{/* */}`.
 - Los docstrings de funciones arrancan con un verbo: "Devuelve…", "Formatea…", "Indica si…".
 - No comentar lo que el nombre o el código ya explican, sobre todo en código interno. Dentro de una función, comentar el porqué y no el qué.
-- No comentar decisiones de UI (estilos, espaciados, clases), ni siquiera para explicar por qué hace falta una clase o un truco de CSS/layout (un `relative`, una grilla apilada, etc.).
+- No comentar decisiones de UI (estilos, espaciados, clases). No hace falta explicar por qué hace falta una clase o un truco de CSS/layout (un `relative`, una grilla apilada, etc.).
 - Cortos e impersonales ("Se invalida…", no "Invalidamos…").
 
 ## Nombres
