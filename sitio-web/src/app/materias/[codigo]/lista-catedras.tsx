@@ -63,12 +63,6 @@ export function ListaCatedras({
             <li key={catedra.codigo}>
               <Link
                 href={`/materias/${codigoMateria}/catedras/${catedra.codigo}`}
-                /*
-                 * Con `partialPrefetching`, el prefetch por defecto solo carga la shell de la
-                 * materia, sin lo que depende de `params`, como el detalle de la cátedra. Así se
-                 * precarga entero y no se ve "Cargando cátedra…" al hacer click.
-                 */
-                prefetch={true}
                 scroll={false}
                 onNavigate={onNavigate}
                 aria-current={catedra.codigo === activa ? "page" : undefined}

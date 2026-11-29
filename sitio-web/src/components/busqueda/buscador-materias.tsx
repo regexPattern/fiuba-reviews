@@ -1,11 +1,9 @@
 "use client";
 
-import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { Search } from "@withicons/react/line";
 import { Command } from "cmdk";
-import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import { useRouter } from "next/navigation";
-import { type ReactNode, type Ref, useEffect, useMemo, useState } from "react";
+import { type ReactNode, type Ref, useMemo, useState } from "react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { crearIndiceDeBusqueda } from "@/lib/busqueda";
 import { TextoConMatches } from "./texto-con-matches";
@@ -13,16 +11,6 @@ import { TextoConMatches } from "./texto-con-matches";
 export type MateriaBuscador = { codigo: string; nombre: string };
 
 const MAX_RESULTADOS = 30;
-
-/*
- * Con `partialPrefetching`, `router.prefetch` por defecto solo carga la shell de la materia y al
- * navegar se ve "Cargando materia…". `PrefetchKind.FULL` equivale a `<Link prefetch={true}>`, pero
- * no está documentado ni se exporta públicamente, así que puede romperse al actualizar Next. El
- * router se tipa con el `AppRouterInstance` original porque el de `typedRoutes` no acepta opciones.
- */
-function precargarMateria(router: AppRouterInstance, codigo: string) {
-  router.prefetch(`/materias/${codigo}`, { kind: PrefetchKind.FULL });
-}
 
 export function BuscadorMaterias({
   materias,
@@ -58,10 +46,6 @@ export function BuscadorMaterias({
   const [seleccion, setSeleccion] = useState({ query: debouncedQuery, codigo: "" });
   const seleccionada =
     (seleccion.query === debouncedQuery && seleccion.codigo) || (resultados[0]?.item.codigo ?? "");
-
-  useEffect(() => {
-    if (seleccionada) precargarMateria(router, seleccionada);
-  }, [router, seleccionada]);
 
   return (
     <Command
@@ -119,8 +103,6 @@ export function BuscadorMaterias({
               onSelect?.();
               router.push(`/materias/${materia.codigo}`);
             }}
-            /* En touch, el tap puede navegar sin que el ítem haya quedado seleccionado antes. */
-            onPointerDown={() => precargarMateria(router, materia.codigo)}
             /*
              * Se usa `scroll-m*` porque al navegar con las flechas, cmdk hace `scrollIntoView`. Con
              * estos márgenes, el ítem respeta el `p-2` de la lista y los 3px del relieve de abajo.

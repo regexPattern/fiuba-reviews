@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { getMateria } from "@/server/db/queries/materias";
 import { MateriaShell } from "./materia-shell";
 import { SidebarMateria, TituloMateria } from "./sidebar-materia";
@@ -24,16 +23,8 @@ export const ensureStatic = "navigation";
 export default function Layout({ params, children }: LayoutProps<"/materias/[codigo]">) {
   return (
     <MateriaShell
-      titulo={
-        <Suspense fallback="Cargando materia…">
-          <TituloMateria params={params} />
-        </Suspense>
-      }
-      sidebar={
-        <Suspense fallback={<p className="p-4">Cargando materia…</p>}>
-          <SidebarMateria params={params} />
-        </Suspense>
-      }
+      titulo={<TituloMateria params={params} />}
+      sidebar={<SidebarMateria params={params} />}
     >
       {children}
     </MateriaShell>

@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { getCatedrasMateria } from "@/server/db/queries/catedras";
 import { getMateriasVigentes } from "@/server/db/queries/materias";
 import { DetalleCatedra } from "./detalle-catedra";
@@ -10,15 +9,7 @@ export async function generateStaticParams() {
 }
 
 /** Sin cátedra elegida se muestra la primera del listado. */
-export default function Page({ params }: PageProps<"/materias/[codigo]">) {
-  return (
-    <Suspense fallback={<p className="p-4">Cargando cátedra…</p>}>
-      <PrimeraCatedra params={params} />
-    </Suspense>
-  );
-}
-
-async function PrimeraCatedra({ params }: Pick<PageProps<"/materias/[codigo]">, "params">) {
+export default async function Page({ params }: PageProps<"/materias/[codigo]">) {
   const { codigo } = await params;
   const [primera] = await getCatedrasMateria(codigo);
 
