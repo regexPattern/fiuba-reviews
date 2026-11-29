@@ -11,8 +11,7 @@ import { tags } from "@/server/cache";
  *  - `planes`: cambiaron las materias vigentes o sus equivalencias.
  *  - `materias`: cambió la info o el listado de cátedras (incluidas sus calificaciones) de estas
  *    materias.
- *  - `catedras`: cambiaron los docentes, calificaciones o comentarios de estas cátedras. También
- *    invalida las estadísticas del inicio.
+ *  - `catedras`: cambiaron los docentes, calificaciones o comentarios de estas cátedras.
  *  - `ofertas`: se procesaron ofertas de comisiones (estado por carrera en `/planes`).
  *  - `tags`: tags arbitrarios, para invalidaciones manuales.
  */
@@ -50,8 +49,7 @@ export async function POST(req: Request) {
     ...(planes ? [tags.materias] : []),
     ...(ofertas ? [tags.ofertas] : []),
     ...materias.flatMap((codigo) => [tags.materia(codigo), tags.catedras(codigo)]),
-    ...catedras.map(tags.catedra),
-    ...(catedras.length > 0 ? [tags.estadisticas] : [])
+    ...catedras.map(tags.catedra)
   ]);
 
   for (const tag of invalidados) {

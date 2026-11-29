@@ -8,6 +8,9 @@ import { db, schema } from "@/server/db";
  * Devuelve los comentarios pedidos, en el mismo orden, con su calificación y la materia vigente
  * donde se muestran. Se omiten los que no existen, no tienen calificación o no tienen una
  * cátedra vigente.
+ *
+ * No depende de las cátedras: los comentarios se eligen a mano y solo cambian con un deploy. Solo
+ * se invalida si cambian los planes, para no enlazar a materias que dejaron de estar vigentes.
  */
 export async function getComentariosDestacados(codigos: readonly number[]) {
   "use cache";
@@ -33,8 +36,7 @@ export async function getComentariosDestacados(codigos: readonly number[]) {
       promedio,
       cuatrimestre: { numero: cu.numero, anio: cu.anio },
       docente: d.nombre,
-      materia: { codigo: mv.codigo, nombre: mv.nombre },
-      codigoCatedra: cm.codigoCatedra
+      materia: { codigo: mv.codigo, nombre: mv.nombre }
     })
     .from(c)
     .innerJoin(ca, eq(ca.codigo, c.codigoCalificacionDolly))
@@ -46,7 +48,7 @@ export async function getComentariosDestacados(codigos: readonly number[]) {
     .where(inArray(c.codigo, [...codigos]))
     .orderBy(c.codigo, sql`${cm.codigoMateria} = ${d.codigoMateria} desc`, mv.orden);
 
-  cacheTag(tags.materias, ...filas.map((fila) => tags.catedra(fila.codigoCatedra)));
+  cacheTag(tags.materias);
 
   const porCodigo = new Map(filas.map((fila) => [fila.codigo, fila]));
 
@@ -58,13 +60,12 @@ export type ComentarioDestacado = Awaited<ReturnType<typeof getComentariosDestac
 /**
  * Devuelve la cantidad de comentarios, calificaciones, docentes calificados y materias vigentes.
  *
- * No se invalida con cada calificación porque el inicio muestra los totales redondeados: alcanza
- * con recalcularlos una vez por día.
+ * No tiene tag: el inicio muestra los totales redondeados, así que alcanza con recalcularlos en
+ * cada deploy.
  */
 export async function getEstadisticas() {
   "use cache";
-  cacheLife("days");
-  cacheTag(tags.estadisticas, tags.materias);
+  cacheLife("max");
 
   const [comentarios, calificaciones, docentes, materias] = await Promise.all([
     db.$count(schema.comentario),
