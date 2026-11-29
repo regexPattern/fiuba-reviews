@@ -1,4 +1,4 @@
-name: CI
+name: Check
 
 on:
   push:
@@ -8,11 +8,11 @@ on:
   workflow_call:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: check-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  ci:
+  check:
     runs-on: ubuntu-latest
     env:
       SKIP_ENV_VALIDATION: "1"
