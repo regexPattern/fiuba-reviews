@@ -10,6 +10,7 @@ catalog:
 
 allowBuilds:
   core-js: false
+  esbuild: false
   sharp: false
   unrs-resolver: false
 

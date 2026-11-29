@@ -38,3 +38,5 @@ Desktop.ini
 *.log
 .cache/
 .eslintcache
+.vercel
+.env*
