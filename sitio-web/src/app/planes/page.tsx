@@ -21,10 +21,10 @@ export default async function Page() {
           Ofertas de comisiones
         </h1>
         <p className="text-base/relaxed text-stone-700">
-          Ni la facultad ni el SIU publican las ofertas de comisiones de cada cuatrimestre, así que la
-          única forma de conseguirlas es sacarlas del SIU. Pero cada alumno solo puede ver la de su
-          propia carrera: yo, por ejemplo, solo tengo acceso a la de Ingeniería en Informática. Por
-          eso, desde el 1C2025 las ofertas se actualizan gracias a alumnos de cada carrera que
+          Ni la facultad ni el SIU publican las ofertas de comisiones de cada cuatrimestre, así que
+          la única forma de conseguirlas es sacarlas del SIU. Pero cada alumno solo puede ver la de
+          su propia carrera: yo, por ejemplo, solo tengo acceso a la de Ingeniería en Informática.
+          Por eso, desde el 1C2025 las ofertas se actualizan gracias a alumnos de cada carrera que
           comparten la suya.
         </p>
       </header>

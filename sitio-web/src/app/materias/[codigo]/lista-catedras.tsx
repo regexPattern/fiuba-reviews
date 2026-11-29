@@ -87,7 +87,9 @@ export function ListaCatedras({
             </li>
           ))}
         </ul>
-        {resultados.length === 0 && <p className="p-4 text-sm text-stone-400 md:px-6">Sin resultados.</p>}
+        {resultados.length === 0 && (
+          <p className="p-4 text-sm text-stone-400 md:px-6">Sin resultados.</p>
+        )}
       </nav>
     </div>
   );
