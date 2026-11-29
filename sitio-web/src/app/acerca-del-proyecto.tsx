@@ -7,7 +7,7 @@ export function AcercaDelProyecto() {
   return (
     <section
       aria-labelledby="acerca-del-proyecto"
-      className="grid items-center gap-10 border-t border-stone-300 py-12 md:grid-cols-2 md:gap-12 md:py-20"
+      className="grid items-center gap-10 py-12 md:grid-cols-2 md:gap-12 md:py-20"
     >
       <figure className="min-w-0">
         <div className="relieve bg-white p-2">

@@ -33,7 +33,7 @@ export default function Page() {
 
         <section
           aria-labelledby="titulo-comentarios"
-          className="space-y-4 border-t border-stone-300 py-10 sm:space-y-6 sm:py-12 md:pb-16"
+          className="space-y-4 py-10 sm:space-y-6 sm:py-12 md:pb-16"
         >
           <h2 id="titulo-comentarios" className="text-center rotulo text-stone-500">
             Lo que dicen los estudiantes
