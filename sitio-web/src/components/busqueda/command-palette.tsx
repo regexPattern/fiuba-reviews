@@ -6,6 +6,13 @@ import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { usaCmd, usePlataforma } from "@/lib/plataforma";
 import { BuscadorMaterias, type MateriaBuscador } from "./buscador-materias";
 
+const EVENTO_ABRIR_BUSCADOR = "abrir-buscador";
+
+/** Abre el buscador del header desde cualquier parte de la página. */
+export function abrirBuscador() {
+  window.dispatchEvent(new Event(EVENTO_ABRIR_BUSCADOR));
+}
+
 export function CommandPalette({ materias }: { materias: MateriaBuscador[] }) {
   const popupRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -33,6 +40,15 @@ export function CommandPalette({ materias }: { materias: MateriaBuscador[] }) {
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [conCmd]);
+
+  useEffect(() => {
+    function handleAbrir() {
+      setAbierto(true);
+    }
+
+    window.addEventListener(EVENTO_ABRIR_BUSCADOR, handleAbrir);
+    return () => window.removeEventListener(EVENTO_ABRIR_BUSCADOR, handleAbrir);
+  }, []);
 
   return (
     <Dialog.Root

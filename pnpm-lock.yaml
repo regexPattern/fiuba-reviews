@@ -260,6 +260,9 @@ importers:
       '@withicons/loaders':
         specifier: ^0.6.0
         version: 0.6.0(react@19.3.0)
+      '@withicons/motion':
+        specifier: ^0.6.0
+        version: 0.6.0
       '@withicons/react':
         specifier: ^0.6.0
         version: 0.6.0(react@19.3.0)
@@ -287,6 +290,9 @@ importers:
       react-dom:
         specifier: 19.3.0
         version: 19.3.0(react@19.3.0)
+      rough-notation:
+        specifier: ^0.5.1
+        version: 0.5.1
       server-only:
         specifier: ^0.0.1
         version: 0.0.1
@@ -2385,6 +2391,9 @@ packages:
       vue:
         optional: true
 
+  '@withicons/motion@0.6.0':
+    resolution: {integrity: sha512-q2y3kJkUZRf3UcbvV0I2iswU5H3MlN40aVTm2eo+1b/QryCBfarKjgijaNIIhJth90C/AopsMd66sZ5eA/OVog==}
+
   '@withicons/react@0.6.0':
     resolution: {integrity: sha512-cwlnaEM9P5qUccOi12XORvm2rXHsrDNYUVpaX7TxD8oITCv7qdvvd6zSIAw8/IYCa8D8AoEd8mcmc02+l3rOcw==}
     peerDependencies:
@@ -3694,6 +3703,9 @@ packages:
     resolution: {integrity: sha512-QIiV1J9d0pzN4jeeTH4sjPy0AZ6cAy2cG0ExeoE1+U8Rvj+hR3gYkokx0YbeUNGlZqiQJJ2utcETe0oKXwzsuA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
+
+  rough-notation@0.5.1:
+    resolution: {integrity: sha512-ITHofTzm13cWFVfoGsh/4c/k2Mg8geKgBCwex71UZLnNuw403tCRjYPQ68jSAd37DMbZIePXPjDgY0XdZi9HPw==}
 
   run-parallel@1.2.0:
     resolution: {integrity: sha512-5l4VyZR86LZ/lDxZTR6jqL8AFE2S0IFLMP26AbjsLVADxHdhB/c0GUsH+y39UfCi3dzz8OlQuPmnaJOMoDHQBA==}
@@ -5975,6 +5987,8 @@ snapshots:
     optionalDependencies:
       react: 19.3.0
 
+  '@withicons/motion@0.6.0': {}
+
   '@withicons/react@0.6.0(react@19.3.0)':
     dependencies:
       react: 19.3.0
@@ -7258,6 +7272,8 @@ snapshots:
       '@rolldown/binding-wasm32-wasi': 1.2.19
       '@rolldown/binding-win32-arm64-msvc': 1.2.19
       '@rolldown/binding-win32-x64-msvc': 1.2.19
+
+  rough-notation@0.5.1: {}
 
   run-parallel@1.2.0:
     dependencies:

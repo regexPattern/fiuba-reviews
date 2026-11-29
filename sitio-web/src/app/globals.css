@@ -121,6 +121,19 @@
   @apply rounded-md border-[1.5px] border-stone-300 bg-white px-2.5 outline-none placeholder:text-stone-400 focus-visible:border-fiuba focus-visible:ring-3 focus-visible:ring-fiuba/20;
 }
 
+/*
+ * Grilla de puntos de fondo. El color se cambia con `--puntos-color` (gris `stone-300` por
+ * defecto).
+ */
+@utility fondo-puntos {
+  background-image: radial-gradient(
+    circle at center,
+    var(--puntos-color, var(--color-stone-300)) 1px,
+    transparent 1.5px
+  );
+  background-size: 20px 20px;
+}
+
 @utility rotulo {
   @apply text-xs tracking-widest uppercase;
 }
