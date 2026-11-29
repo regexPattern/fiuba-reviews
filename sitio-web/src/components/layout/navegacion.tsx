@@ -23,7 +23,7 @@ const SECCIONES: { label: string; paginas: Pagina[] }[] = [
         icono: <Home size={18} aria-hidden="true" className="text-stone-500" />
       },
       {
-        href: env.NEXT_PUBLIC_URL_ESTADISTICAS,
+        href: env.NEXT_PUBLIC_POSTHOG_URL_ESTADISTICAS,
         label: "Estadísticas",
         icono: <ChartBar size={18} aria-hidden="true" className="text-stone-500" />,
         esExterna: true
