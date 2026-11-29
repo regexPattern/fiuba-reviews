@@ -167,6 +167,9 @@ catalogs:
     '@types/node':
       specifier: ^26.6.6
       version: 26.6.6
+    drizzle-kit:
+      specifier: 1.0.0-rc.6
+      version: 1.0.0-rc.6
     drizzle-orm:
       specifier: 1.0.0-rc.6
       version: 1.0.0-rc.6
@@ -212,6 +215,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
+      drizzle-kit:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(postgres@4.1.1)(valibot@1.5.0(typescript@5.9.3))(zod@4.6.7))
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -2620,6 +2626,19 @@ packages:
 
   dompurify@3.5.0:
     resolution: {integrity: sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==}
+
+  drizzle-kit@1.0.0-rc.6:
+    resolution: {integrity: sha512-UNwJcuwG8Iw/5M/aKmmzaX61OQgX+gj87MIEZE4J/2pSDCnQJHjhFhmPq8YNHAHnY81bbGsqiWxlyiybDD1E/g==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    hasBin: true
+    peerDependencies:
+      drizzle-orm: '>=1.0.0-rc.5'
+      oxc-parser: ^0.157.0
+    peerDependenciesMeta:
+      drizzle-orm:
+        optional: true
+      oxc-parser:
+        optional: true
 
   drizzle-orm@1.0.0-rc.6:
     resolution: {integrity: sha512-z/2UDIuD/IbA862MbficiLc0BZodaWoXqSrv3Opdi1k0lx5oK4iX+rayJ1RwHbwFvvDGJpVP2mTYwxefar1xEg==}
@@ -6177,6 +6196,10 @@ snapshots:
   dompurify@3.5.0:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
+
+  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(postgres@4.1.1)(valibot@1.5.0(typescript@5.9.3))(zod@4.6.7)):
+    optionalDependencies:
+      drizzle-orm: 1.0.0-rc.6(postgres@4.1.1)(valibot@1.5.0(typescript@5.9.3))(zod@4.6.7)
 
   drizzle-orm@1.0.0-rc.6(postgres@4.1.1)(valibot@1.5.0(typescript@5.9.3))(zod@4.6.7):
     optionalDependencies:

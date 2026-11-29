@@ -4,6 +4,7 @@ packages:
 
 catalog:
   "@types/node": ^26.6.6
+  drizzle-kit: 1.0.0-rc.6
   drizzle-orm: 1.0.0-rc.6
   postgres: ^4.1.1
   typescript: ^5

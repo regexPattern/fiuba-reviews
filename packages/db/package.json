@@ -9,13 +9,16 @@
   "scripts": {
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
     "drizzle-orm": "catalog:",
     "postgres": "catalog:"
   },
   "devDependencies": {
+    "drizzle-kit": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   }

@@ -1,0 +1,720 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9be1546b-0139-479d-99b9-07624a292e41",
+  "prevIds": ["2161ed75-c022-49de-8182-3ef719a2616a"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "resumen_calificaciones_docente"],
+      "writes": [
+        "s|tbl|public.resumen_calificaciones_docente",
+        "n|tbl|public.resumen_calificaciones_docente",
+        "e|tbl|public.resumen_calificaciones_docente",
+        "n|rel|public.resumen_calificaciones_docente",
+        "n|type|public.resumen_calificaciones_docente",
+        "n|rel|public.resumen_calificaciones_docente_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": ["column", "public", "comentario", "es_de_dolly"],
+      "writes": [
+        "s|col|public.comentario.es_de_dolly",
+        "n|col|public.comentario.es_de_dolly",
+        "s|col|public.comentario.de_dolly",
+        "n|col|public.comentario.de_dolly"
+      ],
+      "reads": ["n|tbl|public.comentario", "n|sch|public"]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": ["column", "public", "materia", "cuatrimestre_ultima_actualizacion"],
+      "writes": [
+        "s|col|public.materia.cuatrimestre_ultima_actualizacion",
+        "n|col|public.materia.cuatrimestre_ultima_actualizacion",
+        "s|col|public.materia.codigo_cuatrimestre_ultima_actualizacion",
+        "n|col|public.materia.codigo_cuatrimestre_ultima_actualizacion"
+      ],
+      "reads": ["n|tbl|public.materia", "n|sch|public"]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": ["column", "public", "plan", "esta_vigente"],
+      "writes": [
+        "s|col|public.plan.esta_vigente",
+        "n|col|public.plan.esta_vigente",
+        "s|col|public.plan.vigente",
+        "n|col|public.plan.vigente"
+      ],
+      "reads": ["n|tbl|public.plan", "n|sch|public"]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": ["column", "public", "plan_materia", "es_electiva"],
+      "writes": [
+        "s|col|public.plan_materia.es_electiva",
+        "n|col|public.plan_materia.es_electiva",
+        "s|col|public.plan_materia.electiva",
+        "n|col|public.plan_materia.electiva"
+      ],
+      "reads": ["n|tbl|public.plan_materia", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": ["index", "public", "comentario", "comentario_codigo_docente_idx"],
+      "writes": [
+        "s|idx|public.comentario_codigo_docente_idx",
+        "n|idx|public.comentario_codigo_docente_idx",
+        "e|idx|public.comentario_codigo_docente_idx",
+        "n|rel|public.comentario_codigo_docente_idx"
+      ],
+      "reads": [
+        "e|tbl|public.comentario",
+        "n|sch|public",
+        "e|col|public.comentario.codigo_docente"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": ["table", "public", "materia"],
+      "writes": [
+        "s|fk|public.materia.materia_cuatrimestre_ultima_actualizacion_fkey",
+        "n|fk|public.materia.materia_cuatrimestre_ultima_actualizacion_fkey",
+        "n|con|public.materia.materia_cuatrimestre_ultima_actualizacion_fkey",
+        "s|fk|public.materia.materia_codigo_cuatrimestre_ultima_actualizacion_fkey",
+        "n|fk|public.materia.materia_codigo_cuatrimestre_ultima_actualizacion_fkey",
+        "n|con|public.materia.materia_codigo_cuatrimestre_ultima_actualizacion_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.materia",
+        "n|sch|public",
+        "e|col|public.materia.codigo_cuatrimestre_ultima_actualizacion"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "catedra", "catedra_codigo_materia_activa_idx"],
+      "writes": [
+        "s|idx|public.catedra_codigo_materia_activa_idx",
+        "n|idx|public.catedra_codigo_materia_activa_idx",
+        "e|idx|public.catedra_codigo_materia_activa_idx",
+        "n|rel|public.catedra_codigo_materia_activa_idx"
+      ],
+      "reads": [
+        "n|tbl|public.catedra",
+        "n|sch|public",
+        "n|col|public.catedra.codigo_materia",
+        "n|col|public.catedra.activa"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "catedra_docente",
+        "catedra_docente_codigo_docente_idx"
+      ],
+      "writes": [
+        "s|idx|public.catedra_docente_codigo_docente_idx",
+        "n|idx|public.catedra_docente_codigo_docente_idx",
+        "e|idx|public.catedra_docente_codigo_docente_idx",
+        "n|rel|public.catedra_docente_codigo_docente_idx"
+      ],
+      "reads": [
+        "n|tbl|public.catedra_docente",
+        "n|sch|public",
+        "n|col|public.catedra_docente.codigo_docente"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "comentario", "comentario_docente_cuatrimestre_idx"],
+      "writes": [
+        "s|idx|public.comentario_docente_cuatrimestre_idx",
+        "n|idx|public.comentario_docente_cuatrimestre_idx",
+        "e|idx|public.comentario_docente_cuatrimestre_idx",
+        "n|rel|public.comentario_docente_cuatrimestre_idx"
+      ],
+      "reads": [
+        "n|tbl|public.comentario",
+        "n|sch|public",
+        "n|col|public.comentario.codigo_docente",
+        "n|col|public.comentario.codigo_cuatrimestre",
+        "n|col|public.comentario.codigo"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "docente", "docente_codigo_materia_nombre_siu_idx"],
+      "writes": [
+        "s|idx|public.docente_codigo_materia_nombre_siu_idx",
+        "n|idx|public.docente_codigo_materia_nombre_siu_idx",
+        "e|idx|public.docente_codigo_materia_nombre_siu_idx",
+        "n|rel|public.docente_codigo_materia_nombre_siu_idx"
+      ],
+      "reads": [
+        "n|tbl|public.docente",
+        "n|sch|public",
+        "n|col|public.docente.codigo_materia",
+        "n|col|public.docente.nombre_siu"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "equivalencia",
+        "equivalencia_codigo_materia_plan_anterior_idx"
+      ],
+      "writes": [
+        "s|idx|public.equivalencia_codigo_materia_plan_anterior_idx",
+        "n|idx|public.equivalencia_codigo_materia_plan_anterior_idx",
+        "e|idx|public.equivalencia_codigo_materia_plan_anterior_idx",
+        "n|rel|public.equivalencia_codigo_materia_plan_anterior_idx"
+      ],
+      "reads": [
+        "n|tbl|public.equivalencia",
+        "n|sch|public",
+        "n|col|public.equivalencia.codigo_materia_plan_anterior"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "plan_materia", "plan_materia_codigo_materia_idx"],
+      "writes": [
+        "s|idx|public.plan_materia_codigo_materia_idx",
+        "n|idx|public.plan_materia_codigo_materia_idx",
+        "e|idx|public.plan_materia_codigo_materia_idx",
+        "n|rel|public.plan_materia_codigo_materia_idx"
+      ],
+      "reads": [
+        "n|tbl|public.plan_materia",
+        "n|sch|public",
+        "n|col|public.plan_materia.codigo_materia"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "resumen_calificaciones_docente"],
+      "writes": [
+        "s|fk|public.resumen_calificaciones_docente.resumen_calificaciones_docente_codigo_docente_fkey",
+        "n|fk|public.resumen_calificaciones_docente.resumen_calificaciones_docente_codigo_docente_fkey",
+        "e|fk|public.resumen_calificaciones_docente.resumen_calificaciones_docente_codigo_docente_fkey",
+        "n|con|public.resumen_calificaciones_docente.resumen_calificaciones_docente_codigo_docente_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.resumen_calificaciones_docente",
+        "n|sch|public",
+        "n|tbl|public.docente",
+        "n|sch|public",
+        "n|col|public.resumen_calificaciones_docente.codigo_docente",
+        "n|col|public.docente.codigo",
+        "e|uniqueness|public.docente.codigo"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"comentario\",\"es_de_dolly\"]",
+      "set": {
+        "name": "de_dolly"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"materia\",\"cuatrimestre_ultima_actualizacion\"]",
+      "set": {
+        "name": "codigo_cuatrimestre_ultima_actualizacion"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"plan\",\"esta_vigente\"]",
+      "set": {
+        "name": "vigente"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"plan_materia\",\"es_electiva\"]",
+      "set": {
+        "name": "electiva"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"materia\",\"materia_cuatrimestre_ultima_actualizacion_fkey\"]",
+      "set": {
+        "name": "materia_codigo_cuatrimestre_ultima_actualizacion_fkey"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "resumen_calificaciones_docente",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resumen_calificaciones_docente",
+        "name": "codigo_docente",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resumen_calificaciones_docente",
+        "name": "cantidad",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resumen_calificaciones_docente",
+        "name": "promedio",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resumen_calificaciones_docente",
+        "name": "acepta_critica",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resumen_calificaciones_docente",
+        "name": "asistencia",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resumen_calificaciones_docente",
+        "name": "buen_trato",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resumen_calificaciones_docente",
+        "name": "claridad",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resumen_calificaciones_docente",
+        "name": "clase_organizada",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resumen_calificaciones_docente",
+        "name": "cumple_horarios",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resumen_calificaciones_docente",
+        "name": "fomenta_participacion",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resumen_calificaciones_docente",
+        "name": "panorama_amplio",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resumen_calificaciones_docente",
+        "name": "responde_mails",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catedra",
+        "name": "catedra_codigo_materia_activa_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "codigo_materia",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "activa",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catedra_docente",
+        "name": "catedra_docente_codigo_docente_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "codigo_docente",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comentario",
+        "name": "comentario_docente_cuatrimestre_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "codigo_docente",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "codigo_cuatrimestre",
+            "isExpression": false,
+            "asc": false,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "codigo",
+            "isExpression": false,
+            "asc": false,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "docente",
+        "name": "docente_codigo_materia_nombre_siu_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "codigo_materia",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "nombre_siu",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "equivalencia",
+        "name": "equivalencia_codigo_materia_plan_anterior_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "codigo_materia_plan_anterior",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "plan_materia",
+        "name": "plan_materia_codigo_materia_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "codigo_materia",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resumen_calificaciones_docente",
+        "name": "resumen_calificaciones_docente_codigo_docente_fkey",
+        "nameExplicit": true,
+        "columns": ["codigo_docente"],
+        "schemaTo": "public",
+        "tableTo": "docente",
+        "columnsTo": ["codigo"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resumen_calificaciones_docente",
+        "name": "resumen_calificaciones_docente_pkey",
+        "columns": ["codigo_docente"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"comentario_codigo_docente_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"calificacion_dolly\",\"calificacion_dolly_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"carrera\",\"carrera_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"catedra\",\"catedra_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"comentario\",\"comentario_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"cuatrimestre\",\"cuatrimestre_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"docente\",\"docente_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"materia\",\"materia_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"plan\",\"plan_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"prioridad_rol\",\"prioridad_rol_pkey\"]",
+      "set": {
+        "nameExplicit": false
+      }
+    }
+  ]
+}
