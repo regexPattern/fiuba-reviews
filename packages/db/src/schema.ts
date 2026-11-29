@@ -4,28 +4,26 @@ import {
   integer,
   jsonb,
   numeric,
-  pgMaterializedView,
-  pgTable,
-  pgView,
   serial,
   smallint,
+  snakeCase,
   text,
   timestamp,
   uuid
 } from "drizzle-orm/pg-core";
 
-export const cuatrimestre = pgTable("cuatrimestre", {
+export const cuatrimestre = snakeCase.table("cuatrimestre", {
   codigo: serial().primaryKey(),
   numero: smallint().notNull(),
   anio: smallint().notNull()
 });
 
-export const carrera = pgTable("carrera", {
+export const carrera = snakeCase.table("carrera", {
   codigo: serial().primaryKey(),
   nombre: text().notNull()
 });
 
-export const plan = pgTable("plan", {
+export const plan = snakeCase.table("plan", {
   codigo: serial().primaryKey(),
   codigoCarrera: integer().notNull(),
   anio: smallint().notNull(),
@@ -33,32 +31,32 @@ export const plan = pgTable("plan", {
 });
 
 /** Oferta de comisiones de una carrera en un cuatrimestre, ya procesada. */
-export const ofertaComisiones = pgTable("oferta_comisiones", {
+export const ofertaComisiones = snakeCase.table("oferta_comisiones", {
   codigoCarrera: integer().notNull(),
   codigoCuatrimestre: integer().notNull(),
   contenido: jsonb().notNull()
 });
 
 /** Oferta tal cual la pegaron desde el SIU, pendiente de procesar. */
-export const ofertaComisionesRaw = pgTable("oferta_comisiones_raw", {
+export const ofertaComisionesRaw = snakeCase.table("oferta_comisiones_raw", {
   codigoCarrera: integer().notNull(),
   codigoCuatrimestre: integer().notNull(),
   contenido: text().notNull()
 });
 
-export const materia = pgTable("materia", {
+export const materia = snakeCase.table("materia", {
   codigo: text().primaryKey(),
   nombre: text().notNull(),
   codigoCuatrimestreUltimaActualizacion: integer()
 });
 
-export const catedra = pgTable("catedra", {
+export const catedra = snakeCase.table("catedra", {
   codigo: uuid().primaryKey(),
   codigoMateria: text().notNull(),
   activa: boolean().notNull()
 });
 
-export const docente = pgTable("docente", {
+export const docente = snakeCase.table("docente", {
   codigo: uuid().primaryKey(),
   nombre: text().notNull(),
   codigoMateria: text().notNull(),
@@ -67,17 +65,17 @@ export const docente = pgTable("docente", {
   resumenComentarios: text()
 });
 
-export const catedraDocente = pgTable("catedra_docente", {
+export const catedraDocente = snakeCase.table("catedra_docente", {
   codigoCatedra: uuid().notNull(),
   codigoDocente: uuid().notNull()
 });
 
-export const prioridadRol = pgTable("prioridad_rol", {
+export const prioridadRol = snakeCase.table("prioridad_rol", {
   rol: text().primaryKey(),
   prioridad: integer().notNull()
 });
 
-export const comentario = pgTable("comentario", {
+export const comentario = snakeCase.table("comentario", {
   codigo: serial().primaryKey(),
   codigoDocente: uuid().notNull(),
   codigoCuatrimestre: integer().notNull(),
@@ -90,7 +88,7 @@ export const comentario = pgTable("comentario", {
 /** Puntajes de 1 a 5 de a medio punto (`CHECK` en la base). A pesar del nombre, guarda todas. */
 const puntaje = () => numeric({ precision: 2, scale: 1, mode: "number" }).notNull();
 
-export const calificacionDolly = pgTable("calificacion_dolly", {
+export const calificacionDolly = snakeCase.table("calificacion_dolly", {
   codigo: serial().primaryKey(),
   codigoDocente: uuid().notNull(),
   aceptaCritica: puntaje(),
@@ -105,7 +103,7 @@ export const calificacionDolly = pgTable("calificacion_dolly", {
   fechaCreacion: timestamp({ withTimezone: true, mode: "string" })
 });
 
-export const resumenCalificacionesDocente = pgTable("resumen_calificaciones_docente", {
+export const resumenCalificacionesDocente = snakeCase.table("resumen_calificaciones_docente", {
   codigoDocente: uuid().primaryKey(),
   cantidad: integer().notNull(),
   promedio: doublePrecision().notNull(),
@@ -120,27 +118,33 @@ export const resumenCalificacionesDocente = pgTable("resumen_calificaciones_doce
   respondeMails: doublePrecision().notNull()
 });
 
-export const materiaVigente = pgMaterializedView("materia_vigente", {
-  codigo: text().notNull(),
-  nombre: text().notNull(),
-  cantidadPlanes: integer().notNull(),
-  cantidadCatedras: integer().notNull(),
-  cuatrimestreNumero: smallint(),
-  cuatrimestreAnio: smallint(),
-  usaEquivalencias: boolean().notNull(),
-  codigosMateriasFuente: text().array().notNull(),
-  equivalencias: jsonb().$type<{ codigo: string; nombre: string }[]>().notNull(),
-  orden: integer().notNull()
-}).existing();
+export const materiaVigente = snakeCase
+  .materializedView("materia_vigente", {
+    codigo: text().notNull(),
+    nombre: text().notNull(),
+    cantidadPlanes: integer().notNull(),
+    cantidadCatedras: integer().notNull(),
+    cuatrimestreNumero: smallint(),
+    cuatrimestreAnio: smallint(),
+    usaEquivalencias: boolean().notNull(),
+    codigosMateriasFuente: text().array().notNull(),
+    equivalencias: jsonb().$type<{ codigo: string; nombre: string }[]>().notNull(),
+    orden: integer().notNull()
+  })
+  .existing();
 
-export const catedraMostrada = pgMaterializedView("catedra_mostrada", {
-  codigoMateria: text().notNull(),
-  codigoCatedra: uuid().notNull(),
-  codigoMateriaCatedra: text().notNull(),
-  nombre: text().notNull()
-}).existing();
+export const catedraMostrada = snakeCase
+  .materializedView("catedra_mostrada", {
+    codigoMateria: text().notNull(),
+    codigoCatedra: uuid().notNull(),
+    codigoMateriaCatedra: text().notNull(),
+    nombre: text().notNull()
+  })
+  .existing();
 
-export const calificacionCatedra = pgView("calificacion_catedra", {
-  codigoCatedra: uuid().notNull(),
-  calificacion: doublePrecision().notNull()
-}).existing();
+export const calificacionCatedra = snakeCase
+  .view("calificacion_catedra", {
+    codigoCatedra: uuid().notNull(),
+    calificacion: doublePrecision().notNull()
+  })
+  .existing();

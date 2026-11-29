@@ -4,7 +4,7 @@ import * as schema from "./schema";
 
 /** Crea un cliente de Drizzle sobre `postgres` con el esquema de FIUBA Reviews. */
 export function createDb(url: string) {
-  return drizzle(postgres(url), { schema, casing: "snake_case" });
+  return drizzle({ client: postgres(url) });
 }
 
 export type Db = ReturnType<typeof createDb>;
