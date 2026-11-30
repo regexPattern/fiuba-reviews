@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { getCatedrasMateria, getFormasCatedras } from "@/server/db/queries/catedras";
 import { getMateria } from "@/server/db/queries/materias";
 import { MateriaShell } from "./_componentes/materia-shell";
 import { SidebarMateria, TituloMateria } from "./_componentes/sidebar-materia";
+import { FormasCatedrasProvider, RegistrarFormasCatedras } from "./_componentes/skeleton-catedra";
 
 export async function generateMetadata({
   params
@@ -20,13 +23,36 @@ export async function generateMetadata({
  */
 export const ensureStatic = "navigation";
 
+/*
+ * El título y la sidebar dependen de la materia y se prefiere esperarlos a mostrar un skeleton al
+ * cambiar de materia. Entre cátedras de una misma materia el layout no se vuelve a pedir, y las
+ * pages se siguen validando como instantáneas.
+ */
+export const instant = false;
+
 export default function Layout({ params, children }: LayoutProps<"/materias/[codigo]">) {
   return (
-    <MateriaShell
-      titulo={<TituloMateria params={params} />}
-      sidebar={<SidebarMateria params={params} />}
-    >
-      {children}
-    </MateriaShell>
+    <FormasCatedrasProvider>
+      {/* Aparte y en su propio `<Suspense>`, para no demorar el resto del layout ni la page. */}
+      <Suspense fallback={null}>
+        <FormasCatedras params={params} />
+      </Suspense>
+      <MateriaShell
+        titulo={<TituloMateria params={params} />}
+        sidebar={<SidebarMateria params={params} />}
+      >
+        {children}
+      </MateriaShell>
+    </FormasCatedrasProvider>
   );
+}
+
+async function FormasCatedras({ params }: Pick<LayoutProps<"/materias/[codigo]">, "params">) {
+  const { codigo } = await params;
+  const [catedras, formas] = await Promise.all([
+    getCatedrasMateria(codigo),
+    getFormasCatedras(codigo)
+  ]);
+
+  return <RegistrarFormasCatedras materia={codigo} primera={catedras[0]?.codigo} formas={formas} />;
 }

@@ -3,14 +3,13 @@ import { MessageCircleQuestion, Quote, Sparkles } from "@withicons/react/plush";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import dollyLogo from "@/assets/dolly-logo.png";
+import { MAX_COMENTARIOS_VISIBLES } from "@/lib/catedras";
 import { type Cuatrimestre, formatearCuatrimestre } from "@/lib/cuatrimestres";
 import { getCatedra } from "@/server/db/queries/catedras";
 import { getCuatrimestresCalificables } from "@/server/db/queries/cuatrimestres";
 import { BotonCalificar } from "./boton-calificar";
 import { ComentariosOcultos } from "./comentarios-ocultos";
 import { PromedioDocente } from "./promedio-docente";
-
-const MAX_COMENTARIOS_VISIBLES = 10;
 
 export async function DetalleCatedra({ codigo }: { codigo: string }) {
   const [catedra, calificables] = await Promise.all([

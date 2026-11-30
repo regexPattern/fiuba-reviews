@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { getCatedrasMateria } from "@/server/db/queries/catedras";
 import { getMateriasVigentes } from "@/server/db/queries/materias";
 import { DetalleCatedra } from "../../_componentes/detalle-catedra";
+import { SkeletonCatedra } from "../../_componentes/skeleton-catedra";
 
 export async function generateStaticParams() {
   const materias = await getMateriasVigentes();
@@ -21,7 +23,17 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true }
 };
 
-export default async function Page({ params }: PageProps<"/materias/[codigo]/catedras/[catedra]">) {
+export default function Page({ params }: PageProps<"/materias/[codigo]/catedras/[catedra]">) {
+  return (
+    <Suspense fallback={<SkeletonCatedra />}>
+      <Catedra params={params} />
+    </Suspense>
+  );
+}
+
+async function Catedra({
+  params
+}: Pick<PageProps<"/materias/[codigo]/catedras/[catedra]">, "params">) {
   const { codigo, catedra } = await params;
   const catedras = await getCatedrasMateria(codigo);
 
