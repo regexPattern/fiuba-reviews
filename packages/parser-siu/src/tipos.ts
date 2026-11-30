@@ -1,6 +1,7 @@
 export type Metadata = {
   carrera: string;
-  cuatrimestre: { numero: 1 | 2; anio: number };
+  /** Los cursos de verano llevan el año en que terminan: los de 2026-2027 son de 2027. */
+  cuatrimestre: { numero: 1 | 2 | "verano"; anio: number };
 };
 
 export type Docente = {

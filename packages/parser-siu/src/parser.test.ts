@@ -24,6 +24,35 @@ Actividad: FÍSICA I (CB003)`;
     });
   });
 
+  it("separa los cursos de verano con el año en que terminan", () => {
+    const texto = `Propuesta: Ingeniería en Informática
+Período lectivo: 2026 - 2do Cuatrimestre
+Actividad: ÁLGEBRA LINEAL (CB002)
+Comisión: CURSO: 01A
+Período lectivo: 2026 - Cursos de Verano 2026-2027
+Actividad: FÍSICA I (CB003)
+Comisión: CURSO: 01`;
+
+    const ofertas = parsearOfertas(texto);
+
+    expect(ofertas.map((o) => [o.cuatrimestre, o.materias.map((m) => m.codigo)])).toEqual([
+      [{ numero: 2, anio: 2026 }, ["CB002"]],
+      [{ numero: "verano", anio: 2027 }, ["CB003"]]
+    ]);
+  });
+
+  it("descarta los períodos que no reconoce", () => {
+    const texto = `Propuesta: Ingeniería en Informática
+Período lectivo: 2026 - 2do Cuatrimestre
+Actividad: ÁLGEBRA LINEAL (CB002)
+Período lectivo: 2026 - Cursos de Invierno
+Actividad: FÍSICA I (CB003)`;
+
+    const ofertas = parsearOfertas(texto);
+
+    expect(ofertas.map((o) => o.materias.map((m) => m.codigo))).toEqual([["CB002"]]);
+  });
+
   it("agrupa materias y comisiones", () => {
     const texto = `Propuesta: Ingeniería en Informática
 Período lectivo: 2026 - 1er Cuatrimestre

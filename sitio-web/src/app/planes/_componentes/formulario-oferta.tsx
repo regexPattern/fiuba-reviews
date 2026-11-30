@@ -17,10 +17,9 @@ import { useActionState, useMemo, useRef, useState } from "react";
 import { SpinnerCarga } from "@/components/spinner-carga";
 import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
 import { type Cuatrimestre, esPosterior, formatearCuatrimestre } from "@/lib/cuatrimestres";
-import { buscarCarrera } from "@/lib/ofertas";
+import { buscarCarrera, leerMetadataOferta } from "@/lib/ofertas";
 import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 import { conDuracionMinima } from "@/lib/utils";
-import { parsearMetadata } from "@fiuba-reviews/parser-siu";
 import { type ResultadoOferta, enviarOferta } from "../actions";
 
 /**
@@ -54,16 +53,13 @@ function validarOferta(
     return { variante: "neutro", mensaje: "Pegá la página copiada del SIU.", enviable: false };
   }
 
-  const [metadata] = parsearMetadata(contenido);
+  const lectura = leerMetadataOferta(contenido);
 
-  if (!metadata) {
-    return {
-      variante: "aviso",
-      mensaje:
-        "No reconocemos esto como la oferta del SIU. Copiá la página entera, incluido el encabezado con tu carrera.",
-      enviable: false
-    };
+  if ("error" in lectura) {
+    return { variante: "aviso", mensaje: lectura.error, enviable: false };
   }
+
+  const { metadata } = lectura;
 
   const cuatrimestre = <Cuatri cuatrimestre={metadata.cuatrimestre} />;
   const carrera = buscarCarrera(ofertas, metadata.carrera);

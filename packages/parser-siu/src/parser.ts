@@ -4,7 +4,8 @@ const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "
 
 /**
  * Una oferta por cada período lectivo de la página, en el orden en que aparecen (con el filtro
- * en `Todos` puede haber varios). Vacío si el texto no es una oferta del SIU.
+ * en `Todos` puede haber varios). Los períodos que no son cuatrimestres ni cursos de verano se
+ * descartan, porque no se pueden representar. Vacío si el texto no es una oferta del SIU.
  */
 export function parsearOfertas(text: string): Oferta[] {
   const lines = text.split(/\r?\n/).map((line) => line.trim());
@@ -12,20 +13,32 @@ export function parsearOfertas(text: string): Oferta[] {
   if (!carrera) return [];
 
   const ofertas: Oferta[] = [];
+  let oferta: Oferta | undefined;
 
   for (const line of lines) {
     const periodo = line.match(/^Período lectivo: (\d{4}) - (\d)/);
+    const verano = line.match(/^Período lectivo: \d{4} - Cursos de Verano \d{4}-(\d{4})/);
+    const otroPeriodo = line.match(/^Período lectivo: \d{4} - /);
     const actividad = line.match(/^Actividad: (.+) \((.+)\)$/);
     const comision = line.match(/^Comisión: (.+)$/);
     const docentes = line.match(/^(?:Turno:.*? )?Docentes: (.+)$/);
 
-    const oferta = ofertas.at(-1);
     const materia = oferta?.materias.at(-1);
     const ultimaComision = materia?.comisiones.at(-1);
 
     if (periodo) {
       const numero = Number(periodo[2]) === 1 ? 1 : 2;
-      ofertas.push({ carrera, cuatrimestre: { numero, anio: Number(periodo[1]) }, materias: [] });
+      oferta = { carrera, cuatrimestre: { numero, anio: Number(periodo[1]) }, materias: [] };
+      ofertas.push(oferta);
+    } else if (verano) {
+      oferta = {
+        carrera,
+        cuatrimestre: { numero: "verano", anio: Number(verano[1]) },
+        materias: []
+      };
+      ofertas.push(oferta);
+    } else if (otroPeriodo) {
+      oferta = undefined;
     } else if (actividad && oferta) {
       oferta.materias.push({ nombre: actividad[1]!, codigo: actividad[2]!, comisiones: [] });
     } else if (comision && materia) {

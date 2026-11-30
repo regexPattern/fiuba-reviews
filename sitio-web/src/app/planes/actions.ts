@@ -3,14 +3,13 @@
 import { and, eq, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { type Cuatrimestre, formatearCuatrimestre } from "@/lib/cuatrimestres";
-import { buscarCarrera } from "@/lib/ofertas";
+import { buscarCarrera, leerMetadataOferta } from "@/lib/ofertas";
 import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 import { tags } from "@/server/cache";
 import { db, schema } from "@/server/db";
 import { MENSAJE_ERROR_PAIS, esPaisPermitido } from "@/server/geo";
 import { logger } from "@/server/logger";
 import { esTokenTurnstileValido } from "@/server/turnstile";
-import { parsearMetadata } from "@fiuba-reviews/parser-siu";
 
 export type ResultadoOferta =
   | { estado: "inicial" }
@@ -47,15 +46,13 @@ export async function enviarOferta(
     return { estado: "error", mensaje: "El contenido enviado no es válido." };
   }
 
-  const [metadata] = parsearMetadata(contenido);
+  const lectura = leerMetadataOferta(contenido);
 
-  if (!metadata) {
-    return {
-      estado: "error",
-      mensaje:
-        "No reconocemos esto como la oferta del SIU. Copiá la página entera, incluido el encabezado con tu carrera."
-    };
+  if ("error" in lectura) {
+    return { estado: "error", mensaje: lectura.error };
   }
+
+  const { metadata } = lectura;
 
   const carrera = buscarCarrera(await db.select().from(schema.carrera), metadata.carrera);
 
