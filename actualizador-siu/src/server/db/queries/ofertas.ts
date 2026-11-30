@@ -1,5 +1,5 @@
 import "server-only";
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 
 const { ofertaComisionesRaw: raw, carrera, cuatrimestre } = schema;
@@ -10,7 +10,7 @@ export async function getOfertasRecibidas() {
     .select({
       carrera: carrera.nombre,
       cuatrimestre: { numero: cuatrimestre.numero, anio: cuatrimestre.anio },
-      caracteres: sql<number>`length(${raw.contenido})`.mapWith(Number)
+      contenido: raw.contenido
     })
     .from(raw)
     .innerJoin(carrera, eq(carrera.codigo, raw.codigoCarrera))
