@@ -1,0 +1,15 @@
+import { notFound } from "next/navigation";
+import { crearImagenOpenGraph, TAMANO_IMAGEN } from "@/lib/opengraph";
+import { getMateria } from "@/server/db/queries/materias";
+
+export const alt = "Código y nombre de la materia en FIUBA Reviews";
+export const size = TAMANO_IMAGEN;
+export const contentType = "image/png";
+
+export default async function Image({ params }: { params: Promise<{ codigo: string }> }) {
+  const { codigo } = await params;
+  const materia = await getMateria(codigo);
+  if (!materia) notFound();
+
+  return crearImagenOpenGraph(materia);
+}

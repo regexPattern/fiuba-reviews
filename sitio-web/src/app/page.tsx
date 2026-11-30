@@ -1,4 +1,5 @@
 import { type ReactNode, Suspense } from "react";
+import { crearMetadataOpenGraph } from "@/lib/metadata";
 import { getEstadisticas } from "@/server/db/queries/comentarios";
 import { AcercaDelProyecto } from "./_componentes/acerca-del-proyecto";
 import { BuscadorInicio } from "./_componentes/buscador-inicio";
@@ -7,6 +8,12 @@ import { Features } from "./_componentes/features";
 import { HeroPuntos } from "./_componentes/hero-puntos";
 import { MuroComentarios, MuroComentariosCargando } from "./_componentes/muro-comentarios";
 import { Resaltado } from "./_componentes/resaltado";
+
+export const metadata = crearMetadataOpenGraph(
+  "FIUBA Reviews",
+  "Elegí con quién cursar en la Facultad de Ingeniería de la UBA. Consultá opiniones y puntajes de docentes y cátedras de la FIUBA escritos por estudiantes.",
+  "/"
+);
 
 export default function Page() {
   return (

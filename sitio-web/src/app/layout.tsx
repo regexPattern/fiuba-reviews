@@ -7,28 +7,11 @@ import { Header } from "@/components/layout/header";
 import { env } from "@/env";
 import "./globals.css";
 
-const DESCRIPCION =
-  "Encontrá calificaciones y comentarios de los docentes de la facultad, subidos por otros estudiantes. Basado en el legendario Dolly FIUBA.";
-
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_BASE_URL),
   title: { default: "FIUBA Reviews", template: "%s | FIUBA Reviews" },
-  description: DESCRIPCION,
   authors: [{ name: "Carlos Eduardo Castillo Pereira" }],
-  robots: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" },
-  openGraph: {
-    type: "website",
-    siteName: "FIUBA Reviews",
-    locale: "es_AR",
-    url: "/",
-    title: "FIUBA Reviews",
-    description: DESCRIPCION
-  },
-  twitter: {
-    card: "summary",
-    title: "FIUBA Reviews",
-    description: DESCRIPCION
-  }
+  robots: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" }
 };
 
 /*
