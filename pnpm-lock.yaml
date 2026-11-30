@@ -299,6 +299,9 @@ importers:
       pino:
         specifier: ^10.4.0
         version: 10.4.0
+      pino-pretty:
+        specifier: ^13.2.0
+        version: 13.2.0
       posthog-js:
         specifier: ^1.455.4
         version: 1.455.4(@types/react@19.3.0)(react@19.3.0)
@@ -330,9 +333,6 @@ importers:
       '@types/react-dom':
         specifier: ^19
         version: 19.3.0(@types/react@19.3.0)
-      pino-pretty:
-        specifier: ^13.2.0
-        version: 13.2.0
       postcss:
         specifier: ^8.5.33
         version: 8.5.33
