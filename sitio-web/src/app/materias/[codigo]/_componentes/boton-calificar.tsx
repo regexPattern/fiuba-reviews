@@ -23,10 +23,13 @@ const BORRADOR_VACIO: BorradorCalificacion = {
  * borrador se conserva al cerrar el panel y solo se borra después de enviarlo.
  */
 export function BotonCalificar({
+  codigoCatedra,
   docente,
   cuatrimestres,
   className
 }: {
+  /** Cátedra desde la que se califica, que se actualiza al instante para quien calificó. */
+  codigoCatedra: string;
   docente: { codigo: string; nombre: string };
   cuatrimestres: Cuatrimestre[];
   className?: string;
@@ -55,7 +58,7 @@ export function BotonCalificar({
       }
 
       const resultado = await conDuracionMinima(
-        enviarCalificacion({ codigoDocente: docente.codigo, ...calificacion }, token)
+        enviarCalificacion({ codigoDocente: docente.codigo, ...calificacion }, token, codigoCatedra)
       );
       turnstileRef.current?.reset();
 

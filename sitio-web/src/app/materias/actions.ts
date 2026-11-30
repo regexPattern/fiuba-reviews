@@ -1,7 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { updateTag } from "next/cache";
+import { revalidateTag, updateTag } from "next/cache";
 import { crearSchemaCalificacion } from "@/lib/calificaciones";
 import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 import { tags } from "@/server/cache";
@@ -17,7 +17,8 @@ type ResultadoCalificacion = { estado: "enviada" } | { estado: "error"; mensaje:
 /** Guarda la calificación de un docente y, si tiene, su comentario. */
 export async function enviarCalificacion(
   entrada: unknown,
-  tokenTurnstile: unknown
+  tokenTurnstile: unknown,
+  codigoCatedraActual: unknown
 ): Promise<ResultadoCalificacion> {
   if (!(await esTokenTurnstileValido(tokenTurnstile))) {
     return { estado: "error", mensaje: MENSAJE_ERROR_TURNSTILE };
@@ -75,15 +76,20 @@ export async function enviarCalificacion(
 
   /*
    * Invalida cada cátedra del docente, porque cambian sus promedios y comentarios, y el listado de
-   * cátedras de la materia, porque puede cambiar el orden.
+   * cátedras de la materia, porque puede cambiar el orden. Solo se expira al instante la cátedra
+   * desde la que se calificó, para que quien calificó vea su comentario. El resto se sigue
+   * sirviendo mientras se regenera, así nadie espera la regeneración al visitarla.
    */
   const catedras = await db
     .select({ codigo: schema.catedraDocente.codigoCatedra })
     .from(schema.catedraDocente)
     .where(eq(schema.catedraDocente.codigoDocente, codigoDocente));
 
-  for (const { codigo } of catedras) updateTag(tags.catedra(codigo));
-  updateTag(tags.catedras(docente.codigoMateria));
+  for (const { codigo } of catedras) {
+    if (codigo === codigoCatedraActual) updateTag(tags.catedra(codigo));
+    else revalidateTag(tags.catedra(codigo), "max");
+  }
+  revalidateTag(tags.catedras(docente.codigoMateria), "max");
 
   return { estado: "enviada" };
 }

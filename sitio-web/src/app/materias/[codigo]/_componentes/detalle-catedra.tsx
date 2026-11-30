@@ -24,16 +24,23 @@ export async function DetalleCatedra({ codigo }: { codigo: string }) {
   return (
     <div className="space-y-12 p-4 md:p-6">
       {catedra.docentes.map((docente) => (
-        <Docente key={docente.codigo} docente={docente} cuatrimestres={cuatrimestres} />
+        <Docente
+          key={docente.codigo}
+          codigoCatedra={codigo}
+          docente={docente}
+          cuatrimestres={cuatrimestres}
+        />
       ))}
     </div>
   );
 }
 
 function Docente({
+  codigoCatedra,
   docente,
   cuatrimestres
 }: {
+  codigoCatedra: string;
   docente: DocenteCatedra;
   cuatrimestres: Cuatrimestre[];
 }) {
@@ -72,6 +79,7 @@ function Docente({
             </span>
           )}
           <BotonCalificar
+            codigoCatedra={codigoCatedra}
             docente={{ codigo: docente.codigo, nombre: docente.nombre }}
             cuatrimestres={cuatrimestres}
             className="-order-1 sm:order-0"
