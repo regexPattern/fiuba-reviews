@@ -120,10 +120,6 @@ export function BuscadorMaterias({
           >
             <Link
               href={`/materias/${materia.codigo}`}
-              /*
-               * Se precargan enteras las materias visibles, así al elegirlas no se ve el skeleton.
-               * Salen del caché estático, sin invocar funciones.
-               */
               prefetch={true}
               onClick={() => {
                 esClick.current = true;
