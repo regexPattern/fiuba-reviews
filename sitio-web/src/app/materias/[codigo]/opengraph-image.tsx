@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { crearImagenOpenGraph, TAMANO_IMAGEN } from "@/lib/opengraph";
+import { crearImagenOpenGraph, TAMANO_IMAGEN } from "@/components/opengraph";
 import { getMateria } from "@/server/db/queries/materias";
 
 export const alt = "Código y nombre de la materia en FIUBA Reviews";

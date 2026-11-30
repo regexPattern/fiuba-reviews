@@ -1,4 +1,4 @@
-import { crearImagenOpenGraph, TAMANO_IMAGEN } from "@/lib/opengraph";
+import { crearImagenOpenGraph, TAMANO_IMAGEN } from "@/components/opengraph";
 
 export const alt = "FIUBA Reviews";
 export const size = TAMANO_IMAGEN;
