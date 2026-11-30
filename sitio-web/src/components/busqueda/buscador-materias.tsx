@@ -2,8 +2,9 @@
 
 import { Search } from "@withicons/react/line";
 import { Command } from "cmdk";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, type Ref, useMemo, useState } from "react";
+import { type ReactNode, type Ref, useMemo, useRef, useState } from "react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { crearIndiceDeBusqueda } from "@/lib/busqueda";
 import { TextoConMatches } from "./texto-con-matches";
@@ -46,6 +47,12 @@ export function BuscadorMaterias({
   const [seleccion, setSeleccion] = useState({ query: debouncedQuery, codigo: "" });
   const seleccionada =
     (seleccion.query === debouncedQuery && seleccion.codigo) || (resultados[0]?.item.codigo ?? "");
+
+  /*
+   * cmdk llama a `onSelect` tanto con Enter como con un click. Con un click ya navega el `<Link>`
+   * (que además respeta Cmd/Ctrl + click), así que solo hace falta navegar a mano con Enter.
+   */
+  const esClick = useRef(false);
 
   return (
     <Command
@@ -98,10 +105,12 @@ export function BuscadorMaterias({
         {resultados.map(({ item: materia, matches }) => (
           <Command.Item
             key={materia.codigo}
+            asChild
             value={materia.codigo}
             onSelect={() => {
+              if (esClick.current) esClick.current = false;
+              else router.push(`/materias/${materia.codigo}`);
               onSelect?.();
-              router.push(`/materias/${materia.codigo}`);
             }}
             /*
              * Se usa `scroll-m*` porque al navegar con las flechas, cmdk hace `scrollIntoView`. Con
@@ -109,16 +118,28 @@ export function BuscadorMaterias({
              */
             className="item-lista cursor-pointer scroll-mt-2 scroll-mb-[calc(--spacing(2)+3px)] select-none data-[selected=true]:item-lista-activo"
           >
-            <TextoConMatches
-              className="min-w-0 flex-1 text-base/6 tracking-tight wrap-break-word"
-              texto={materia.nombre}
-              indices={matches?.find((match) => match.key === "nombre")?.indices}
-            />
-            <TextoConMatches
-              className="shrink-0 font-mono text-sm/6 text-stone-400"
-              texto={materia.codigo}
-              indices={matches?.find((match) => match.key === "codigo")?.indices}
-            />
+            <Link
+              href={`/materias/${materia.codigo}`}
+              /*
+               * Solo la materia resaltada se precarga entera, así al elegirla no se ve el skeleton.
+               * El resto precarga el App Shell, que es el mismo para todas las materias.
+               */
+              prefetch={materia.codigo === seleccionada ? true : "auto"}
+              onClick={() => {
+                esClick.current = true;
+              }}
+            >
+              <TextoConMatches
+                className="min-w-0 flex-1 text-base/6 tracking-tight wrap-break-word"
+                texto={materia.nombre}
+                indices={matches?.find((match) => match.key === "nombre")?.indices}
+              />
+              <TextoConMatches
+                className="shrink-0 font-mono text-sm/6 text-stone-400"
+                texto={materia.codigo}
+                indices={matches?.find((match) => match.key === "codigo")?.indices}
+              />
+            </Link>
           </Command.Item>
         ))}
         {restantes > 0 && (
