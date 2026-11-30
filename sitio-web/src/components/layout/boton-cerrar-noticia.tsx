@@ -2,9 +2,9 @@
 
 import { Close } from "@withicons/react/line";
 
-export function BotonCerrarAnuncio({ clave, className }: { clave: string; className?: string }) {
+export function BotonCerrarNoticia({ clave, className }: { clave: string; className?: string }) {
   function handleClick() {
-    document.documentElement.dataset.anuncioCerrado = "";
+    document.documentElement.dataset.noticiaCerrada = "";
     try {
       localStorage.setItem(clave, "1");
     } catch {}
@@ -13,7 +13,7 @@ export function BotonCerrarAnuncio({ clave, className }: { clave: string; classN
   return (
     <button
       type="button"
-      aria-label="Cerrar anuncio"
+      aria-label="Cerrar noticia"
       onClick={handleClick}
       className={`boton size-8 justify-center rounded-md text-fiuba-oscuro hover:bg-fiuba/10 ${className ?? ""}`}
     >
