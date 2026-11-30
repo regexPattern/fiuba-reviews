@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formatearCuatrimestre } from "@/lib/cuatrimestres";
 import { getCatedrasMateria } from "@/server/db/queries/catedras";
 import { getMateria } from "@/server/db/queries/materias";
+import { DescripcionMateria } from "./descripcion-materia";
 import { ListaCatedras } from "./lista-catedras";
 
 export async function TituloMateria({ params }: Pick<LayoutProps<"/materias/[codigo]">, "params">) {
@@ -38,32 +37,10 @@ export async function SidebarMateria({
           </span>
           <span className="shrink-0 font-mono text-sm/5">{materia.codigo}</span>
         </h1>
-        <p className="px-4 py-3 text-sm text-stone-500 md:px-6">
-          {materia.cuatrimestre ? (
-            <>
-              Última actualización de cátedras en{" "}
-              <span className="font-mono text-stone-700 tabular-nums">
-                {formatearCuatrimestre(materia.cuatrimestre)}
-              </span>
-              . Si ves que la oferta está desactualizada, podés colaborar{" "}
-            </>
-          ) : (
-            <>
-              Se muestran las cátedras de sus equivalencias:{" "}
-              <span className="font-mono text-stone-700 tabular-nums">
-                {materia.equivalencias.map((e) => e.codigo).join(", ")}
-              </span>
-              . Todavía no tenemos su oferta en los planes nuevos, pero podés colaborar{" "}
-            </>
-          )}
-          <Link
-            href="/planes"
-            className="text-fiuba underline decoration-fiuba/40 underline-offset-2 hover:decoration-fiuba"
-          >
-            enviándola acá
-          </Link>
-          .
-        </p>
+        <DescripcionMateria
+          cuatrimestre={materia.cuatrimestre}
+          codigosEquivalencias={materia.equivalencias.map((e) => e.codigo)}
+        />
       </header>
       <ListaCatedras codigoMateria={codigo} catedras={catedras} />
     </>

@@ -1,13 +1,19 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { BotonBuscar, CommandPalette } from "@/components/busqueda/command-palette";
+import { RegistrarMateriasVigentes } from "@/components/materias-vigentes";
 import { getMateriasVigentes } from "@/server/db/queries/materias";
 import { BotonSugerencias } from "./boton-sugerencias";
 import { Navegacion } from "./navegacion";
 
 async function BusquedaGlobal() {
   const materias = await getMateriasVigentes();
-  return <CommandPalette materias={materias} />;
+  return (
+    <>
+      <RegistrarMateriasVigentes materias={materias} />
+      <CommandPalette materias={materias} />
+    </>
+  );
 }
 
 export function Header() {

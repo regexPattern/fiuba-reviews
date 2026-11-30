@@ -4,6 +4,7 @@ import "@fontsource-variable/geist-mono";
 import { Anuncio } from "@/components/layout/anuncio";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
+import { MateriasVigentesProvider } from "@/components/materias-vigentes";
 import { env } from "@/env";
 import "./globals.css";
 
@@ -26,12 +27,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // `suppressHydrationWarning`: el script de `Anuncio` modifica `<html>` antes de hidratar.
     <html lang="es-AR" suppressHydrationWarning>
       <body className="relative flex min-h-dvh flex-col bg-white font-sans antialiased">
-        <Header />
-        <div className="flex-1 pt-(--header-height)">
-          <Anuncio />
-          {children}
-        </div>
-        <Footer className="con-app-shell:hidden" />
+        <MateriasVigentesProvider>
+          <Header />
+          <div className="flex-1 pt-(--header-height)">
+            <Anuncio />
+            {children}
+          </div>
+          <Footer className="con-app-shell:hidden" />
+        </MateriasVigentesProvider>
       </body>
     </html>
   );

@@ -150,7 +150,13 @@ function SkeletonDocente({ docente }: { docente: FormaDocente }) {
  * Muestra un texto invisible de `largo` caracteres con fondo, que ocupa y corta las líneas como lo
  * haría el texto real.
  */
-function Relleno({ largo, className = "bg-stone-100" }: { largo: number; className?: string }) {
+export function Relleno({
+  largo,
+  className = "bg-stone-100"
+}: {
+  largo: number;
+  className?: string;
+}) {
   return (
     <span className={`rounded-sm box-decoration-clone text-transparent ${className}`}>
       {crearTextoDeRelleno(largo)}

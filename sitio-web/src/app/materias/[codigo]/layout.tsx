@@ -5,6 +5,7 @@ import { getMateria } from "@/server/db/queries/materias";
 import { MateriaShell } from "./_componentes/materia-shell";
 import { SidebarMateria, TituloMateria } from "./_componentes/sidebar-materia";
 import { FormasCatedrasProvider, RegistrarFormasCatedras } from "./_componentes/skeleton-catedra";
+import { SkeletonSidebarMateria, SkeletonTituloMateria } from "./_componentes/skeleton-materia";
 
 export async function generateMetadata({
   params
@@ -23,13 +24,6 @@ export async function generateMetadata({
  */
 export const ensureStatic = "navigation";
 
-/*
- * El título y la sidebar dependen de la materia y se prefiere esperarlos a mostrar un skeleton al
- * cambiar de materia. Entre cátedras de una misma materia el layout no se vuelve a pedir, y las
- * pages se siguen validando como instantáneas.
- */
-export const instant = false;
-
 export default function Layout({ params, children }: LayoutProps<"/materias/[codigo]">) {
   return (
     <FormasCatedrasProvider>
@@ -38,8 +32,16 @@ export default function Layout({ params, children }: LayoutProps<"/materias/[cod
         <FormasCatedras params={params} />
       </Suspense>
       <MateriaShell
-        titulo={<TituloMateria params={params} />}
-        sidebar={<SidebarMateria params={params} />}
+        titulo={
+          <Suspense fallback={<SkeletonTituloMateria />}>
+            <TituloMateria params={params} />
+          </Suspense>
+        }
+        sidebar={
+          <Suspense fallback={<SkeletonSidebarMateria />}>
+            <SidebarMateria params={params} />
+          </Suspense>
+        }
       >
         {children}
       </MateriaShell>

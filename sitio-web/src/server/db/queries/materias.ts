@@ -6,14 +6,38 @@ import { db, schema } from "@/server/db";
 
 const m = schema.materiaVigente;
 
-/** Devuelve las materias de planes vigentes, ordenadas por relevancia. */
+/**
+ * Devuelve las materias de planes vigentes, ordenadas por relevancia. Además del nombre trae lo
+ * que necesita el skeleton de la materia para parecerse a la sidebar real.
+ */
 export async function getMateriasVigentes() {
   "use cache";
   cacheLife("max");
   cacheTag(tags.materias);
 
-  return db.select({ codigo: m.codigo, nombre: m.nombre }).from(m).orderBy(m.orden);
+  const materias = await db
+    .select({
+      codigo: m.codigo,
+      nombre: m.nombre,
+      cantidadCatedras: m.cantidadCatedras,
+      cuatrimestreNumero: m.cuatrimestreNumero,
+      cuatrimestreAnio: m.cuatrimestreAnio,
+      equivalencias: m.equivalencias
+    })
+    .from(m)
+    .orderBy(m.orden);
+
+  return materias.map(
+    ({ cuatrimestreNumero: numero, cuatrimestreAnio: anio, equivalencias, ...resto }) => {
+      const cuatrimestre = numero !== null && anio !== null ? { numero, anio } : null;
+      /* Las equivalencias solo se muestran si la materia no tiene oferta propia. */
+      const codigosEquivalencias = cuatrimestre ? [] : equivalencias.map((e) => e.codigo);
+      return { ...resto, cuatrimestre, codigosEquivalencias };
+    }
+  );
 }
+
+export type MateriaVigente = Awaited<ReturnType<typeof getMateriasVigentes>>[number];
 
 /** Devuelve la info de una materia vigente, o `null` si no está en un plan vigente. */
 export async function getMateria(codigo: string) {
