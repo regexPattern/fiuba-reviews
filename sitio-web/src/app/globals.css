@@ -144,6 +144,14 @@
     scrollbar-gutter: stable;
   }
 
+  /* En escritorio el app shell ocupa justo el viewport y scrollea por dentro: el documento nunca
+   * tiene scroll y el lugar reservado quedaría como una franja vacía. */
+  @variant md {
+    html:has([data-app-shell]:not([style*="display: none"] *)) {
+      scrollbar-gutter: auto;
+    }
+  }
+
   /* 16px por defecto en los campos: con menos, iOS hace zoom al enfocar. Desde
   * `md` cada campo puede achicarse con `md:text-*`; sin `md:` vuelve el zoom. */
   input,
