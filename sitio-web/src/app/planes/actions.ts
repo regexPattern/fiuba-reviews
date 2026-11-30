@@ -7,6 +7,7 @@ import { buscarCarrera } from "@/lib/ofertas";
 import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 import { tags } from "@/server/cache";
 import { db, schema } from "@/server/db";
+import { MENSAJE_ERROR_PAIS, esPaisPermitido } from "@/server/geo";
 import { logger } from "@/server/logger";
 import { esTokenTurnstileValido } from "@/server/turnstile";
 import { parsearMetadata } from "@fiuba-reviews/parser-siu";
@@ -32,6 +33,10 @@ export async function enviarOferta(
   _anterior: ResultadoOferta,
   formData: FormData
 ): Promise<ResultadoOferta> {
+  if (!(await esPaisPermitido())) {
+    return { estado: "error", mensaje: MENSAJE_ERROR_PAIS };
+  }
+
   if (!(await esTokenTurnstileValido(formData.get("turnstile")))) {
     return { estado: "error", mensaje: MENSAJE_ERROR_TURNSTILE };
   }

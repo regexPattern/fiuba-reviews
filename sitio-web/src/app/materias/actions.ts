@@ -7,6 +7,7 @@ import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 import { tags } from "@/server/cache";
 import { db, schema } from "@/server/db";
 import { getCuatrimestresCalificables } from "@/server/db/queries/cuatrimestres";
+import { MENSAJE_ERROR_PAIS, esPaisPermitido } from "@/server/geo";
 import { logger } from "@/server/logger";
 import { esTokenTurnstileValido } from "@/server/turnstile";
 
@@ -20,6 +21,10 @@ export async function enviarCalificacion(
   tokenTurnstile: unknown,
   codigoCatedraActual: unknown
 ): Promise<ResultadoCalificacion> {
+  if (!(await esPaisPermitido())) {
+    return { estado: "error", mensaje: MENSAJE_ERROR_PAIS };
+  }
+
   if (!(await esTokenTurnstileValido(tokenTurnstile))) {
     return { estado: "error", mensaje: MENSAJE_ERROR_TURNSTILE };
   }
