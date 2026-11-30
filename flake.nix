@@ -46,7 +46,18 @@
             };
           };
 
-          git-hooks.hooks.commitizen.enable = true;
+          git-hooks.hooks = {
+            commitizen.enable = true;
+            oxfmt = {
+              enable = true;
+              settings = {
+                binPath = "./node_modules/.bin/oxfmt";
+                mode = "check";
+              };
+              types_or = [];
+              args = ["--no-error-on-unmatched-pattern"];
+            };
+          };
         };
       };
     };
