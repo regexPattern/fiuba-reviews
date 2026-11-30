@@ -4,7 +4,7 @@ import { z } from "zod";
 export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
-    LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info")
+    LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("debug")
   },
   runtimeEnv: {
     DATABASE_URL: process.env.DATABASE_URL,
