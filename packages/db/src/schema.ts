@@ -24,8 +24,6 @@ import {
  * les dio al crear la base, antes de usar drizzle-kit, y no coinciden con los que generaría.
  */
 
-const ahoraEnBuenosAires = sql`(now() AT TIME ZONE 'America/Argentina/Buenos_Aires'::text)`;
-
 export const cuatrimestre = snakeCase.table(
   "cuatrimestre",
   {
@@ -260,7 +258,6 @@ export const prioridadRol = snakeCase.table(
   () => [check("prioridad_rol_prioridad_check", sql`((prioridad >= 1) AND (prioridad <= 10))`)]
 );
 
-/** Puntajes de 1 a 5 de a medio punto. A pesar del nombre, guarda todas. */
 const puntaje = () => numeric({ precision: 2, scale: 1, mode: "number" }).notNull();
 
 const COLUMNAS_PUNTAJE = [
@@ -275,6 +272,7 @@ const COLUMNAS_PUNTAJE = [
   "responde_mails"
 ];
 
+/** A pesar del nombre, guarda todas las calificaciones, no solo las que vienen de Dolly. */
 export const calificacionDolly = snakeCase.table(
   "calificacion_dolly",
   {
@@ -289,7 +287,7 @@ export const calificacionDolly = snakeCase.table(
     fomentaParticipacion: puntaje(),
     panoramaAmplio: puntaje(),
     respondeMails: puntaje(),
-    fechaCreacion: timestamp({ withTimezone: true, mode: "string" }).default(ahoraEnBuenosAires)
+    fechaCreacion: timestamp({ withTimezone: true, mode: "string" }).defaultNow()
   },
   (t) => [
     foreignKey({
@@ -318,7 +316,7 @@ export const comentario = snakeCase.table(
     codigoCuatrimestre: integer().notNull(),
     contenido: text().notNull(),
     deDolly: boolean().default(false).notNull(),
-    fechaCreacion: timestamp({ withTimezone: true, mode: "string" }).default(ahoraEnBuenosAires),
+    fechaCreacion: timestamp({ withTimezone: true, mode: "string" }).defaultNow(),
     codigoCalificacionDolly: integer()
   },
   (t) => [

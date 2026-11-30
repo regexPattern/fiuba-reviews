@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9c6ad88e-ba7e-4c1e-b00f-c64ca8940a5d",
+  "prevIds": ["afb9caa1-dcab-4f39-8723-192907a4e541"],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "comentario", "fecha_creacion"],
+      "writes": ["s|colprop|public.comentario.fecha_creacion.default"],
+      "reads": [
+        "n|tbl|public.comentario",
+        "n|sch|public",
+        "n|col|public.comentario.fecha_creacion"
+      ],
+      "sqlHash": "05254b12ee4b7823"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "calificacion_dolly", "fecha_creacion"],
+      "writes": ["s|colprop|public.calificacion_dolly.fecha_creacion.default"],
+      "reads": [
+        "n|tbl|public.calificacion_dolly",
+        "n|sch|public",
+        "n|col|public.calificacion_dolly.fecha_creacion"
+      ],
+      "sqlHash": "0a3410b6e891bd1b"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"comentario\",\"fecha_creacion\"]",
+      "set": {
+        "default": "now()"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"calificacion_dolly\",\"fecha_creacion\"]",
+      "set": {
+        "default": "now()"
+      }
+    }
+  ]
+}
