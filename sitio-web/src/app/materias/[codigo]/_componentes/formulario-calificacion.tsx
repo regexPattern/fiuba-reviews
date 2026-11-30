@@ -15,7 +15,7 @@ import {
   useRef,
   useState
 } from "react";
-import { IconoCargando } from "@/components/icono-cargando";
+import { SpinnerCarga } from "@/components/spinner-carga";
 import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
 import { CRITERIOS, type Criterio, MAX_CARACTERES_COMENTARIO } from "@/lib/calificaciones";
 import { type Cuatrimestre, formatearCuatrimestre } from "@/lib/cuatrimestres";
@@ -214,11 +214,7 @@ export function FormularioCalificacion({
           {errorCriterios ?? error}
         </p>
         <Button type="submit" disabled={enviando} focusableWhenDisabled className="boton-primario">
-          {enviando ? (
-            <IconoCargando />
-          ) : (
-            <Send size={16} aria-hidden="true" className="shrink-0" />
-          )}
+          {enviando ? <SpinnerCarga /> : <Send size={16} aria-hidden="true" className="shrink-0" />}
           {enviando ? "Enviando…" : "Enviar"}
         </Button>
       </footer>

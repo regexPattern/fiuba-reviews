@@ -12,7 +12,7 @@ import {
   Send
 } from "@withicons/react/line";
 import { useActionState, useMemo, useRef, useState } from "react";
-import { IconoCargando } from "@/components/icono-cargando";
+import { SpinnerCarga } from "@/components/spinner-carga";
 import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
 import { type Cuatrimestre, esPosterior, formatearCuatrimestre } from "@/lib/cuatrimestres";
 import { buscarCarrera } from "@/lib/ofertas";
@@ -197,11 +197,7 @@ export function FormularioOferta({ ofertas }: { ofertas: OfertaCarrera[] }) {
           disabled={!validacion.enviable || enviando}
           className="boton-primario self-end disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400 disabled:[--relieve:var(--color-stone-300)] sm:self-start"
         >
-          {enviando ? (
-            <IconoCargando />
-          ) : (
-            <Send size={16} aria-hidden="true" className="shrink-0" />
-          )}
+          {enviando ? <SpinnerCarga /> : <Send size={16} aria-hidden="true" className="shrink-0" />}
           {enviando ? "Enviando…" : "Enviar oferta"}
         </button>
       </div>
