@@ -216,7 +216,7 @@ export const docente = snakeCase.table(
       name: "docente_codigo_materia_fkey",
       columns: [t.codigoMateria],
       foreignColumns: [materia.codigo]
-    }),
+    }).onUpdate("cascade"),
     foreignKey({
       name: "docente_rol_fkey",
       columns: [t.rol],

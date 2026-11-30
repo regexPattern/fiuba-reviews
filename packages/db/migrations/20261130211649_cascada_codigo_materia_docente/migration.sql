@@ -1,0 +1,1 @@
+ALTER TABLE "docente" DROP CONSTRAINT "docente_codigo_materia_fkey", ADD CONSTRAINT "docente_codigo_materia_fkey" FOREIGN KEY ("codigo_materia") REFERENCES "materia"("codigo") ON UPDATE CASCADE;

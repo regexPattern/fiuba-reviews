@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7e2045fb-cf73-4f42-a0d5-bfe141ce6f09",
+  "prevIds": ["9c703544-6cc4-4b77-8b65-a2743c30c2dd"],
+  "footprints": [
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": ["table", "public", "docente"],
+      "writes": [
+        "s|fk|public.docente.docente_codigo_materia_fkey",
+        "n|fk|public.docente.docente_codigo_materia_fkey",
+        "e|fk|public.docente.docente_codigo_materia_fkey",
+        "n|con|public.docente.docente_codigo_materia_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.docente",
+        "n|sch|public",
+        "n|tbl|public.materia",
+        "n|sch|public",
+        "n|col|public.docente.codigo_materia",
+        "n|col|public.materia.codigo",
+        "e|uniqueness|public.materia.codigo"
+      ],
+      "sqlHash": "4b9e7bce8a9760f6"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"docente\",\"docente_codigo_materia_fkey\"]",
+      "set": {
+        "onUpdate": "CASCADE"
+      }
+    }
+  ]
+}
