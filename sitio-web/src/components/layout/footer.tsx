@@ -1,15 +1,19 @@
 import type { ReactNode } from "react";
-import { ArrowUpRight, Mail } from "@withicons/react/line";
+import { ArrowUpRight, Mail, Star } from "@withicons/react/line";
 import Image from "next/image";
 import githubLogo from "@/assets/github.svg";
 import linkedinLogo from "@/assets/linkedin.svg";
 import { env } from "@/env";
+import { getEstrellasGithub } from "@/server/github";
 
-const CONTACTOS: { label: string; href: string; icono: ReactNode }[] = [
+const FORMATO_ESTRELLAS = new Intl.NumberFormat("es-AR");
+
+const CONTACTOS: { label: string; href: string; icono: ReactNode; conEstrellas?: boolean }[] = [
   {
     label: "GitHub",
     href: `https://github.com/${env.NEXT_PUBLIC_CONTACTO_GITHUB}`,
-    icono: <Image src={githubLogo} alt="" aria-hidden="true" className="size-4.5" />
+    icono: <Image src={githubLogo} alt="" aria-hidden="true" className="size-4.5" />,
+    conEstrellas: true
   },
   {
     label: "LinkedIn",
@@ -18,7 +22,9 @@ const CONTACTOS: { label: string; href: string; icono: ReactNode }[] = [
   }
 ];
 
-export function Footer({ className = "" }: { className?: string }) {
+export async function Footer({ className = "" }: { className?: string }) {
+  const estrellas = await getEstrellasGithub();
+
   return (
     <footer className={`border-t border-stone-300 pb-[env(safe-area-inset-bottom)] ${className}`}>
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:justify-between md:px-6">
@@ -38,6 +44,13 @@ export function Footer({ className = "" }: { className?: string }) {
               >
                 {contacto.icono}
                 {contacto.label}
+                {contacto.conEstrellas && estrellas !== null && (
+                  <span className="flex items-center gap-0.5 text-stone-500 tabular-nums">
+                    <Star size={14} aria-hidden="true" />
+                    {FORMATO_ESTRELLAS.format(estrellas)}
+                    <span className="sr-only"> estrellas</span>
+                  </span>
+                )}
                 <ArrowUpRight size={14} aria-hidden="true" className="text-stone-400" />
               </a>
             </li>
