@@ -63,6 +63,13 @@ export function ListaCatedras({
             <li key={catedra.codigo}>
               <Link
                 href={`/materias/${codigoMateria}/catedras/${catedra.codigo}`}
+                /*
+                 * El prefetch por defecto solo trae el App Shell, que no incluye el detalle de la
+                 * cátedra porque depende de `params`. Como las cátedras se prerenderizan, el
+                 * prefetch completo sale del caché estático sin invocar funciones y evita mostrar
+                 * el skeleton al navegar.
+                 */
+                prefetch={true}
                 scroll={false}
                 onNavigate={onNavigate}
                 aria-current={catedra.codigo === activa ? "page" : undefined}
