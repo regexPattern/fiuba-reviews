@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowUpRight } from "@withicons/react/line";
+import { ArrowUpRight, Mail } from "@withicons/react/line";
 import Image from "next/image";
 import githubLogo from "@/assets/github.svg";
 import linkedinLogo from "@/assets/linkedin.svg";
@@ -24,6 +24,10 @@ export function Footer({ className = "" }: { className?: string }) {
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:justify-between md:px-6">
         <p className="text-sm text-stone-500">FIUBA Reviews</p>
         <ul aria-label="Contacto" className="-mx-3 flex flex-wrap items-center gap-1 sm:mx-0">
+          <li className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-stone-600">
+            <Mail size={18} aria-hidden="true" />
+            <span className="select-all">{env.NEXT_PUBLIC_CONTACTO_EMAIL}</span>
+          </li>
           {CONTACTOS.map((contacto) => (
             <li key={contacto.label}>
               <a
