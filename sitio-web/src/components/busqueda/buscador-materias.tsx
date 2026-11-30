@@ -11,7 +11,7 @@ import { TextoConMatches } from "./texto-con-matches";
 
 export type MateriaBuscador = { codigo: string; nombre: string };
 
-const MAX_RESULTADOS = 30;
+const MAX_RESULTADOS = 15;
 
 export function BuscadorMaterias({
   materias,
@@ -121,10 +121,10 @@ export function BuscadorMaterias({
             <Link
               href={`/materias/${materia.codigo}`}
               /*
-               * Solo la materia resaltada se precarga entera, así al elegirla no se ve el skeleton.
-               * El resto precarga el App Shell, que es el mismo para todas las materias.
+               * Se precargan enteras las materias visibles, así al elegirlas no se ve el skeleton.
+               * Salen del caché estático, sin invocar funciones.
                */
-              prefetch={materia.codigo === seleccionada ? true : "auto"}
+              prefetch={true}
               onClick={() => {
                 esClick.current = true;
               }}
