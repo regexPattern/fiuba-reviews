@@ -1,0 +1,240 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "afb9caa1-dcab-4f39-8723-192907a4e541",
+  "prevIds": ["bb1a7622-e514-499a-99c9-dbbc82dbc2c7"],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": ["index", "public", "docente", "docente_codigo_materia_nombre_siu_idx"],
+      "writes": [
+        "s|idx|public.docente_codigo_materia_nombre_siu_idx",
+        "n|idx|public.docente_codigo_materia_nombre_siu_idx",
+        "e|idx|public.docente_codigo_materia_nombre_siu_idx",
+        "n|rel|public.docente_codigo_materia_nombre_siu_idx"
+      ],
+      "reads": [
+        "e|tbl|public.docente",
+        "n|sch|public",
+        "e|col|public.docente.codigo_materia",
+        "e|col|public.docente.nombre_siu"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": ["table", "public", "carrera"],
+      "writes": [
+        "s|uq|public.carrera.carrera_nombre_key",
+        "n|uq|public.carrera.carrera_nombre_key",
+        "e|uq|public.carrera.carrera_nombre_key",
+        "n|con|public.carrera.carrera_nombre_key",
+        "n|rel|public.carrera_nombre_key"
+      ],
+      "reads": ["n|tbl|public.carrera", "n|sch|public", "n|col|public.carrera.nombre"]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": ["table", "public", "comentario"],
+      "writes": [
+        "s|uq|public.comentario.comentario_codigo_calificacion_dolly_key",
+        "n|uq|public.comentario.comentario_codigo_calificacion_dolly_key",
+        "e|uq|public.comentario.comentario_codigo_calificacion_dolly_key",
+        "n|con|public.comentario.comentario_codigo_calificacion_dolly_key",
+        "n|rel|public.comentario_codigo_calificacion_dolly_key"
+      ],
+      "reads": [
+        "n|tbl|public.comentario",
+        "n|sch|public",
+        "n|col|public.comentario.codigo_calificacion_dolly"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": ["table", "public", "cuatrimestre"],
+      "writes": [
+        "s|uq|public.cuatrimestre.cuatrimestre_anio_numero_key",
+        "n|uq|public.cuatrimestre.cuatrimestre_anio_numero_key",
+        "e|uq|public.cuatrimestre.cuatrimestre_anio_numero_key",
+        "n|con|public.cuatrimestre.cuatrimestre_anio_numero_key",
+        "n|rel|public.cuatrimestre_anio_numero_key"
+      ],
+      "reads": [
+        "n|tbl|public.cuatrimestre",
+        "n|sch|public",
+        "n|col|public.cuatrimestre.anio",
+        "n|col|public.cuatrimestre.numero"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": ["table", "public", "docente"],
+      "writes": [
+        "s|uq|public.docente.docente_codigo_materia_nombre_siu_key",
+        "n|uq|public.docente.docente_codigo_materia_nombre_siu_key",
+        "e|uq|public.docente.docente_codigo_materia_nombre_siu_key",
+        "n|con|public.docente.docente_codigo_materia_nombre_siu_key",
+        "n|rel|public.docente_codigo_materia_nombre_siu_key"
+      ],
+      "reads": [
+        "n|tbl|public.docente",
+        "n|sch|public",
+        "n|col|public.docente.codigo_materia",
+        "n|col|public.docente.nombre_siu"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": ["table", "public", "plan"],
+      "writes": [
+        "s|uq|public.plan.plan_codigo_carrera_anio_key",
+        "n|uq|public.plan.plan_codigo_carrera_anio_key",
+        "e|uq|public.plan.plan_codigo_carrera_anio_key",
+        "n|con|public.plan.plan_codigo_carrera_anio_key",
+        "n|rel|public.plan_codigo_carrera_anio_key"
+      ],
+      "reads": [
+        "n|tbl|public.plan",
+        "n|sch|public",
+        "n|col|public.plan.codigo_carrera",
+        "n|col|public.plan.anio"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "plan", "plan_codigo_carrera_vigente_idx"],
+      "writes": [
+        "s|idx|public.plan_codigo_carrera_vigente_idx",
+        "n|idx|public.plan_codigo_carrera_vigente_idx",
+        "e|idx|public.plan_codigo_carrera_vigente_idx",
+        "n|rel|public.plan_codigo_carrera_vigente_idx"
+      ],
+      "reads": ["n|tbl|public.plan", "n|sch|public", "n|col|public.plan.codigo_carrera"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "docente"],
+      "writes": [
+        "s|fk|public.docente.docente_rol_fkey",
+        "n|fk|public.docente.docente_rol_fkey",
+        "e|fk|public.docente.docente_rol_fkey",
+        "n|con|public.docente.docente_rol_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.docente",
+        "n|sch|public",
+        "n|tbl|public.prioridad_rol",
+        "n|sch|public",
+        "n|col|public.docente.rol",
+        "n|col|public.prioridad_rol.rol",
+        "e|uniqueness|public.prioridad_rol.rol"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "plan",
+        "name": "plan_codigo_carrera_vigente_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "codigo_carrera",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "vigente",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "docente",
+        "name": "docente_rol_fkey",
+        "nameExplicit": true,
+        "columns": ["rol"],
+        "schemaTo": "public",
+        "tableTo": "prioridad_rol",
+        "columnsTo": ["rol"],
+        "onUpdate": "CASCADE",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "carrera",
+        "name": "carrera_nombre_key",
+        "nameExplicit": true,
+        "columns": ["nombre"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comentario",
+        "name": "comentario_codigo_calificacion_dolly_key",
+        "nameExplicit": true,
+        "columns": ["codigo_calificacion_dolly"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cuatrimestre",
+        "name": "cuatrimestre_anio_numero_key",
+        "nameExplicit": true,
+        "columns": ["anio", "numero"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "docente",
+        "name": "docente_codigo_materia_nombre_siu_key",
+        "nameExplicit": true,
+        "columns": ["codigo_materia", "nombre_siu"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "plan",
+        "name": "plan_codigo_carrera_anio_key",
+        "nameExplicit": true,
+        "columns": ["codigo_carrera", "anio"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"docente_codigo_materia_nombre_siu_idx\"]"
+    }
+  ]
+}

@@ -14,6 +14,8 @@ import {
   snakeCase,
   text,
   timestamp,
+  unique,
+  uniqueIndex,
   uuid
 } from "drizzle-orm/pg-core";
 
@@ -31,13 +33,20 @@ export const cuatrimestre = snakeCase.table(
     numero: smallint().notNull(),
     anio: smallint().notNull()
   },
-  () => [check("cuatrimestre_numero_check", sql`(numero = ANY (ARRAY[1, 2]))`)]
+  (t) => [
+    check("cuatrimestre_numero_check", sql`(numero = ANY (ARRAY[1, 2]))`),
+    unique("cuatrimestre_anio_numero_key").on(t.anio, t.numero)
+  ]
 );
 
-export const carrera = snakeCase.table("carrera", {
-  codigo: serial().primaryKey(),
-  nombre: text().notNull()
-});
+export const carrera = snakeCase.table(
+  "carrera",
+  {
+    codigo: serial().primaryKey(),
+    nombre: text().notNull()
+  },
+  (t) => [unique("carrera_nombre_key").on(t.nombre)]
+);
 
 export const plan = snakeCase.table(
   "plan",
@@ -52,7 +61,11 @@ export const plan = snakeCase.table(
       name: "plan_codigo_carrera_fkey",
       columns: [t.codigoCarrera],
       foreignColumns: [carrera.codigo]
-    })
+    }),
+    unique("plan_codigo_carrera_anio_key").on(t.codigoCarrera, t.anio),
+    uniqueIndex("plan_codigo_carrera_vigente_idx")
+      .on(t.codigoCarrera)
+      .where(sql`vigente`)
   ]
 );
 
@@ -207,7 +220,12 @@ export const docente = snakeCase.table(
       columns: [t.codigoMateria],
       foreignColumns: [materia.codigo]
     }),
-    index("docente_codigo_materia_nombre_siu_idx").on(t.codigoMateria, t.nombreSiu)
+    foreignKey({
+      name: "docente_rol_fkey",
+      columns: [t.rol],
+      foreignColumns: [prioridadRol.rol]
+    }).onUpdate("cascade"),
+    unique("docente_codigo_materia_nombre_siu_key").on(t.codigoMateria, t.nombreSiu)
   ]
 );
 
@@ -319,6 +337,7 @@ export const comentario = snakeCase.table(
       columns: [t.codigoCalificacionDolly],
       foreignColumns: [calificacionDolly.codigo]
     }).onDelete("set null"),
+    unique("comentario_codigo_calificacion_dolly_key").on(t.codigoCalificacionDolly),
     index("comentario_docente_cuatrimestre_idx").on(
       t.codigoDocente,
       t.codigoCuatrimestre.desc().nullsLast(),
