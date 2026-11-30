@@ -1,5 +1,7 @@
 "use client";
 
+import "@withicons/motion/motion.css";
+import "@withicons/motion/icons/party-popper.css";
 import type { OfertaCarrera } from "@/server/db/queries/ofertas";
 import type { ReactNode } from "react";
 import {
@@ -155,7 +157,12 @@ export function FormularioOferta({ ofertas }: { ofertas: OfertaCarrera[] }) {
     <form action={formAction} className="space-y-3">
       {respuesta.estado === "enviada" && (
         <output className="flex gap-2 rounded-md border-[1.5px] border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">
-          <PartyPopper size={18} aria-hidden="true" className="mt-px shrink-0" />
+          <PartyPopper
+            size={18}
+            aria-hidden="true"
+            data-wm="party-popper"
+            className="wm wm-once mt-px shrink-0"
+          />
           <p>
             <span className="font-medium">¡Gracias!</span> Recibimos la oferta de{" "}
             {respuesta.carrera} del <Cuatri cuatrimestre={respuesta.cuatrimestre} />. Las ofertas no
