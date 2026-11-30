@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 
 export const TAMANO_IMAGEN = { width: 1200, height: 630 };
 
-// `ImageResponse` no lee el CSS del sitio: los colores son los de `globals.css` y Tailwind en hex.
 const COLOR = {
   fiuba: "#0188cc",
   fiubaOscuro: "#00649a",
@@ -12,7 +11,6 @@ const COLOR = {
 
 type Materia = { codigo: string; nombre: string };
 
-/** Replica el logo "FR" del header, con el mismo relieve. */
 function Logo({ tamano }: { tamano: number }) {
   return (
     <div
@@ -83,7 +81,6 @@ function DetalleMateria({ codigo, nombre }: Materia) {
 }
 
 export async function crearImagenOpenGraph(materia?: Materia) {
-  // `ImageResponse` no soporta fuentes variables ni WOFF2, así que se usan las estáticas en WOFF.
   const [geist, geistSemibold, geistMono] = await Promise.all([
     readFile(new URL("@fontsource/geist/files/geist-latin-500-normal.woff", import.meta.url)),
     readFile(new URL("@fontsource/geist/files/geist-latin-600-normal.woff", import.meta.url)),
