@@ -5,7 +5,10 @@ import { logger } from "@/server/logger";
 
 const URL_SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
-/* Límite que documenta Cloudflare para los tokens. */
+/*
+ * Límite que documenta Cloudflare para los tokens:
+ * https://developers.cloudflare.com/turnstile/get-started/server-side-validation/
+ */
 const MAX_CARACTERES_TOKEN = 2048;
 
 const log = logger.child({ scope: "turnstile" });
@@ -20,6 +23,7 @@ export async function esTokenTurnstileValido(token: unknown): Promise<boolean> {
   }
 
   const body = new URLSearchParams({ secret: env.TURNSTILE_SECRET_KEY, response: token });
+
   /* En Vercel, el primer valor es la IP del cliente. */
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
   if (ip) body.set("remoteip", ip);
