@@ -9,7 +9,6 @@ import {
   jsonb,
   numeric,
   primaryKey,
-  serial,
   smallint,
   snakeCase,
   text,
@@ -27,7 +26,7 @@ import {
 export const cuatrimestre = snakeCase.table(
   "cuatrimestre",
   {
-    codigo: serial().primaryKey(),
+    codigo: integer().primaryKey().generatedByDefaultAsIdentity(),
     numero: smallint().notNull(),
     anio: smallint().notNull()
   },
@@ -40,7 +39,7 @@ export const cuatrimestre = snakeCase.table(
 export const carrera = snakeCase.table(
   "carrera",
   {
-    codigo: serial().primaryKey(),
+    codigo: integer().primaryKey().generatedByDefaultAsIdentity(),
     nombre: text().notNull()
   },
   (t) => [unique("carrera_nombre_key").on(t.nombre)]
@@ -49,7 +48,7 @@ export const carrera = snakeCase.table(
 export const plan = snakeCase.table(
   "plan",
   {
-    codigo: serial().primaryKey(),
+    codigo: integer().primaryKey().generatedByDefaultAsIdentity(),
     codigoCarrera: integer().notNull(),
     anio: smallint().notNull(),
     vigente: boolean().notNull()
@@ -276,7 +275,7 @@ const COLUMNAS_PUNTAJE = [
 export const calificacionDolly = snakeCase.table(
   "calificacion_dolly",
   {
-    codigo: serial().primaryKey(),
+    codigo: integer().primaryKey().generatedByDefaultAsIdentity(),
     codigoDocente: uuid().notNull(),
     aceptaCritica: puntaje(),
     asistencia: puntaje(),
@@ -311,7 +310,7 @@ export const calificacionDolly = snakeCase.table(
 export const comentario = snakeCase.table(
   "comentario",
   {
-    codigo: serial().primaryKey(),
+    codigo: integer().primaryKey().generatedByDefaultAsIdentity(),
     codigoDocente: uuid().notNull(),
     codigoCuatrimestre: integer().notNull(),
     contenido: text().notNull(),

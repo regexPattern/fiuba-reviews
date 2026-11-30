@@ -1,0 +1,155 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0f1496ab-768d-496e-92f3-6fcb16b46184",
+  "prevIds": ["9c6ad88e-ba7e-4c1e-b00f-c64ca8940a5d"],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "calificacion_dolly", "codigo"],
+      "writes": [
+        "s|colprop|public.calificacion_dolly.codigo.type",
+        "s|colprop|public.calificacion_dolly.codigo.default",
+        "s|colprop|public.calificacion_dolly.codigo.identity",
+        "s|colprop|public.calificacion_dolly.codigo.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.calificacion_dolly",
+        "n|sch|public",
+        "n|col|public.calificacion_dolly.codigo"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "cuatrimestre", "codigo"],
+      "writes": [
+        "s|colprop|public.cuatrimestre.codigo.type",
+        "s|colprop|public.cuatrimestre.codigo.default",
+        "s|colprop|public.cuatrimestre.codigo.identity",
+        "s|colprop|public.cuatrimestre.codigo.notNull"
+      ],
+      "reads": ["n|tbl|public.cuatrimestre", "n|sch|public", "n|col|public.cuatrimestre.codigo"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "comentario", "codigo"],
+      "writes": [
+        "s|colprop|public.comentario.codigo.type",
+        "s|colprop|public.comentario.codigo.default",
+        "s|colprop|public.comentario.codigo.identity",
+        "s|colprop|public.comentario.codigo.notNull"
+      ],
+      "reads": ["n|tbl|public.comentario", "n|sch|public", "n|col|public.comentario.codigo"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "carrera", "codigo"],
+      "writes": [
+        "s|colprop|public.carrera.codigo.type",
+        "s|colprop|public.carrera.codigo.default",
+        "s|colprop|public.carrera.codigo.identity",
+        "s|colprop|public.carrera.codigo.notNull"
+      ],
+      "reads": ["n|tbl|public.carrera", "n|sch|public", "n|col|public.carrera.codigo"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "plan", "codigo"],
+      "writes": [
+        "s|colprop|public.plan.codigo.type",
+        "s|colprop|public.plan.codigo.default",
+        "s|colprop|public.plan.codigo.identity",
+        "s|colprop|public.plan.codigo.notNull"
+      ],
+      "reads": ["n|tbl|public.plan", "n|sch|public", "n|col|public.plan.codigo"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"calificacion_dolly\",\"codigo\"]",
+      "set": {
+        "type": "integer",
+        "identity": {
+          "type": "byDefault",
+          "name": "calificacion_dolly_codigo_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        }
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"cuatrimestre\",\"codigo\"]",
+      "set": {
+        "type": "integer",
+        "identity": {
+          "type": "byDefault",
+          "name": "cuatrimestre_codigo_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        }
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"comentario\",\"codigo\"]",
+      "set": {
+        "type": "integer",
+        "identity": {
+          "type": "byDefault",
+          "name": "comentario_codigo_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        }
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"carrera\",\"codigo\"]",
+      "set": {
+        "type": "integer",
+        "identity": {
+          "type": "byDefault",
+          "name": "carrera_codigo_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        }
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"plan\",\"codigo\"]",
+      "set": {
+        "type": "integer",
+        "identity": {
+          "type": "byDefault",
+          "name": "plan_codigo_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        }
+      }
+    }
+  ]
+}
