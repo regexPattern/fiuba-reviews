@@ -25,7 +25,10 @@ export function PaginaError({
     codigo !== undefined && codigo in IMAGENES_COLECTIVOS ? codigo : LINEA_COLECTIVO_POR_DEFECTO;
 
   return (
-    <main className="flex min-h-[calc(100dvh-var(--header-height))] flex-col items-center justify-center gap-10 px-6 py-12">
+    <main
+      data-pagina-error
+      className="flex flex-1 flex-col items-center justify-center gap-10 px-6 py-12"
+    >
       <figure className="relative flex w-full max-w-xs flex-col items-center sm:max-w-sm">
         <span
           aria-hidden

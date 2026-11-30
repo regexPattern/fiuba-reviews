@@ -29,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="relative flex min-h-dvh flex-col bg-white font-sans antialiased">
         <MateriasVigentesProvider>
           <Header />
-          <div className="flex-1 pt-(--header-height)">
+          <div className="flex-1 pt-(--header-height) has-data-pagina-error:flex has-data-pagina-error:flex-col">
             <Noticia />
             {children}
           </div>

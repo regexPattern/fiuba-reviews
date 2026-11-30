@@ -17,15 +17,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
 
   return (
     <html lang="es-AR">
-      <body
-        className="bg-white font-sans antialiased"
-        /*
-         * `global-error` pone su propio layout `<html>` root, así que acá no
-         * hay header. `PaginaError` le resta `--header-height` a su alto, por
-         * eso se pone en 0 para que ocupe toda la pantalla.
-         */
-        style={{ "--header-height": "0px" } as React.CSSProperties}
-      >
+      <body className="flex min-h-dvh flex-col bg-white font-sans antialiased">
         <title>Algo salió mal | FIUBA Reviews</title>
         <PaginaError descripcion="Algo se rompió en el camino. Probá de nuevo en un rato.">
           <button type="button" onClick={() => retry()} className="boton-primario">
