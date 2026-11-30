@@ -207,7 +207,7 @@ export const docente = snakeCase.table(
     nombre: text().notNull(),
     codigoMateria: text().notNull(),
     resumenComentarios: text(),
-    comentariosUltimoResumen: integer().default(0).notNull(),
+    volumenUltimoResumen: integer(),
     nombreSiu: text(),
     rol: text()
   },

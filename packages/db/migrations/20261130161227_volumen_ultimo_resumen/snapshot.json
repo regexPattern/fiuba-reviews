@@ -1,0 +1,51 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9c703544-6cc4-4b77-8b65-a2743c30c2dd",
+  "prevIds": ["0f1496ab-768d-496e-92f3-6fcb16b46184"],
+  "footprints": [
+    {
+      "statementType": "rename_column",
+      "statementTarget": ["column", "public", "docente", "comentarios_ultimo_resumen"],
+      "writes": [
+        "s|col|public.docente.comentarios_ultimo_resumen",
+        "n|col|public.docente.comentarios_ultimo_resumen",
+        "s|col|public.docente.volumen_ultimo_resumen",
+        "n|col|public.docente.volumen_ultimo_resumen"
+      ],
+      "reads": ["n|tbl|public.docente", "n|sch|public"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "docente", "volumen_ultimo_resumen"],
+      "writes": [
+        "s|colprop|public.docente.volumen_ultimo_resumen.notNull",
+        "s|colprop|public.docente.volumen_ultimo_resumen.default"
+      ],
+      "reads": [
+        "n|tbl|public.docente",
+        "n|sch|public",
+        "n|col|public.docente.volumen_ultimo_resumen"
+      ],
+      "sqlHash": "f9b1d69956d2e24f"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"docente\",\"comentarios_ultimo_resumen\"]",
+      "set": {
+        "name": "volumen_ultimo_resumen"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"docente\",\"volumen_ultimo_resumen\"]",
+      "set": {
+        "notNull": false,
+        "default": null
+      }
+    }
+  ]
+}
