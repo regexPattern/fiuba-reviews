@@ -1,10 +1,6 @@
 import Link from "next/link";
 import { type Cuatrimestre, formatearCuatrimestre } from "@/lib/cuatrimestres";
 
-/**
- * Muestra de cuándo es la oferta de la materia o, si no tiene oferta propia, de qué equivalencias
- * son las cátedras. Se usa en la sidebar y en su skeleton.
- */
 export function DescripcionMateria({
   cuatrimestre,
   codigosEquivalencias

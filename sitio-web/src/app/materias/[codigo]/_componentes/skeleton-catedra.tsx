@@ -67,10 +67,6 @@ const FORMA_GENERICA: FormaDocente = {
 /* Lo que se agrega al final de cada comentario: el cuatrimestre y el espacio que lo separa. */
 const LARGO_CUATRIMESTRE = 8;
 
-/**
- * Imita el detalle de la cátedra de la URL mientras carga, con la cantidad de docentes y
- * comentarios y el largo aproximado de cada texto, para que no haya saltos al mostrarlo.
- */
 export function SkeletonCatedra() {
   const { primeras, formas } = useContext(FormasContext).valor;
   const params = useParams<{ codigo: string; catedra?: string }>();
@@ -146,10 +142,6 @@ function SkeletonDocente({ docente }: { docente: FormaDocente }) {
   );
 }
 
-/**
- * Muestra un texto invisible de `largo` caracteres con fondo, que ocupa y corta las líneas como lo
- * haría el texto real.
- */
 export function Relleno({
   largo,
   className = "bg-stone-100"

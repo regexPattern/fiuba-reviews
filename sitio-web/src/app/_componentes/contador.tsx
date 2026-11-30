@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 /** Fracción del total desde la que arranca el contador. */
 const FRACCION_INICIAL = 0.9;
 
-/** Muestra un número que sube hasta `valor` al montarse, arrancando cerca de él. */
 export function Contador({ valor, prefix }: { valor: number; prefix?: string }) {
   const [actual, setActual] = useState(() => Math.round(valor * FRACCION_INICIAL));
 

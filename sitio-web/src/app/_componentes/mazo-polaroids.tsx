@@ -17,7 +17,6 @@ const POSICIONES = [
 const TRANSFORM_SALIDA = "translate(0, -12%) rotate(-4deg) scale(1.02)";
 const DURACION_SALIDA_MS = 240;
 
-/** Muestra las capturas como un mazo de polaroids: al hacer click, la de arriba pasa al fondo. */
 export function MazoPolaroids({ capturas }: { capturas: Captura[] }) {
   const [primera, setPrimera] = useState(0);
   const [saliendo, setSaliendo] = useState(false);

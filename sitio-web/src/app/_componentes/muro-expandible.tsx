@@ -3,10 +3,6 @@
 import { ChevronDown } from "@withicons/react/line";
 import { type ReactNode, useId, useRef, useState } from "react";
 
-/**
- * Envuelve el muro de comentarios con un botón para expandirlo en mobile. Los hijos se ocultan
- * con `group-data-[expandido=false]`.
- */
 export function MuroExpandible({ children }: { children: ReactNode }) {
   const [expandido, setExpandido] = useState(false);
   const botonRef = useRef<HTMLButtonElement>(null);

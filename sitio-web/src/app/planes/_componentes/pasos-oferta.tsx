@@ -207,10 +207,6 @@ function Shortcut({ teclas }: { teclas: string[] }) {
   );
 }
 
-/*
- * Interlineado alto para que todas las líneas tengan el mismo alto, aunque alguna tenga una
- * tecla.
- */
 function Instruccion({ children }: { children: ReactNode }) {
   return <p className="text-sm/7 text-stone-600">{children}</p>;
 }

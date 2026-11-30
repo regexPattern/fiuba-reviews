@@ -18,10 +18,6 @@ const BORRADOR_VACIO: BorradorCalificacion = {
   comentario: ""
 };
 
-/**
- * Botón que abre el panel para calificar al docente: un dialog en desktop y un drawer en móvil. El
- * borrador se conserva al cerrar el panel y solo se borra después de enviarlo.
- */
 export function BotonCalificar({
   codigoCatedra,
   docente,

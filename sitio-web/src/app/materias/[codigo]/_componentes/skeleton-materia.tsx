@@ -17,7 +17,6 @@ function useMateriaDeLaUrl() {
   return { codigo, materia: useMateriaVigente(codigo) };
 }
 
-/** Imita el título de la barra de mobile, con el nombre de la materia si ya se conoce. */
 export function SkeletonTituloMateria() {
   const { codigo, materia } = useMateriaDeLaUrl();
 
@@ -31,10 +30,6 @@ export function SkeletonTituloMateria() {
   );
 }
 
-/**
- * Imita la sidebar de la materia, con su nombre, su descripción y una fila por cátedra si ya se
- * conocen. Los nombres y puntajes de las cátedras llegan con la sidebar real.
- */
 export function SkeletonSidebarMateria() {
   const { codigo, materia } = useMateriaDeLaUrl();
   const cantidad = materia?.cantidadCatedras ?? CANTIDAD_CATEDRAS_GENERICAS;
