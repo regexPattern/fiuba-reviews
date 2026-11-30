@@ -2,14 +2,7 @@
 
 import { type PointerEvent, type ReactNode, useRef } from "react";
 
-/** Envuelve el hero con una grilla de puntos que se tiñe de celeste alrededor del mouse. */
-export function HeroPuntos({
-  className = "",
-  children
-}: {
-  className?: string;
-  children: ReactNode;
-}) {
+export function Hero({ className = "", children }: { className?: string; children: ReactNode }) {
   const resaltadoRef = useRef<HTMLDivElement>(null);
 
   /* Se actualizan variables de CSS directo en el DOM para no re-renderizar en cada movimiento. */

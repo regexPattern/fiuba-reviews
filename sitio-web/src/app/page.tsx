@@ -5,7 +5,7 @@ import { AcercaDelProyecto } from "./_componentes/acerca-del-proyecto";
 import { BuscadorInicio } from "./_componentes/buscador-inicio";
 import { Contador } from "./_componentes/contador";
 import { Features } from "./_componentes/features";
-import { HeroPuntos } from "./_componentes/hero-puntos";
+import { Hero } from "./_componentes/hero";
 import { MuroComentarios, MuroComentariosCargando } from "./_componentes/muro-comentarios";
 import { Resaltado } from "./_componentes/resaltado";
 
@@ -18,7 +18,7 @@ export const metadata = crearMetadataOpenGraph(
 export default function Page() {
   return (
     <main>
-      <HeroPuntos className="mx-auto flex max-w-6xl flex-col items-center gap-5 px-4 pt-10 pb-32 text-center sm:gap-6 sm:pt-16 sm:pb-30 md:px-6 md:pt-24 md:pb-38">
+      <Hero className="mx-auto flex max-w-6xl flex-col items-center gap-5 px-4 pt-10 pb-32 text-center sm:gap-6 sm:pt-16 sm:pb-30 md:px-6 md:pt-24 md:pb-38">
         <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-balance text-stone-900 md:text-5xl">
           <Resaltado>Elegí con quién cursar, sabiendo lo que opinan los que ya cursaron.</Resaltado>
         </h1>
@@ -27,7 +27,7 @@ export default function Page() {
           estudiantes. Basado en el legendario Dolly FIUBA.
         </p>
         <BuscadorInicio />
-      </HeroPuntos>
+      </Hero>
 
       <div className="relative mx-auto -mt-22 max-w-4xl px-4 sm:-mt-14 md:px-6">
         <Suspense fallback={<TarjetaEstadisticas />}>
