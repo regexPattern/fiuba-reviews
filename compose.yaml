@@ -1,0 +1,27 @@
+# Postgres local para desarrollo. Incluye `tc` (iproute2) y la capability NET_ADMIN para simular
+# latencia de red, por ejemplo:
+#
+#   docker compose exec db tc qdisc replace dev eth0 root netem delay 300ms
+#   docker compose exec db tc qdisc del dev eth0 root
+name: fiuba-reviews
+services:
+  db:
+    build:
+      dockerfile_inline: |
+        FROM docker.io/postgres:18.1
+        RUN apt-get update \
+          && apt-get install -y --no-install-recommends iproute2 \
+          && rm -rf /var/lib/apt/lists/*
+    cap_add:
+      - NET_ADMIN
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-fiuba_reviews}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres:/var/lib/postgresql
+
+volumes:
+  postgres:
