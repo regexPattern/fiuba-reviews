@@ -20,7 +20,8 @@
 
 ## Organización
 
-- Solo se testea la lógica de dominio, no la UI ni los helpers de formato.
+- Se testea la lógica de negocio y de backend: las reglas de dominio y la orquestación que decide qué se persiste o a qué servicio se llama (por ejemplo, qué se guarda si falla el LLM). No se testea la UI, los helpers de formato ni el cableado con servicios externos (prompts, parámetros del SDK).
+- Los servicios externos (LLM, APIs de terceros) se inyectan como funciones y en los tests se reemplazan por fakes. No se stubbean `fetch` ni los módulos de los SDKs.
 
 ## Verificación
 
