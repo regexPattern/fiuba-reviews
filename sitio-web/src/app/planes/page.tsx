@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getOfertasCarreras } from "@/server/db/queries/ofertas";
-import { PasosOferta } from "./pasos-oferta";
-import { TablaOfertas } from "./tabla-ofertas";
+import { PasosOferta } from "./_componentes/pasos-oferta";
+import { TablaOfertas } from "./_componentes/tabla-ofertas";
 
 export const metadata: Metadata = {
   title: "Ofertas de comisiones",

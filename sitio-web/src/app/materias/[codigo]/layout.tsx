@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getMateria } from "@/server/db/queries/materias";
-import { MateriaShell } from "./materia-shell";
-import { SidebarMateria, TituloMateria } from "./sidebar-materia";
+import { MateriaShell } from "./_componentes/materia-shell";
+import { SidebarMateria, TituloMateria } from "./_componentes/sidebar-materia";
 
 export async function generateMetadata({
   params

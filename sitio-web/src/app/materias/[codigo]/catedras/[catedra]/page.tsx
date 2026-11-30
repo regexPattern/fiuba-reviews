@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCatedrasMateria } from "@/server/db/queries/catedras";
 import { getMateriasVigentes } from "@/server/db/queries/materias";
-import { DetalleCatedra } from "../../detalle-catedra";
+import { DetalleCatedra } from "../../_componentes/detalle-catedra";
 
 export async function generateStaticParams() {
   const materias = await getMateriasVigentes();

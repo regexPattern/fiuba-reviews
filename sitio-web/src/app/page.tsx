@@ -1,12 +1,12 @@
 import { type ReactNode, Suspense } from "react";
 import { getEstadisticas } from "@/server/db/queries/comentarios";
-import { AcercaDelProyecto } from "./acerca-del-proyecto";
-import { BuscadorInicio } from "./buscador-inicio";
-import { Contador } from "./contador";
-import { Features } from "./features";
-import { HeroPuntos } from "./hero-puntos";
-import { MuroComentarios, MuroComentariosCargando } from "./muro-comentarios";
-import { Resaltado } from "./resaltado";
+import { AcercaDelProyecto } from "./_componentes/acerca-del-proyecto";
+import { BuscadorInicio } from "./_componentes/buscador-inicio";
+import { Contador } from "./_componentes/contador";
+import { Features } from "./_componentes/features";
+import { HeroPuntos } from "./_componentes/hero-puntos";
+import { MuroComentarios, MuroComentariosCargando } from "./_componentes/muro-comentarios";
+import { Resaltado } from "./_componentes/resaltado";
 
 export default function Page() {
   return (

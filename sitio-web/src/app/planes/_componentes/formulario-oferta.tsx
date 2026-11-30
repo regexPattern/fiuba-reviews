@@ -15,11 +15,11 @@ import { useActionState, useMemo, useRef, useState } from "react";
 import { IconoCargando } from "@/components/icono-cargando";
 import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
 import { type Cuatrimestre, esPosterior, formatearCuatrimestre } from "@/lib/cuatrimestres";
+import { buscarCarrera } from "@/lib/ofertas";
 import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 import { conDuracionMinima } from "@/lib/utils";
 import { parsearMetadata } from "@fiuba-reviews/parser-siu";
-import { type ResultadoOferta, enviarOferta } from "./actions";
-import { buscarCarrera } from "./utils";
+import { type ResultadoOferta, enviarOferta } from "../actions";
 
 /**
  * - `neutro`: todavía no se pegó nada.

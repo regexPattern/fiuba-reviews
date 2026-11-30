@@ -3,13 +3,13 @@
 import { and, eq, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { type Cuatrimestre, formatearCuatrimestre } from "@/lib/cuatrimestres";
+import { buscarCarrera } from "@/lib/ofertas";
 import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 import { tags } from "@/server/cache";
 import { db, schema } from "@/server/db";
 import { logger } from "@/server/logger";
 import { esTokenTurnstileValido } from "@/server/turnstile";
 import { parsearMetadata } from "@fiuba-reviews/parser-siu";
-import { buscarCarrera } from "./utils";
 
 export type ResultadoOferta =
   | { estado: "inicial" }
