@@ -17,7 +17,13 @@ import {
 } from "react";
 import { SpinnerCarga } from "@/components/spinner-carga";
 import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
-import { CRITERIOS, type Criterio, MAX_CARACTERES_COMENTARIO } from "@/lib/calificaciones";
+import {
+  CRITERIOS,
+  type Criterio,
+  esComentarioCorto,
+  MAX_CARACTERES_COMENTARIO,
+  MENSAJE_COMENTARIO_CORTO
+} from "@/lib/calificaciones";
 import { type Cuatrimestre, formatearCuatrimestre } from "@/lib/cuatrimestres";
 import { SelectorPuntaje } from "./selector-puntaje";
 
@@ -53,6 +59,7 @@ export function FormularioCalificacion({
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const selectRef = useRef<HTMLButtonElement>(null);
+  const comentarioRef = useRef<HTMLTextAreaElement>(null);
   /* Los errores se muestran recién después del primer intento de enviar. */
   const [intentoEnviar, setIntentoEnviar] = useState(false);
   const cuatrimestres = useMemo(
@@ -67,6 +74,7 @@ export function FormularioCalificacion({
   const faltantes = criteriosFaltantes(borrador);
   const faltaCuatrimestre = borrador.cuatrimestre === null;
   const largoComentario = borrador.comentario.length;
+  const comentarioCorto = esComentarioCorto(borrador.comentario);
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -81,6 +89,10 @@ export function FormularioCalificacion({
     }
     if (faltaCuatrimestre) {
       selectRef.current?.focus();
+      return;
+    }
+    if (comentarioCorto) {
+      comentarioRef.current?.focus();
       return;
     }
     onSubmit(borrador);
@@ -180,7 +192,10 @@ export function FormularioCalificacion({
             )}
           </Field.Root>
 
-          <Field.Root className="flex flex-1 flex-col gap-1.5 md:gap-2">
+          <Field.Root
+            invalid={intentoEnviar && comentarioCorto}
+            className="flex flex-1 flex-col gap-1.5 md:gap-2"
+          >
             <div className="flex items-baseline justify-between gap-2">
               <Field.Label className="rotulo text-stone-500">
                 Comentario <span className="tracking-normal normal-case">(opcional)</span>
@@ -194,12 +209,18 @@ export function FormularioCalificacion({
               )}
             </div>
             <Field.Control
+              ref={comentarioRef}
               render={<textarea rows={4} maxLength={MAX_CARACTERES_COMENTARIO} />}
               value={borrador.comentario}
               onValueChange={(comentario) => onChange({ ...borrador, comentario })}
               placeholder="¿Cómo fue cursar con este docente?"
-              className="block min-h-24 w-full flex-1 resize-none campo py-2 text-stone-900 md:min-h-44 md:text-sm"
+              className="block min-h-24 w-full flex-1 resize-none campo py-2 text-stone-900 data-invalid:border-red-400 md:min-h-44 md:text-sm"
             />
+            {intentoEnviar && comentarioCorto && (
+              <Field.Error match className="text-sm text-red-700">
+                {MENSAJE_COMENTARIO_CORTO}
+              </Field.Error>
+            )}
             <Field.Description className="text-xs text-stone-500">
               Se publica de forma anónima.
             </Field.Description>

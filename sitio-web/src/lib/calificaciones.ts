@@ -19,6 +19,19 @@ export const MIN_PUNTAJE = 1;
 export const MAX_PUNTAJE = 5;
 
 export const MAX_CARACTERES_COMENTARIO = 2000;
+export const MIN_PALABRAS_COMENTARIO = 5;
+
+export const MENSAJE_COMENTARIO_CORTO = `Escribí al menos ${MIN_PALABRAS_COMENTARIO} palabras, o dejá el comentario vacío.`;
+
+/**
+ * Indica si un comentario tiene menos de `MIN_PALABRAS_COMENTARIO` palabras. Los signos sueltos no
+ * cuentan como palabras. El vacío es válido porque el comentario es opcional.
+ */
+export function esComentarioCorto(comentario: string) {
+  if (comentario.trim() === "") return false;
+  const palabras = comentario.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+  return palabras < MIN_PALABRAS_COMENTARIO;
+}
 
 const SchemaPuntaje = z.number().min(MIN_PUNTAJE).max(MAX_PUNTAJE).multipleOf(0.5);
 
@@ -44,6 +57,7 @@ export function crearSchemaCalificacion<C extends Cuatrimestre>(cuatrimestres: C
       .string()
       .trim()
       .max(MAX_CARACTERES_COMENTARIO)
+      .refine((c) => !esComentarioCorto(c), { error: MENSAJE_COMENTARIO_CORTO })
       .transform((c) => c || null)
   });
 }
