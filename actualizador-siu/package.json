@@ -1,0 +1,40 @@
+{
+  "name": "@fiuba-reviews/actualizador-siu",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "oxlint .",
+    "lint:fix": "oxlint --fix .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run --dir src --passWithNoTests"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@fiuba-reviews/db": "workspace:*",
+    "@fiuba-reviews/parser-siu": "workspace:*",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@t3-oss/env-nextjs": "^0.13.11",
+    "@tabler/icons-react": "^3.53.0",
+    "drizzle-orm": "catalog:",
+    "next": "16.4.6",
+    "pino": "^10.4.0",
+    "pino-pretty": "^13.2.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "catalog:",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "postcss": "^8.5.33",
+    "tailwindcss": "^4.3.5",
+    "typescript": "catalog:",
+    "vitest": "^5.1.1"
+  }
+}

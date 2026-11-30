@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+@theme {
+  --color-fiuba: oklch(60% 0.141 241.55);
+
+  /* Se usa para los bordes y relieves celestes. */
+  --color-fiuba-oscuro: oklch(48% 0.12 241.55);
+
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+}
+
+/*
+ * Hace que el elemento parezca una tecla levantada.
+ *
+ * - Un borde de 1.5px alrededor.
+ * - Una sombra sin blur, corrida hacia abajo y del mismo color que el borde. Como no está
+ *   difuminada, no parece una sombra: se ve como una franja sólida debajo de la caja (el "canto"
+ *   de la tecla), como si el borde de abajo fuera más grueso.
+ *
+ * Se configura con dos variables:
+ * - `--relieve`: color del borde y del canto (gris `stone-300` por defecto).
+ * - `--relieve-alto`: alto del canto (3px por defecto).
+ */
+@utility relieve {
+  border: 1.5px solid var(--relieve, var(--color-stone-300));
+  border-radius: var(--radius-md);
+  box-shadow: 0 var(--relieve-alto, 3px) 0 var(--relieve, var(--color-stone-300));
+}
+
+/*
+ * Relieve para cosas clickeables: al pasar el mouse sube un poco y al apretar se hunde.
+ */
+@utility relieve-boton {
+  --relieve-alto: 3px;
+  border: 1.5px solid var(--relieve, var(--color-stone-300));
+  border-radius: var(--radius-md);
+  box-shadow: 0 var(--relieve-alto) 0 var(--relieve, var(--color-stone-300));
+  transition-property: translate, box-shadow, background-color;
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
+
+  @media (hover: hover) {
+    &:hover {
+      --relieve-alto: 4px;
+      translate: 0 -1px;
+    }
+  }
+
+  &:active,
+  &[data-popup-open] {
+    --relieve-alto: 1px;
+    translate: 0 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/*
+ * Forma de tecla de teclado. El relieve va aparte: `relieve` para mostrar un atajo, `relieve-boton`
+ * si se puede apretar.
+ */
+@utility tecla {
+  @apply inline-flex h-6 min-w-6 items-center justify-center bg-white px-1.5 font-mono text-xs font-normal tracking-normal text-stone-700 normal-case;
+}
+
+@utility tecla-chica {
+  @apply h-5 min-w-5 px-1 text-stone-500;
+}
+
+/*
+ * Niveles de botón:
+ * - `boton-primario`: relleno y con relieve.
+ * - `boton-secundario`: blanco y con relieve.
+ * - `boton-terciario`: sin borde ni relieve, solo con fondo en hover.
+ */
+@utility boton {
+  @apply flex shrink-0 cursor-pointer items-center gap-1.5 text-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fiuba;
+}
+
+@utility boton-primario {
+  --relieve: var(--color-fiuba-oscuro);
+  @apply boton relieve-boton bg-fiuba px-2.5 py-1 font-medium text-white;
+}
+
+@utility boton-secundario {
+  @apply boton relieve-boton bg-white px-2 py-1 font-medium text-stone-900;
+}
+
+@utility boton-terciario {
+  @apply boton rounded-md px-3 py-1.5 text-stone-600 hover:bg-stone-100;
+}
+
+/*
+ * Ítem de las listas de navegación (cátedras, buscador). El borde transparente ocupa el lugar del
+ * de `relieve`, así el activo no se mueve.
+ */
+@utility item-lista {
+  @apply flex items-start gap-2 rounded-md border-[1.5px] border-transparent px-2.5 py-2 text-sm text-stone-600;
+}
+
+@utility item-lista-activo {
+  --relieve: var(--color-fiuba-oscuro);
+  @apply relieve bg-sky-50 text-stone-900;
+}
+
+/* Campo de texto con borde (filtro de cátedras, formulario de la oferta). */
+@utility campo {
+  @apply rounded-md border-[1.5px] border-stone-300 bg-white px-2.5 outline-none placeholder:text-stone-400 focus-visible:border-fiuba focus-visible:ring-3 focus-visible:ring-fiuba/20;
+}
+
+/*
+ * Grilla de puntos de fondo. El color se cambia con `--puntos-color` (gris `stone-300` por
+ * defecto).
+ */
+@utility fondo-puntos {
+  background-image: radial-gradient(
+    circle at center,
+    var(--puntos-color, var(--color-stone-300)) 1px,
+    transparent 1.5px
+  );
+  background-size: 20px 20px;
+}
+
+@utility rotulo {
+  @apply text-xs tracking-widest uppercase;
+}

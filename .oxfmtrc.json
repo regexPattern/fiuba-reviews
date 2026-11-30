@@ -36,6 +36,15 @@
           "functions": ["cn", "clsx", "cva"]
         }
       }
+    },
+    {
+      "files": ["actualizador-siu/**"],
+      "options": {
+        "sortTailwindcss": {
+          "stylesheet": "./actualizador-siu/src/app/globals.css",
+          "functions": ["cn", "clsx", "cva"]
+        }
+      }
     }
   ]
 }
