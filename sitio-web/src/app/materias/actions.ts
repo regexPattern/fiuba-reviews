@@ -2,6 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { revalidateTag, updateTag } from "next/cache";
+import { after } from "next/server";
 import { crearSchemaCalificacion } from "@/lib/calificaciones";
 import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 import { tags } from "@/server/cache";
@@ -9,6 +10,8 @@ import { db, schema } from "@/server/db";
 import { getCuatrimestresCalificables } from "@/server/db/queries/cuatrimestres";
 import { MENSAJE_ERROR_PAIS, esPaisPermitido } from "@/server/geo";
 import { logger } from "@/server/logger";
+import { generarResumenConOpenAI } from "@/server/openai";
+import { actualizarResumenDocente } from "@/server/resumen-comentarios";
 import { esTokenTurnstileValido } from "@/server/turnstile";
 
 const log = logger.child({ scope: "enviarCalificacion" });
@@ -95,6 +98,24 @@ export async function enviarCalificacion(
     else revalidateTag(tags.catedra(codigo), "max");
   }
   revalidateTag(tags.catedras(docente.codigoMateria), "max");
+
+  if (comentario) {
+    after(async () => {
+      try {
+        const resultado = await actualizarResumenDocente(
+          db,
+          codigoDocente,
+          generarResumenConOpenAI
+        );
+        if (resultado !== "generado") return;
+
+        log.info({ codigoDocente }, "Resumen de comentarios generado.");
+        for (const { codigo } of catedras) revalidateTag(tags.catedra(codigo), "max");
+      } catch (error) {
+        log.error({ codigoDocente, err: error }, "Error al generar el resumen de comentarios.");
+      }
+    });
+  }
 
   return { estado: "enviada" };
 }

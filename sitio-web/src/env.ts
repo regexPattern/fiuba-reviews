@@ -10,6 +10,8 @@ export const env = createEnv({
 
     TURNSTILE_SECRET_KEY: z.string().min(1),
 
+    OPENAI_API_KEY: z.string().min(1),
+
     POSTHOG_HOST: z.url().default("https://us.i.posthog.com"),
     POSTHOG_ASSETS_HOST: z.url().default("https://us-assets.i.posthog.com")
   },
@@ -38,6 +40,8 @@ export const env = createEnv({
 
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
     TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY,
+
+    OPENAI_API_KEY: process.env.OPENAI_API_KEY,
 
     NEXT_PUBLIC_BASE_URL:
       process.env.NEXT_PUBLIC_BASE_URL ||

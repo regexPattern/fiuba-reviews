@@ -11,6 +11,7 @@
     "test": "vitest run --dir src"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.125",
     "@base-ui/react": "^1.9.0",
     "@fiuba-reviews/db": "workspace:*",
     "@fiuba-reviews/parser-siu": "workspace:*",
@@ -26,6 +27,7 @@
     "@withicons/loaders": "^0.6.0",
     "@withicons/motion": "^0.6.0",
     "@withicons/react": "^0.6.0",
+    "ai": "^7.0.184",
     "cmdk": "^1.1.1",
     "drizzle-orm": "catalog:",
     "fuse.js": "^7.5.0",
