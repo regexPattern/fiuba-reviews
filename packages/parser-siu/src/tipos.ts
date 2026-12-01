@@ -17,10 +17,19 @@ export type Clase = {
   aula: string | null;
 };
 
-export type Comision = {
+export type Subcomision = {
   nombre: string;
   docentes: Docente[];
   clases: Clase[];
+};
+
+/**
+ * Algunas comisiones se dividen en subcomisiones, cada una con sus docentes y sus clases: en
+ * general una con el mismo nombre que la comisión (la teórica común) y otras por cada práctica.
+ * En esos casos los docentes y las clases están en las subcomisiones y no en la comisión.
+ */
+export type Comision = Subcomision & {
+  subcomisiones: Subcomision[];
 };
 
 export type Materia = {

@@ -153,8 +153,68 @@ Teórica \tLunes\t09:00 a 11:00 \t403 - PC`;
         { nombre: "VARGAS GABRIELA", rol: "Profesor/a Adjunto/a" },
         { nombre: "GRYNBERG SEBASTIAN", rol: "Profesor/a Adjunto/a" }
       ],
-      clases: [{ tipo: "Teórica", dia: "Lunes", inicio: "09:00", fin: "11:00", aula: "403 - PC" }]
+      clases: [{ tipo: "Teórica", dia: "Lunes", inicio: "09:00", fin: "11:00", aula: "403 - PC" }],
+      subcomisiones: []
     });
+  });
+
+  it("separa los docentes y las clases de cada subcomisión", () => {
+    const texto = `Propuesta: Ingeniería en Informática
+Período lectivo: 2026 - 2do Cuatrimestre
+Actividad: REDES (TA048)
+Comisión: CURSO 01 - ALVAREZ HAMELIN
+Turno: Sin definir
+Subcomisión: CURSO 01A - ALVAREZ HAMELIN / LOPEZ PECORA
+Cupo / insc.: 80 / 75
+Docentes: ALVAREZ HAMELIN JOSE IGNACIO (Profesor/a Titular/a), LOPEZ PECORA JUAN IGNACIO (Jefe/a Trabajos Practicos)
+Tipo de clase\tDía\tHorario\tAula
+Práctica Obligatoria\tMartes\t19:00 a 22:00\t500 - PC
+Subcomisión: CURSO 01 - ALVAREZ HAMELIN
+Cupo / insc.: 160 / 156
+Docentes: ALVAREZ HAMELIN JOSE IGNACIO (Profesor/a Titular/a)
+Tipo de clase\tDía\tHorario\tAula
+Teórica Obligatoria\tViernes\t19:00 a 22:00\t403 - PC`;
+
+    const [oferta] = parsearOfertas(texto);
+
+    expect(oferta?.materias[0]?.comisiones).toEqual([
+      {
+        nombre: "CURSO 01 - ALVAREZ HAMELIN",
+        docentes: [],
+        clases: [],
+        subcomisiones: [
+          {
+            nombre: "CURSO 01A - ALVAREZ HAMELIN / LOPEZ PECORA",
+            docentes: [
+              { nombre: "ALVAREZ HAMELIN JOSE IGNACIO", rol: "Profesor/a Titular/a" },
+              { nombre: "LOPEZ PECORA JUAN IGNACIO", rol: "Jefe/a Trabajos Practicos" }
+            ],
+            clases: [
+              {
+                tipo: "Práctica Obligatoria",
+                dia: "Martes",
+                inicio: "19:00",
+                fin: "22:00",
+                aula: "500 - PC"
+              }
+            ]
+          },
+          {
+            nombre: "CURSO 01 - ALVAREZ HAMELIN",
+            docentes: [{ nombre: "ALVAREZ HAMELIN JOSE IGNACIO", rol: "Profesor/a Titular/a" }],
+            clases: [
+              {
+                tipo: "Teórica Obligatoria",
+                dia: "Viernes",
+                inicio: "19:00",
+                fin: "22:00",
+                aula: "403 - PC"
+              }
+            ]
+          }
+        ]
+      }
+    ]);
   });
 
   it("no devuelve nada si el texto no es del SIU", () => {
@@ -334,7 +394,12 @@ Docentes: Sin docentes`;
       const materia = oferta?.materias.find((m) => m.codigo === "TB123");
       const condicionales = materia?.comisiones.find((c) => c.nombre === "CONDICIONALES");
 
-      expect(condicionales).toEqual({ nombre: "CONDICIONALES", docentes: [], clases: [] });
+      expect(condicionales).toEqual({
+        nombre: "CONDICIONALES",
+        docentes: [],
+        clases: [],
+        subcomisiones: []
+      });
     });
 
     it("comisión con observaciones conserva docentes y clases", () => {
@@ -396,7 +461,9 @@ Docentes: Sin docentes`;
 
       const ofertas = textos.flatMap((texto) => parsearOfertas(texto));
       const clases = ofertas.flatMap((o) =>
-        o.materias.flatMap((m) => m.comisiones.flatMap((c) => c.clases))
+        o.materias.flatMap((m) =>
+          m.comisiones.flatMap((c) => [c, ...c.subcomisiones]).flatMap((c) => c.clases)
+        )
       );
 
       expect(clases.length).toBeGreaterThan(0);

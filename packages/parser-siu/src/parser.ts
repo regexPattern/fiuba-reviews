@@ -21,10 +21,12 @@ export function parsearOfertas(text: string): Oferta[] {
     const otroPeriodo = line.match(/^Período lectivo: \d{4} - /);
     const actividad = line.match(/^Actividad: (.+) \((.+)\)$/);
     const comision = line.match(/^Comisión: (.+)$/);
+    const subcomision = line.match(/^Subcomisión: (.+)$/);
     const docentes = line.match(/^(?:Turno:.*? )?Docentes: (.+)$/);
 
     const materia = oferta?.materias.at(-1);
     const ultimaComision = materia?.comisiones.at(-1);
+    const destino = ultimaComision?.subcomisiones.at(-1) ?? ultimaComision;
 
     if (periodo) {
       const numero = Number(periodo[2]) === 1 ? 1 : 2;
@@ -42,12 +44,19 @@ export function parsearOfertas(text: string): Oferta[] {
     } else if (actividad && oferta) {
       oferta.materias.push({ nombre: actividad[1]!, codigo: actividad[2]!, comisiones: [] });
     } else if (comision && materia) {
-      materia.comisiones.push({ nombre: comision[1]!, docentes: [], clases: [] });
-    } else if (docentes && ultimaComision) {
-      ultimaComision.docentes = parsearDocentes(docentes[1]!);
-    } else if (ultimaComision) {
+      materia.comisiones.push({
+        nombre: comision[1]!,
+        docentes: [],
+        clases: [],
+        subcomisiones: []
+      });
+    } else if (subcomision && ultimaComision) {
+      ultimaComision.subcomisiones.push({ nombre: subcomision[1]!, docentes: [], clases: [] });
+    } else if (docentes && destino) {
+      destino.docentes = parsearDocentes(docentes[1]!);
+    } else if (destino) {
       const clase = parsearClase(line);
-      if (clase) ultimaComision.clases.push(clase);
+      if (clase) destino.clases.push(clase);
     }
   }
 

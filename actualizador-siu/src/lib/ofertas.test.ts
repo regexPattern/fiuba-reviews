@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { agruparCatedras, compararCuatrimestres, unificarOfertas } from "./ofertas";
 
 function comision(nombre: string, docentes: string[]): Comision {
-  return { nombre, docentes: docentes.map((d) => ({ nombre: d, rol: null })), clases: [] };
+  return {
+    nombre,
+    docentes: docentes.map((d) => ({ nombre: d, rol: null })),
+    clases: [],
+    subcomisiones: []
+  };
 }
 
 function oferta(
