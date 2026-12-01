@@ -21,6 +21,7 @@
     "@withicons/react": "^0.6.0",
     "drizzle-orm": "catalog:",
     "next": "16.4.6",
+    "openai": "^7.65.0",
     "pino": "^10.4.0",
     "pino-pretty": "^13.2.0",
     "react": "19.3.0",

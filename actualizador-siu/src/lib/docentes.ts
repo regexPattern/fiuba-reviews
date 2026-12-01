@@ -41,7 +41,12 @@ export type DocenteRegistrado = {
   codigoMateria: string;
 };
 
-export type Candidato = DocenteRegistrado & { puntaje: number };
+export type Candidato = DocenteRegistrado & {
+  /** Parecido de los nombres por trigramas, entre 0 y 1. */
+  puntaje: number;
+  /** Probabilidad de que sea el mismo docente según la Decisions API, si respondió. */
+  probabilidad?: number;
+};
 
 export type DocenteEmparejado = {
   nombreSiu: string;
@@ -55,8 +60,9 @@ export type DocenteEmparejado = {
 
 export type MateriaEnRevision = MateriaListada & { docentes: DocenteEmparejado[] };
 
-export const MIN_PUNTAJE_CANDIDATO = 0.6;
-export const MAX_CANDIDATOS = 3;
+/** Bajo, porque la Decisions API descarta después los que no corresponden. */
+export const MIN_PUNTAJE_CANDIDATO = 0.3;
+export const MAX_CANDIDATOS = 5;
 
 /** Devuelve los trigramas de un texto como los arma `pg_trgm`: por palabra y con relleno. */
 function trigramas(texto: string) {
