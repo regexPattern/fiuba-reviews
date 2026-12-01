@@ -51,7 +51,7 @@ export async function getCatedra(codigo: string) {
         codigo: d.codigo,
         nombre: d.nombre,
         nombreSiu: d.nombreSiu,
-        rol: d.rol,
+        rol: cd.rol,
         resumenComentarios: d.resumenComentarios,
         cantidadCalificaciones: sql<number>`coalesce(${r.cantidad}, 0)`,
         /* Drizzle devuelve `null` en vez del objeto si el docente no tiene calificaciones. */
@@ -70,7 +70,7 @@ export async function getCatedra(codigo: string) {
       })
       .from(cd)
       .innerJoin(d, eq(d.codigo, cd.codigoDocente))
-      .leftJoin(pr, eq(pr.rol, d.rol))
+      .leftJoin(pr, eq(pr.rol, cd.rol))
       .leftJoin(r, eq(r.codigoDocente, d.codigo))
       .where(eq(cd.codigoCatedra, codigo))
       .orderBy(sql`${pr.prioridad} asc nulls last`, d.nombre),
@@ -129,13 +129,13 @@ export async function getFormasCatedras(codigoMateria: string) {
         codigoCatedra: cm.codigoCatedra,
         codigo: d.codigo,
         largoNombre: sql<number>`char_length(${d.nombre})`,
-        largoSubtitulo: sql<number>`char_length(concat_ws(' · ', ${d.nombreSiu}, ${d.rol}))`,
+        largoSubtitulo: sql<number>`char_length(concat_ws(' · ', ${d.nombreSiu}, ${cd.rol}))`,
         largoResumen: sql<number | null>`char_length(${d.resumenComentarios})`
       })
       .from(cm)
       .innerJoin(cd, eq(cd.codigoCatedra, cm.codigoCatedra))
       .innerJoin(d, eq(d.codigo, cd.codigoDocente))
-      .leftJoin(pr, eq(pr.rol, d.rol))
+      .leftJoin(pr, eq(pr.rol, cd.rol))
       .where(eq(cm.codigoMateria, codigoMateria))
       .orderBy(sql`${pr.prioridad} asc nulls last`, d.nombre),
     db

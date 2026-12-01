@@ -1,0 +1,101 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "54f4018c-ac7b-497e-862b-4f9b71e62216",
+  "prevIds": ["59a28938-e906-4adf-9210-2a9f556976bb"],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": ["table", "public", "docente"],
+      "writes": [
+        "s|fk|public.docente.docente_rol_fkey",
+        "n|fk|public.docente.docente_rol_fkey",
+        "e|fk|public.docente.docente_rol_fkey",
+        "n|con|public.docente.docente_rol_fkey"
+      ],
+      "reads": ["n|tbl|public.docente", "n|sch|public", "e|col|public.docente.rol"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "catedra_docente", "rol"],
+      "writes": [
+        "s|col|public.catedra_docente.rol",
+        "n|col|public.catedra_docente.rol",
+        "e|col|public.catedra_docente.rol"
+      ],
+      "reads": ["n|tbl|public.catedra_docente", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "docente", "rol"],
+      "writes": [
+        "s|col|public.docente.rol",
+        "n|col|public.docente.rol",
+        "e|col|public.docente.rol"
+      ],
+      "reads": ["n|tbl|public.docente", "n|sch|public"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "catedra_docente"],
+      "writes": [
+        "s|fk|public.catedra_docente.catedra_docente_rol_fkey",
+        "n|fk|public.catedra_docente.catedra_docente_rol_fkey",
+        "e|fk|public.catedra_docente.catedra_docente_rol_fkey",
+        "n|con|public.catedra_docente.catedra_docente_rol_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.catedra_docente",
+        "n|sch|public",
+        "n|tbl|public.prioridad_rol",
+        "n|sch|public",
+        "n|col|public.catedra_docente.rol",
+        "n|col|public.prioridad_rol.rol",
+        "e|uniqueness|public.prioridad_rol.rol"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catedra_docente",
+        "name": "rol",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catedra_docente",
+        "name": "catedra_docente_rol_fkey",
+        "nameExplicit": true,
+        "columns": ["rol"],
+        "schemaTo": "public",
+        "tableTo": "prioridad_rol",
+        "columnsTo": ["rol"],
+        "onUpdate": "CASCADE",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"docente\",\"rol\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"docente\",\"docente_rol_fkey\"]"
+    }
+  ]
+}

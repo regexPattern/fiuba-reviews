@@ -209,19 +209,13 @@ export const docente = snakeCase.table(
     codigoMateria: text().notNull(),
     resumenComentarios: text(),
     volumenUltimoResumen: integer(),
-    nombreSiu: text(),
-    rol: text()
+    nombreSiu: text()
   },
   (t) => [
     foreignKey({
       name: "docente_codigo_materia_fkey",
       columns: [t.codigoMateria],
       foreignColumns: [materia.codigo]
-    }).onUpdate("cascade"),
-    foreignKey({
-      name: "docente_rol_fkey",
-      columns: [t.rol],
-      foreignColumns: [prioridadRol.rol]
     }).onUpdate("cascade"),
     unique("docente_codigo_materia_nombre_siu_key").on(t.codigoMateria, t.nombreSiu)
   ]
@@ -231,7 +225,9 @@ export const catedraDocente = snakeCase.table(
   "catedra_docente",
   {
     codigoCatedra: uuid().notNull(),
-    codigoDocente: uuid().notNull()
+    codigoDocente: uuid().notNull(),
+    /** El mismo docente puede tener un rol distinto en cada cátedra. */
+    rol: text()
   },
   (t) => [
     primaryKey({ name: "catedra_docente_pkey", columns: [t.codigoCatedra, t.codigoDocente] }),
@@ -245,6 +241,11 @@ export const catedraDocente = snakeCase.table(
       columns: [t.codigoDocente],
       foreignColumns: [docente.codigo]
     }),
+    foreignKey({
+      name: "catedra_docente_rol_fkey",
+      columns: [t.rol],
+      foreignColumns: [prioridadRol.rol]
+    }).onUpdate("cascade"),
     index("catedra_docente_codigo_docente_idx").on(t.codigoDocente)
   ]
 );
