@@ -17,8 +17,14 @@ const CODIGOS_EXCLUIDOS = new Set([
 
 export type Cuatrimestre = { numero: 1 | 2; anio: number };
 
+/** Comisión con sus subcomisiones juntas. */
+export type ComisionJuntada = Comision & {
+  /** Subcomisiones de práctica con docentes, si hay más de una. */
+  variantes: string[];
+};
+
 /** Comisión tal como la ve una carrera. Otra carrera puede ver la misma con otros docentes. */
-export type ComisionOfertada = Comision & { carrera: string };
+export type ComisionOfertada = ComisionJuntada & { carrera: string };
 
 export type OfertaMateria = {
   codigo: string;
@@ -38,6 +44,8 @@ export type Catedra = {
   comisiones: string[];
   /** Carreras en las que se ofrece la cátedra. */
   carreras: string[];
+  /** Subcomisiones de práctica que se juntaron en la cátedra. */
+  variantes: string[];
 };
 
 /**
@@ -116,13 +124,17 @@ export function unificarOfertas(ofertas: Oferta[]): OfertaMateria[] {
  * teórica común y las variantes de práctica de una misma cátedra (`CURSO 09A` y `CURSO 09B` de
  * `CURSO 09 - PASTOR`), no cátedras aparte.
  */
-export function juntarSubcomisiones(comision: Comision): Comision {
-  if (comision.subcomisiones.length === 0) return comision;
+export function juntarSubcomisiones(comision: Comision): ComisionJuntada {
+  const nombre = normalizarNombreComision(comision.nombre);
+  const practicas = comision.subcomisiones.filter(
+    (s) => s.docentes.length > 0 && normalizarNombreComision(s.nombre) !== nombre
+  );
   return {
     nombre: comision.nombre,
     docentes: [...comision.docentes, ...comision.subcomisiones.flatMap((s) => s.docentes)],
     clases: [...comision.clases, ...comision.subcomisiones.flatMap((s) => s.clases)],
-    subcomisiones: []
+    subcomisiones: [],
+    variantes: practicas.length > 1 ? practicas.map((s) => s.nombre) : []
   };
 }
 
@@ -131,7 +143,7 @@ export function juntarSubcomisiones(comision: Comision): Comision {
  * muchos cursos, el SIU carga al coordinador en todas las comisiones aunque dé clase en una sola,
  * y quedaría en todas las cátedras.
  */
-export function quitarCoordinadores(comision: Comision): Comision {
+export function quitarCoordinadores<T extends Comision>(comision: T): T {
   const conOtroRol = new Set(
     comision.docentes.filter((d) => !esCoordinador(d)).map((d) => normalizarNombre(d.nombre))
   );
@@ -143,6 +155,11 @@ export function quitarCoordinadores(comision: Comision): Comision {
 
 function esCoordinador(docente: Docente) {
   return /^coordinador/i.test(docente.rol ?? "");
+}
+
+/** Normaliza el nombre de una comisión. El SIU no es consistente con los espacios y guiones. */
+function normalizarNombreComision(nombre: string) {
+  return nombre.replace(/[\s-]+/g, "").toLocaleUpperCase("es");
 }
 
 /**
@@ -208,11 +225,13 @@ export function agruparCatedras(comisiones: ComisionOfertada[]): Catedra[] {
     if (catedra) {
       agregarSinRepetir(catedra.comisiones, comision.nombre);
       agregarSinRepetir(catedra.carreras, comision.carrera);
+      for (const variante of comision.variantes) agregarSinRepetir(catedra.variantes, variante);
     } else {
       catedras.set(firma, {
         docentes,
         comisiones: [comision.nombre],
-        carreras: [comision.carrera]
+        carreras: [comision.carrera],
+        variantes: [...comision.variantes]
       });
     }
   }

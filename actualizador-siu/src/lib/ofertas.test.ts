@@ -45,7 +45,7 @@ function oferta(
 }
 
 function ofertada(carrera: string, comision: Comision): ComisionOfertada {
-  return { ...comision, carrera };
+  return { ...comision, carrera, variantes: [] };
 }
 
 function materia(codigo: string, comisiones: Comision[]): Materia {
@@ -229,7 +229,7 @@ describe("juntarSubcomisiones", () => {
   it("deja igual una comisión sin subcomisiones", () => {
     const sinSubcomisiones = comision("CURSO 01", ["A"]);
 
-    expect(juntarSubcomisiones(sinSubcomisiones)).toBe(sinSubcomisiones);
+    expect(juntarSubcomisiones(sinSubcomisiones)).toEqual({ ...sinSubcomisiones, variantes: [] });
   });
 
   it("junta la teórica común y las variantes de práctica en una sola comisión", () => {
@@ -260,6 +260,23 @@ describe("juntarSubcomisiones", () => {
     ]);
     expect(juntada.clases.map((c) => c.dia)).toEqual(["Martes", "Jueves", "Viernes"]);
     expect(juntada.subcomisiones).toEqual([]);
+    expect(juntada.variantes).toEqual([
+      "CURSO 09A - PASTOR/ROHDENBURG",
+      "CURSO 09B - PASTOR/GARCIA"
+    ]);
+  });
+
+  it("no cuenta como variantes a la teórica común con una sola práctica", () => {
+    const centeno = comision(
+      "CURSO 12- CENTENO",
+      [],
+      [
+        subcomision("CURSO 12A - CENTENO/SILVESTRE", ["SILVESTRE"]),
+        subcomision("CURSO 12 - CENTENO", ["CENTENO"])
+      ]
+    );
+
+    expect(juntarSubcomisiones(centeno).variantes).toEqual([]);
   });
 });
 
@@ -324,9 +341,10 @@ describe("agruparCatedras", () => {
       {
         docentes: [docente("A"), docente("B")],
         comisiones: ["CURSO 1 MARTES", "CURSO 1 MIÉRCOLES"],
-        carreras: ["Civil"]
+        carreras: ["Civil"],
+        variantes: []
       },
-      { docentes: [docente("C")], comisiones: ["CURSO 2"], carreras: ["Civil"] }
+      { docentes: [docente("C")], comisiones: ["CURSO 2"], carreras: ["Civil"], variantes: [] }
     ]);
   });
 
@@ -341,7 +359,8 @@ describe("agruparCatedras", () => {
       {
         docentes: [docente("A"), docente("B")],
         comisiones: ["CURSO 04", "CURSO 07"],
-        carreras: ["Civil", "Química", "Petróleo"]
+        carreras: ["Civil", "Química", "Petróleo"],
+        variantes: []
       }
     ]);
   });
@@ -353,8 +372,13 @@ describe("agruparCatedras", () => {
     ]);
 
     expect(catedras).toEqual([
-      { docentes: [docente("A")], comisiones: ["CURSO 04"], carreras: ["Civil"] },
-      { docentes: [docente("A"), docente("B")], comisiones: ["CURSO 04"], carreras: ["Química"] }
+      { docentes: [docente("A")], comisiones: ["CURSO 04"], carreras: ["Civil"], variantes: [] },
+      {
+        docentes: [docente("A"), docente("B")],
+        comisiones: ["CURSO 04"],
+        carreras: ["Química"],
+        variantes: []
+      }
     ]);
   });
 
@@ -385,7 +409,7 @@ describe("agruparCatedras", () => {
     ]);
 
     expect(catedras).toEqual([
-      { docentes: [docente("A")], comisiones: ["CURSO 1"], carreras: ["Civil"] }
+      { docentes: [docente("A")], comisiones: ["CURSO 1"], carreras: ["Civil"], variantes: [] }
     ]);
   });
 

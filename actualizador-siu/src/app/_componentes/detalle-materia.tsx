@@ -1,7 +1,7 @@
 import type { Puntuacion } from "./actualizador";
 import type { DocenteEmparejado, MateriaEnRevision } from "@/lib/docentes";
 import { IconAlertTriangle } from "@tabler/icons-react";
-import { Check, MessageSquareText, Sparkles } from "@withicons/react/line";
+import { Check, GitMerge, MessageSquareText, Sparkles } from "@withicons/react/line";
 import { useState } from "react";
 import { formatearCuatrimestre, type Resolucion } from "@/lib/ofertas";
 import { Contador } from "./contador";
@@ -165,6 +165,15 @@ export function DetalleMateria({
                 <p className="text-sm text-stone-500" title={catedra.carreras.join("\n")}>
                   {catedra.comisiones.join(" · ")} · {resumirCarreras(catedra.carreras)}
                 </p>
+                {catedra.variantes.length > 0 && (
+                  <p
+                    className="flex items-center gap-1.5 text-sm text-stone-600"
+                    title={catedra.variantes.join("\n")}
+                  >
+                    <GitMerge size={14} aria-hidden="true" className="shrink-0 text-stone-500" />
+                    Unión de {catedra.variantes.length} variantes de práctica
+                  </p>
+                )}
               </li>
             ))}
           </ul>
