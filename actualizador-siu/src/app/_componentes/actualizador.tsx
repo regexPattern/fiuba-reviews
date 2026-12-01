@@ -2,6 +2,12 @@
 
 import type { MateriaEnRevision } from "@/lib/docentes";
 import { useState } from "react";
+import {
+  aplicarProbabilidades,
+  armarPedido,
+  type PedidoPuntuacion,
+  type Probabilidades
+} from "@/lib/puntuacion";
 import { Contador } from "./contador";
 import { DetalleMateria } from "./detalle-materia";
 import { IndicadorPreparacion } from "./indicador-preparacion";
@@ -15,6 +21,34 @@ export function Actualizador() {
   const [materias, setMaterias] = useState<MateriaEnRevision[]>();
   const [codigoActivo, setCodigoActivo] = useState<string>();
   const [elegidos, setElegidos] = useState<Record<string, Record<string, string>>>({});
+  const [puntuaciones, setPuntuaciones] = useState<Record<string, Puntuacion>>({});
+
+  function seleccionar(materia: MateriaEnRevision) {
+    setCodigoActivo(materia.codigo);
+    const { codigo } = materia;
+    const pedido = armarPedido(materia);
+    if (!pedido || (puntuaciones[codigo] && puntuaciones[codigo].estado !== "error")) return;
+    setPuntuaciones((actuales) => ({ ...actuales, [codigo]: { estado: "cargando" } }));
+    void puntuar(pedido).then((puntuacion) => {
+      setPuntuaciones((actuales) => ({ ...actuales, [codigo]: puntuacion }));
+      if (puntuacion.estado !== "lista") return;
+      const { preseleccionados } = aplicarProbabilidades(
+        codigo,
+        materia.docentes,
+        puntuacion.probabilidades
+      );
+      // Se respetan las elecciones hechas mientras se esperaba la respuesta.
+      setElegidos((actuales) => ({
+        ...actuales,
+        [codigo]: { ...preseleccionados, ...actuales[codigo] }
+      }));
+    });
+  }
+
+  function handleConfirm(confirmadas: MateriaEnRevision[]) {
+    setMaterias(confirmadas);
+    if (confirmadas[0]) seleccionar(confirmadas[0]);
+  }
   if (!materias) {
     return (
       <main className="min-h-0 flex-1 overflow-y-auto">
@@ -42,7 +76,7 @@ export function Actualizador() {
                 </div>
               )}
               {estado.tipo === "revision" && (
-                <RevisionPreparacion resumen={estado.resumen} onConfirm={setMaterias} />
+                <RevisionPreparacion resumen={estado.resumen} onConfirm={handleConfirm} />
               )}
             </div>
           </div>
@@ -51,6 +85,7 @@ export function Actualizador() {
     );
   }
   const activa = materias.find((m) => m.codigo === codigoActivo) ?? materias[0];
+  const puntuacion = activa ? puntuaciones[activa.codigo] : undefined;
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col space-y-1 px-6 pt-8">
       <p className="rotulo text-fiuba-oscuro">Paso 2 de 2</p>
@@ -68,14 +103,25 @@ export function Actualizador() {
           <ListaMaterias
             materias={materias}
             codigoActivo={activa?.codigo}
-            onSelect={setCodigoActivo}
+            onSelect={(codigo) => {
+              const materia = materias.find((m) => m.codigo === codigo);
+              if (materia) seleccionar(materia);
+            }}
           />
         </aside>
         <main className="min-h-0 min-w-0 flex-1 scrollbar-gutter-stable overflow-y-auto pt-6 pb-8 md:pt-0 md:pl-6">
           {activa ? (
             <DetalleMateria
               key={activa.codigo}
-              materia={activa}
+              materia={{
+                ...activa,
+                docentes: aplicarProbabilidades(
+                  activa.codigo,
+                  activa.docentes,
+                  puntuacion?.estado === "lista" ? puntuacion.probabilidades : null
+                ).docentes
+              }}
+              puntuacion={puntuacion}
               elegidos={elegidos[activa.codigo] ?? {}}
               onElegir={(nombreSiu, valor) =>
                 setElegidos((actuales) => {
@@ -96,4 +142,25 @@ export function Actualizador() {
       </div>
     </div>
   );
+}
+
+export type Puntuacion =
+  | { estado: "cargando" }
+  | { estado: "lista"; probabilidades: Probabilidades }
+  | { estado: "error"; mensaje: string };
+
+async function puntuar(pedido: PedidoPuntuacion): Promise<Puntuacion> {
+  try {
+    const respuesta = await fetch("/api/docentes/puntuar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(pedido)
+    });
+    const datos = await respuesta.json();
+    if (!respuesta.ok)
+      return { estado: "error", mensaje: datos.mensaje ?? `HTTP ${respuesta.status}` };
+    return { estado: "lista", probabilidades: datos.probabilidades };
+  } catch (err) {
+    return { estado: "error", mensaje: err instanceof Error ? err.message : String(err) };
+  }
 }

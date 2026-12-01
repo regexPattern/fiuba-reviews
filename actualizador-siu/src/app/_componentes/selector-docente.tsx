@@ -84,7 +84,14 @@ export function SelectorDocente({
                       key={c.codigo}
                       value={c.codigo}
                       disabled={usados.has(c.codigo) && valor !== c.codigo}
-                      title={c.nombreSiu ?? undefined}
+                      title={[
+                        c.nombreSiu && `SIU viejo: ${c.nombreSiu}`,
+                        c.probabilidad === undefined
+                          ? `Parecido del nombre: ${Math.round(c.puntaje * 100)}%`
+                          : `Probabilidad según la Decisions API: ${Math.round(c.probabilidad * 100)}%`
+                      ]
+                        .filter(Boolean)
+                        .join("\n")}
                       className={CLASES_ITEM}
                     >
                       <Link size={16} aria-hidden="true" className="shrink-0 text-stone-500" />
@@ -93,7 +100,7 @@ export function SelectorDocente({
                         <span className="ml-1.5 font-mono text-stone-500">{c.codigoMateria}</span>
                       </Select.ItemText>
                       <span className="ml-auto pl-3 font-mono text-xs text-stone-500 tabular-nums">
-                        {Math.round(c.puntaje * 100)}%
+                        {Math.round((c.probabilidad ?? c.puntaje) * 100)}%
                       </span>
                       {indicador}
                     </Select.Item>

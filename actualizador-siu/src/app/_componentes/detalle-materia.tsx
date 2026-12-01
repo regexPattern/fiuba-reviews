@@ -1,3 +1,4 @@
+import type { Puntuacion } from "./actualizador";
 import type { DocenteEmparejado, MateriaEnRevision } from "@/lib/docentes";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { Check } from "@withicons/react/line";
@@ -26,10 +27,12 @@ function describirResolucion(resolucion: Resolucion, carreras: number) {
 
 export function DetalleMateria({
   materia,
+  puntuacion,
   elegidos,
   onElegir
 }: {
   materia: MateriaEnRevision;
+  puntuacion: Puntuacion | undefined;
   /** Docente de la base o `DOCENTE_NUEVO` elegido para cada nombre del SIU sin registrar. */
   elegidos: Record<string, string>;
   onElegir: (nombreSiu: string, valor: string) => void;
@@ -102,6 +105,14 @@ export function DetalleMateria({
             Elegí si cada uno es un docente que ya está en la base, de la materia o de una
             equivalencia, o uno nuevo.
           </p>
+          {puntuacion?.estado === "cargando" && (
+            <p className="text-sm text-stone-500">Puntuando candidatos con la Decisions API…</p>
+          )}
+          {puntuacion?.estado === "error" && (
+            <p role="alert" className="text-sm text-yellow-800">
+              {puntuacion.mensaje}
+            </p>
+          )}
         </header>
         {nuevos.length === 0 ? (
           <p className="text-sm text-stone-500">Todos los docentes están registrados.</p>
