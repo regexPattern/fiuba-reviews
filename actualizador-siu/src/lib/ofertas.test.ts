@@ -5,7 +5,7 @@ import {
   compararCuatrimestres,
   determinarResolucion,
   quitarCoordinadores,
-  separarSubcomisiones,
+  juntarSubcomisiones,
   unificarOfertas,
   type ComisionOfertada
 } from "./ofertas";
@@ -155,7 +155,7 @@ describe("unificarOfertas", () => {
     expect(materiaUnificada?.carreras).toEqual(["Petróleo"]);
   });
 
-  it("separa las subcomisiones de práctica en comisiones", () => {
+  it("junta las subcomisiones de cada comisión", () => {
     const [materiaUnificada] = unificarOfertas([
       oferta("Informática", "2C2026", [
         materia("TA048", [
@@ -168,9 +168,9 @@ describe("unificarOfertas", () => {
       ])
     ]);
 
-    expect(materiaUnificada?.comisiones.map((c) => [c.nombre, c.carrera])).toEqual([
-      ["CURSO 01A", "Informática"]
-    ]);
+    expect(
+      materiaUnificada?.comisiones.map((c) => [c.nombre, c.docentes.map((d) => d.nombre)])
+    ).toEqual([["CURSO 01", ["B", "A"]]]);
   });
 });
 
@@ -225,93 +225,41 @@ describe("quitarCoordinadores", () => {
   });
 });
 
-describe("separarSubcomisiones", () => {
-  function separar(comisionConSubcomisiones: Comision) {
-    return separarSubcomisiones(comisionConSubcomisiones).map((c) => ({
-      nombre: c.nombre,
-      docentes: c.docentes.map((d) => d.nombre),
-      dias: c.clases.map((cl) => cl.dia)
-    }));
-  }
-
+describe("juntarSubcomisiones", () => {
   it("deja igual una comisión sin subcomisiones", () => {
     const sinSubcomisiones = comision("CURSO 01", ["A"]);
 
-    expect(separarSubcomisiones(sinSubcomisiones)).toEqual([sinSubcomisiones]);
+    expect(juntarSubcomisiones(sinSubcomisiones)).toBe(sinSubcomisiones);
   });
 
-  it("suma la subcomisión común a cada práctica", () => {
-    const redes = comision(
-      "CURSO 01 - ALVAREZ HAMELIN",
+  it("junta la teórica común y las variantes de práctica en una sola comisión", () => {
+    const pastor = comision(
+      "CURSO 09 - PASTOR",
       [],
       [
-        subcomision("CURSO 01A - ALVAREZ HAMELIN / LOPEZ PECORA", ["HAMELIN", "LOPEZ"], ["Martes"]),
-        subcomision("CURSO 01B - ALVAREZ HAMELIN / BALBIANO", ["HAMELIN", "BALBIANO"], ["Jueves"]),
-        subcomision("CURSO 01 - ALVAREZ HAMELIN", ["HAMELIN"], ["Viernes"])
+        subcomision(
+          "CURSO 09A - PASTOR/ROHDENBURG",
+          ["PASTOR", "MAZZON", "ROHDENBURG"],
+          ["Martes"]
+        ),
+        subcomision("CURSO 09B - PASTOR/GARCIA", ["PASTOR", "GARCIA", "LUCCHESI"], ["Jueves"]),
+        subcomision("CURSO 09 - PASTOR", [], ["Viernes"])
       ]
     );
 
-    expect(separar(redes)).toEqual([
-      {
-        nombre: "CURSO 01A - ALVAREZ HAMELIN / LOPEZ PECORA",
-        docentes: ["HAMELIN", "HAMELIN", "LOPEZ"],
-        dias: ["Viernes", "Martes"]
-      },
-      {
-        nombre: "CURSO 01B - ALVAREZ HAMELIN / BALBIANO",
-        docentes: ["HAMELIN", "HAMELIN", "BALBIANO"],
-        dias: ["Viernes", "Jueves"]
-      }
+    const juntada = juntarSubcomisiones(pastor);
+
+    expect(juntada.nombre).toBe("CURSO 09 - PASTOR");
+    expect(juntada.docentes.map((d) => d.nombre)).toEqual([
+      "PASTOR",
+      "MAZZON",
+      "ROHDENBURG",
+      "PASTOR",
+      "GARCIA",
+      "LUCCHESI"
     ]);
-  });
-
-  it("reconoce la común aunque el SIU cambie los espacios del nombre", () => {
-    const analisis = comision(
-      "CURSO 12- CENTENO",
-      [],
-      [
-        subcomision("CURSO 12A - CENTENO/SILVESTRE", ["SILVESTRE"]),
-        subcomision("CURSO 12 - CENTENO", ["CENTENO"])
-      ]
-    );
-
-    expect(separar(analisis).map((c) => c.docentes)).toEqual([["CENTENO", "SILVESTRE"]]);
-  });
-
-  it("descarta las prácticas sin docentes", () => {
-    const analisis = comision(
-      "CURSO 05 - MAULHARDT",
-      [],
-      [
-        subcomision("CURSO 05A - MAULHARDT/MIGUEL", ["MIGUEL"]),
-        subcomision("CURSO 05B - MAULHARDT/MONZON", []),
-        subcomision("CURSO 05 - MAULHARDT", ["MAULHARDT"])
-      ]
-    );
-
-    expect(separar(analisis).map((c) => c.nombre)).toEqual(["CURSO 05A - MAULHARDT/MIGUEL"]);
-  });
-
-  it("deja solo la común si ninguna práctica tiene docentes", () => {
-    const analisis = comision(
-      "CURSO 05 - MAULHARDT",
-      [],
-      [subcomision("CURSO 05B", []), subcomision("CURSO 05 - MAULHARDT", ["MAULHARDT"], ["Lunes"])]
-    );
-
-    expect(separar(analisis)).toEqual([
-      { nombre: "CURSO 05 - MAULHARDT", docentes: ["MAULHARDT"], dias: ["Lunes"] }
-    ]);
-  });
-
-  it("toma cada subcomisión como una cátedra si ninguna es la común", () => {
-    const sinComun = comision(
-      "CURSO 03",
-      [],
-      [subcomision("CURSO 03A", ["A"]), subcomision("CURSO 03B", ["B"])]
-    );
-
-    expect(separar(sinComun).map((c) => c.docentes)).toEqual([["A"], ["B"]]);
+    expect(juntada.clases.map((c) => c.dia)).toEqual(["Martes", "Jueves", "Viernes"]);
+    expect(juntada.subcomisiones).toEqual([]);
   });
 });
 

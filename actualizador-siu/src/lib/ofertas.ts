@@ -102,7 +102,7 @@ export function unificarOfertas(ofertas: Oferta[]): OfertaMateria[] {
       materias.set(materia.codigo, unificada);
 
       agregarSinRepetir(unificada.carreras, oferta.carrera);
-      for (const comision of materia.comisiones.flatMap(separarSubcomisiones)) {
+      for (const comision of materia.comisiones.map(juntarSubcomisiones)) {
         unificada.comisiones.push({ ...quitarCoordinadores(comision), carrera: oferta.carrera });
       }
     }
@@ -112,30 +112,18 @@ export function unificarOfertas(ofertas: Oferta[]): OfertaMateria[] {
 }
 
 /**
- * Devuelve una comisión por cada subcomisión de práctica, con los docentes y las clases de la
- * subcomisión común (la que se llama como la comisión) sumados a los suyos: cada práctica es una
- * cátedra aparte aunque compartan la teórica. Las subcomisiones de práctica sin docentes se
- * descartan, porque sumadas a la común darían una cátedra que no existe.
+ * Junta en la comisión los docentes y las clases de sus subcomisiones. Las subcomisiones son la
+ * teórica común y las variantes de práctica de una misma cátedra (`CURSO 09A` y `CURSO 09B` de
+ * `CURSO 09 - PASTOR`), no cátedras aparte.
  */
-export function separarSubcomisiones(comision: Comision): Comision[] {
-  if (comision.subcomisiones.length === 0 || !esComisionDeCursada(comision)) return [comision];
-
-  const nombre = normalizarNombreComision(comision.nombre);
-  const comun = comision.subcomisiones.find((s) => normalizarNombreComision(s.nombre) === nombre);
-  const practicas = comision.subcomisiones.filter((s) => s !== comun && s.docentes.length > 0);
-  const base = {
-    docentes: [...comision.docentes, ...(comun?.docentes ?? [])],
-    clases: [...comision.clases, ...(comun?.clases ?? [])]
-  };
-
-  if (practicas.length === 0) return [{ ...comision, ...base, subcomisiones: [] }];
-
-  return practicas.map((practica) => ({
-    nombre: practica.nombre,
-    docentes: [...base.docentes, ...practica.docentes],
-    clases: [...base.clases, ...practica.clases],
+export function juntarSubcomisiones(comision: Comision): Comision {
+  if (comision.subcomisiones.length === 0) return comision;
+  return {
+    nombre: comision.nombre,
+    docentes: [...comision.docentes, ...comision.subcomisiones.flatMap((s) => s.docentes)],
+    clases: [...comision.clases, ...comision.subcomisiones.flatMap((s) => s.clases)],
     subcomisiones: []
-  }));
+  };
 }
 
 /**
@@ -155,11 +143,6 @@ export function quitarCoordinadores(comision: Comision): Comision {
 
 function esCoordinador(docente: Docente) {
   return /^coordinador/i.test(docente.rol ?? "");
-}
-
-/** Normaliza el nombre de una comisión. El SIU no es consistente con los espacios y guiones. */
-function normalizarNombreComision(nombre: string) {
-  return nombre.replace(/[\s-]+/g, "").toLocaleUpperCase("es");
 }
 
 /**
