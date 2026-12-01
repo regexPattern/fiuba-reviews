@@ -1,10 +1,9 @@
 import type { Puntuacion } from "./actualizador";
 import type { DocenteEmparejado, MateriaEnRevision } from "@/lib/docentes";
 import { IconAlertTriangle } from "@tabler/icons-react";
-import { MessageSquareText, Sparkles } from "@withicons/react/line";
+import { Check, MessageSquareText, Sparkles } from "@withicons/react/line";
 import { useState } from "react";
 import { formatearCuatrimestre, type Resolucion } from "@/lib/ofertas";
-import { MIN_PROBABILIDAD_PRESELECCION } from "@/lib/puntuacion";
 import { Contador } from "./contador";
 import { ContextoDocentes } from "./contexto-docentes";
 import { SelectorDocente } from "./selector-docente";
@@ -37,34 +36,16 @@ export function DetalleMateria({
 }: {
   materia: MateriaEnRevision;
   puntuacion: Puntuacion | undefined;
-  /** No se pasa si ningún docente tiene candidatos. */
+  /** No se pasa si ningún docente nuevo tiene candidatos. */
   onResolverConIa: (() => void) | undefined;
-  /**
-   * Docente de la base o `DOCENTE_NUEVO` elegido para cada nombre del SIU. En los registrados, solo
-   * si se cambió el vínculo.
-   */
+  /** Docente de la base o `DOCENTE_NUEVO` elegido para cada nombre del SIU sin registrar. */
   elegidos: Record<string, string>;
   onElegir: (nombreSiu: string, valor: string) => void;
 }) {
   const nuevos = materia.docentes.filter((d) => d.estado === "nuevo");
   const registrados = materia.docentes.filter((d) => d.estado === "registrado");
-  const usados = new Set(
-    materia.docentes.flatMap((d) => {
-      const valor = elegidos[d.nombreSiu] ?? (d.estado === "registrado" ? d.docente.codigo : "");
-      return valor ? [valor] : [];
-    })
-  );
+  const usados = new Set(Object.values(elegidos));
   const docentesSiu = materia.docentes.map((d) => d.nombreSiu);
-  const fila = (docente: DocenteEmparejado) => (
-    <FilaDocente
-      key={docente.nombreSiu}
-      docente={docente}
-      valor={elegidos[docente.nombreSiu]}
-      usados={usados}
-      docentesSiu={docentesSiu.filter((n) => n !== docente.nombreSiu)}
-      onElegir={(valor) => onElegir(docente.nombreSiu, valor)}
-    />
-  );
   return (
     <div className="space-y-8">
       <header className="space-y-3">
@@ -120,23 +101,41 @@ export function DetalleMateria({
         {nuevos.length === 0 ? (
           <p className="text-sm text-stone-500">Todos los docentes están registrados.</p>
         ) : (
-          <ul className="space-y-2">{nuevos.map(fila)}</ul>
+          <ul className="space-y-2">
+            {nuevos.map((docente) => (
+              <FilaDocenteNuevo
+                key={docente.nombreSiu}
+                docente={docente}
+                valor={elegidos[docente.nombreSiu] ?? ""}
+                usados={usados}
+                docentesSiu={docentesSiu.filter((n) => n !== docente.nombreSiu)}
+                onElegir={(valor) => onElegir(docente.nombreSiu, valor)}
+              />
+            ))}
+          </ul>
         )}
       </section>
 
       {registrados.length > 0 && (
         <section className="space-y-3">
-          <header className="space-y-1">
-            <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
-              Docentes registrados
-              <Contador cantidad={registrados.length} />
-            </h3>
-            <p className="text-sm text-stone-600">
-              Se vincularon por el nombre del SIU en una actualización anterior. Si alguno está mal,
-              elegí otro docente o uno nuevo.
-            </p>
-          </header>
-          <ul className="space-y-2">{registrados.map(fila)}</ul>
+          <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
+            Docentes registrados
+            <Contador cantidad={registrados.length} />
+          </h3>
+          <ul className="space-y-1">
+            {registrados.map((docente) => (
+              <li key={docente.nombreSiu} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <NombreDocente docente={docente} />
+                <span
+                  className="ml-auto flex items-center gap-1.5 text-sm text-stone-500"
+                  title={docente.docente.nombreSiu ?? undefined}
+                >
+                  <Check size={16} aria-hidden="true" className="shrink-0 text-fiuba" />
+                  {docente.docente.nombre}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -175,41 +174,25 @@ export function DetalleMateria({
   );
 }
 
-function FilaDocente({
+function FilaDocenteNuevo({
   docente,
   valor,
   usados,
   docentesSiu,
   onElegir
 }: {
-  docente: DocenteEmparejado;
-  /** Lo elegido a mano o por la IA; en un registrado, `undefined` si se mantiene el vínculo. */
-  valor: string | undefined;
+  docente: Extract<DocenteEmparejado, { estado: "nuevo" }>;
+  valor: string;
   usados: Set<string>;
   docentesSiu: string[];
   onElegir: (valor: string) => void;
 }) {
   const [conContexto, setConContexto] = useState(false);
-  const vinculado = docente.estado === "registrado" ? docente.docente.codigo : undefined;
-  const probabilidadVinculo = docente.candidatos.find((c) => c.codigo === vinculado)?.probabilidad;
-  const esDudoso =
-    valor === undefined &&
-    probabilidadVinculo !== undefined &&
-    probabilidadVinculo < MIN_PROBABILIDAD_PRESELECCION;
   return (
     <li className="space-y-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <NombreDocente docente={docente} />
         <span className="ml-auto flex items-center gap-2">
-          {esDudoso && (
-            <span
-              className="flex items-center gap-1 text-sm text-yellow-800"
-              title={`Probabilidad según la Decisions API: ${Math.round(probabilidadVinculo * 100)}%`}
-            >
-              <IconAlertTriangle size={14} className="shrink-0" />
-              Dudoso
-            </span>
-          )}
           {docente.candidatos.length > 0 && (
             <button
               type="button"
@@ -224,11 +207,10 @@ function FilaDocente({
           )}
           <SelectorDocente
             nombreSiu={docente.nombreSiu}
-            valor={valor ?? vinculado ?? ""}
-            vinculado={vinculado}
+            valor={valor}
             candidatos={docente.candidatos}
             usados={usados}
-            onChange={(nuevo) => onElegir(nuevo === vinculado ? "" : nuevo)}
+            onChange={onElegir}
           />
         </span>
       </div>

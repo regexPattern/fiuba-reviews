@@ -53,12 +53,10 @@ export type DocenteEmparejado = {
   /** El de mayor prioridad entre las comisiones de la materia. */
   rol: Rol | null;
   rolesSiu: string[];
-  /**
-   * Docentes de la base parecidos. En un registrado, el primero es el emparejado y el resto son
-   * alternativas para corregir un vínculo hecho mal en una actualización anterior.
-   */
-  candidatos: Candidato[];
-} & ({ estado: "registrado"; docente: DocenteRegistrado } | { estado: "nuevo" });
+} & (
+  | { estado: "registrado"; docente: DocenteRegistrado }
+  | { estado: "nuevo"; candidatos: Candidato[] }
+);
 
 export type MateriaEnRevision = MateriaListada & { docentes: DocenteEmparejado[] };
 
@@ -117,8 +115,7 @@ function esComienzo(guardado: string, actual: string) {
  * Empareja los docentes del SIU de una materia con los de la base. Se toma como el mismo docente
  * el de la materia con el mismo `nombre_siu`, o con uno que es el comienzo del actual si no hay
  * otro que también lo sea. Para el resto se proponen candidatos parecidos de la materia y de sus
- * equivalencias, que confirma una persona. Los ya emparejados también se proponen, para poder
- * reasignarlos si el vínculo anterior estaba mal.
+ * equivalencias, que confirma una persona.
  */
 export function emparejarDocentes(
   codigoMateria: string,
@@ -155,12 +152,13 @@ export function emparejarDocentes(
     emparejados.set(actual, docente);
     usados.add(docente.codigo);
   }
+  const libres = registrados.filter((d) => !usados.has(d.codigo));
 
-  return [...porNombre].map(([clave, { nombreSiu, rolesSiu }]): DocenteEmparejado => {
+  return [...porNombre].map(([clave, { nombreSiu, rolesSiu }]) => {
     const rol = ROLES.find((r) => rolesSiu.some((s) => mapearRol(s) === r)) ?? null;
     const docente = emparejados.get(clave);
-    const candidatos = registrados
-      .filter((d) => d !== docente)
+    if (docente) return { nombreSiu, rol, rolesSiu, estado: "registrado", docente };
+    const candidatos = libres
       .map((d) => ({
         ...d,
         puntaje: Math.max(
@@ -186,21 +184,6 @@ export function emparejarDocentes(
         codigoMateria,
         puntaje
       }));
-    if (!docente) return { nombreSiu, rol, rolesSiu, estado: "nuevo", candidatos };
-    const actual = {
-      ...docente,
-      puntaje: Math.max(
-        puntuarNombres(nombreSiu, docente.nombre),
-        docente.nombreSiu ? puntuarNombres(nombreSiu, docente.nombreSiu) : 0
-      )
-    };
-    return {
-      nombreSiu,
-      rol,
-      rolesSiu,
-      estado: "registrado",
-      docente,
-      candidatos: [actual, ...candidatos]
-    };
+    return { nombreSiu, rol, rolesSiu, estado: "nuevo", candidatos };
   });
 }

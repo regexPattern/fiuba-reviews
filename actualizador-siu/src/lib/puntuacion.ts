@@ -44,17 +44,16 @@ export function clavePar(nombreSiu: string, codigoDocente: string) {
   return `${nombreSiu}\n${codigoDocente}`;
 }
 
-/**
- * Devuelve el pedido para puntuar los candidatos de la materia, o `null` si no hay ninguno. Incluye
- * los vínculos de los docentes registrados, para detectar los que se hicieron mal.
- */
+/** Devuelve el pedido para puntuar los candidatos de la materia, o `null` si no hay ninguno. */
 export function armarPedido(materia: MateriaEnRevision): PedidoPuntuacion | null {
   const pares = materia.docentes.flatMap((d) =>
-    d.candidatos.map(({ codigo, nombre, nombreSiu, codigoMateria }) => ({
-      nombreSiu: d.nombreSiu,
-      rolesSiu: d.rolesSiu,
-      candidato: { codigo, nombre, nombreSiu, codigoMateria }
-    }))
+    d.estado === "nuevo"
+      ? d.candidatos.map(({ codigo, nombre, nombreSiu, codigoMateria }) => ({
+          nombreSiu: d.nombreSiu,
+          rolesSiu: d.rolesSiu,
+          candidato: { codigo, nombre, nombreSiu, codigoMateria }
+        }))
+      : []
   );
   if (!pares.length) return null;
   return {
@@ -81,40 +80,29 @@ export async function puntuarPares(
 }
 
 /**
- * Ordena y filtra los candidatos de cada docente según la Decisions API y devuelve los que se
- * pueden preseleccionar: el único candidato muy probable de un docente nuevo (contando solo los de
- * la materia, si hay alguno), si ningún otro docente lo tiene también como muy probable y no está
- * vinculado a un registrado. Sin probabilidades, quedan los candidatos más parecidos por nombre y
- * no se preselecciona nada. El docente vinculado a un registrado queda siempre primero.
+ * Ordena y filtra los candidatos de cada docente nuevo según la Decisions API y devuelve los que se
+ * pueden preseleccionar: el único candidato muy probable de un docente (contando solo los de la
+ * materia, si hay alguno), si ningún otro docente lo tiene también como muy probable. Sin probabilidades, quedan los candidatos más parecidos por
+ * nombre y no se preselecciona nada.
  */
 export function aplicarProbabilidades(
   codigoMateria: string,
   docentes: DocenteEmparejado[],
   probabilidades: Probabilidades | null
 ): { docentes: DocenteEmparejado[]; preseleccionados: Record<string, string> } {
-  const vinculados = new Set(
-    docentes.flatMap((d) => (d.estado === "registrado" ? [d.docente.codigo] : []))
-  );
   const conProbabilidad = docentes.map((docente): DocenteEmparejado => {
-    const esVinculado = (c: Candidato) =>
-      docente.estado === "registrado" && c.codigo === docente.docente.codigo;
+    if (docente.estado !== "nuevo") return docente;
     const candidatos = docente.candidatos
       .map((c): Candidato => {
         const probabilidad = probabilidades?.[clavePar(docente.nombreSiu, c.codigo)];
         return probabilidad == null ? c : { ...c, probabilidad };
       })
-      .filter(
-        (c) =>
-          esVinculado(c) ||
-          (c.probabilidad === undefined
-            ? c.puntaje >= MIN_PUNTAJE_SIN_PROBABILIDAD
-            : c.probabilidad >= MIN_PROBABILIDAD)
+      .filter((c) =>
+        c.probabilidad === undefined
+          ? c.puntaje >= MIN_PUNTAJE_SIN_PROBABILIDAD
+          : c.probabilidad >= MIN_PROBABILIDAD
       )
-      .toSorted(
-        (a, b) =>
-          Number(esVinculado(b)) - Number(esVinculado(a)) ||
-          (b.probabilidad ?? -1) - (a.probabilidad ?? -1)
-      );
+      .toSorted((a, b) => (b.probabilidad ?? -1) - (a.probabilidad ?? -1));
     return { ...docente, candidatos };
   });
 
@@ -122,8 +110,7 @@ export function aplicarProbabilidades(
   for (const docente of conProbabilidad) {
     if (docente.estado !== "nuevo") continue;
     for (const c of docente.candidatos) {
-      if ((c.probabilidad ?? 0) < MIN_PROBABILIDAD_PRESELECCION || vinculados.has(c.codigo))
-        continue;
+      if ((c.probabilidad ?? 0) < MIN_PROBABILIDAD_PRESELECCION) continue;
       probables.set(c.codigo, [...(probables.get(c.codigo) ?? []), docente.nombreSiu]);
     }
   }
@@ -131,7 +118,7 @@ export function aplicarProbabilidades(
   for (const docente of conProbabilidad) {
     if (docente.estado !== "nuevo") continue;
     const probablesDelDocente = docente.candidatos.filter(
-      (c) => (c.probabilidad ?? 0) >= MIN_PROBABILIDAD_PRESELECCION && !vinculados.has(c.codigo)
+      (c) => (c.probabilidad ?? 0) >= MIN_PROBABILIDAD_PRESELECCION
     );
     // El mismo docente suele estar en la materia y en su equivalencia: se prefiere el de la materia.
     const propios = probablesDelDocente.filter((c) => c.codigoMateria === codigoMateria);

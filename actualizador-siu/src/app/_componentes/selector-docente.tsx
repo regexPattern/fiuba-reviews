@@ -11,15 +11,12 @@ const CLASES_ITEM =
 export function SelectorDocente({
   nombreSiu,
   valor,
-  vinculado,
   candidatos,
   usados,
   onChange
 }: {
   nombreSiu: string;
   valor: string;
-  /** Docente al que ya estaba vinculado en una actualización anterior. */
-  vinculado?: string;
   candidatos: Candidato[];
   /** Candidatos ya elegidos para otro docente de la materia. */
   usados: Set<string>;
@@ -36,7 +33,7 @@ export function SelectorDocente({
     <Select.Root value={valor || null} onValueChange={(nuevo) => onChange(nuevo ?? "")}>
       <Select.Trigger
         aria-label={`Docente de la base para ${nombreSiu}`}
-        className={`group boton-secundario max-w-full ${valor ? "" : "text-stone-500"} ${vinculado && valor !== vinculado ? "text-yellow-800" : ""}`}
+        className={`group boton-secundario max-w-full ${valor ? "" : "text-stone-500"}`}
       >
         <Select.Value placeholder="Elegir docente…">
           {() =>
@@ -102,9 +99,6 @@ export function SelectorDocente({
                         {c.nombre}
                         <span className="ml-1.5 font-mono text-stone-500">{c.codigoMateria}</span>
                       </Select.ItemText>
-                      {c.codigo === vinculado && (
-                        <span className="rotulo text-stone-500">Vinculado</span>
-                      )}
                       <span className="ml-auto pl-3 font-mono text-xs text-stone-500 tabular-nums">
                         {Math.round((c.probabilidad ?? c.puntaje) * 100)}%
                       </span>
