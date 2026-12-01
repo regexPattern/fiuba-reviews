@@ -80,6 +80,13 @@ export function Actualizador() {
     );
   }
   const activa = materias.find((m) => m.codigo === codigoActivo) ?? materias[0];
+  const revisadas = new Set(
+    materias
+      .filter((m) =>
+        m.docentes.every((d) => d.estado === "registrado" || elegidos[m.codigo]?.[d.nombreSiu])
+      )
+      .map((m) => m.codigo)
+  );
   const puntuacion = activa ? puntuaciones[activa.codigo] : undefined;
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col space-y-1 px-6 pt-8">
@@ -98,6 +105,7 @@ export function Actualizador() {
           <ListaMaterias
             materias={materias}
             codigoActivo={activa?.codigo}
+            revisadas={revisadas}
             onSelect={setCodigoActivo}
           />
         </aside>
