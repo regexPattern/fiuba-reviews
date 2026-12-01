@@ -1,4 +1,4 @@
-import type { MateriaListada } from "@/lib/ofertas";
+import type { MateriaEnRevision } from "@/lib/docentes";
 import type { ResumenPreparacion } from "@/lib/preparacion";
 import type { Confirmacion, Decision } from "@/lib/revision";
 import type { ReactNode } from "react";
@@ -27,7 +27,7 @@ export function RevisionPreparacion({
   onConfirm
 }: {
   resumen: ResumenPreparacion;
-  onConfirm: (materias: MateriaListada[]) => void;
+  onConfirm: (materias: MateriaEnRevision[]) => void;
 }) {
   const { codigos } = resumen;
   const [decisiones, setDecisiones] = useState<Map<string, Decision>>(new Map());

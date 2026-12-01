@@ -1,6 +1,6 @@
 "use client";
 
-import type { MateriaListada } from "@/lib/ofertas";
+import type { MateriaEnRevision } from "@/lib/docentes";
 import { useState } from "react";
 import { Contador } from "./contador";
 import { DetalleMateria } from "./detalle-materia";
@@ -12,8 +12,9 @@ import { SkeletonRevisionPreparacion } from "./skeleton-revision-preparacion";
 
 export function Actualizador() {
   const estado = usePreparacion();
-  const [materias, setMaterias] = useState<MateriaListada[]>();
+  const [materias, setMaterias] = useState<MateriaEnRevision[]>();
   const [codigoActivo, setCodigoActivo] = useState<string>();
+  const [elegidos, setElegidos] = useState<Record<string, Record<string, string>>>({});
   if (!materias) {
     return (
       <main className="min-h-0 flex-1 overflow-y-auto">
@@ -61,7 +62,7 @@ export function Actualizador() {
               <Contador cantidad={materias.length} />
             </h1>
             <p className="text-sm text-stone-600">
-              Revisá cómo quedaron agrupadas las cátedras de cada materia.
+              Revisá cómo quedaron agrupadas las cátedras y a qué docentes de la base corresponden.
             </p>
           </header>
           <ListaMaterias
@@ -72,7 +73,20 @@ export function Actualizador() {
         </aside>
         <main className="min-h-0 min-w-0 flex-1 scrollbar-gutter-stable overflow-y-auto pt-6 pb-8 md:pt-0 md:pl-6">
           {activa ? (
-            <DetalleMateria key={activa.codigo} materia={activa} />
+            <DetalleMateria
+              key={activa.codigo}
+              materia={activa}
+              elegidos={elegidos[activa.codigo] ?? {}}
+              onElegir={(nombreSiu, valor) =>
+                setElegidos((actuales) => {
+                  const { [nombreSiu]: _, ...resto } = actuales[activa.codigo] ?? {};
+                  return {
+                    ...actuales,
+                    [activa.codigo]: valor ? { ...resto, [nombreSiu]: valor } : resto
+                  };
+                })
+              }
+            />
           ) : (
             <p className="text-sm text-stone-600">
               No quedaron materias para revisar en esta ejecución.

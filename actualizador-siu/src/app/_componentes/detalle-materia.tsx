@@ -1,6 +1,9 @@
+import type { DocenteEmparejado, MateriaEnRevision } from "@/lib/docentes";
 import { IconAlertTriangle } from "@tabler/icons-react";
-import { formatearCuatrimestre, type MateriaListada, type Resolucion } from "@/lib/ofertas";
+import { Check } from "@withicons/react/line";
+import { formatearCuatrimestre, type Resolucion } from "@/lib/ofertas";
 import { Contador } from "./contador";
+import { SelectorDocente } from "./selector-docente";
 
 const CLASES_PILL = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm";
 
@@ -21,7 +24,19 @@ function describirResolucion(resolucion: Resolucion, carreras: number) {
   }
 }
 
-export function DetalleMateria({ materia }: { materia: MateriaListada }) {
+export function DetalleMateria({
+  materia,
+  elegidos,
+  onElegir
+}: {
+  materia: MateriaEnRevision;
+  /** Docente de la base o `DOCENTE_NUEVO` elegido para cada nombre del SIU sin registrar. */
+  elegidos: Record<string, string>;
+  onElegir: (nombreSiu: string, valor: string) => void;
+}) {
+  const nuevos = materia.docentes.filter((d) => d.estado === "nuevo");
+  const registrados = materia.docentes.filter((d) => d.estado === "registrado");
+  const usados = new Set(Object.values(elegidos));
   return (
     <div className="space-y-8">
       <header className="space-y-3">
@@ -76,6 +91,81 @@ export function DetalleMateria({ materia }: { materia: MateriaListada }) {
           </ul>
         )}
       </section>
+
+      <section className="space-y-3">
+        <header className="space-y-1">
+          <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
+            Docentes sin registrar
+            <Contador cantidad={nuevos.length} />
+          </h3>
+          <p className="text-sm text-stone-600">
+            Elegí si cada uno es un docente que ya está en la base, de la materia o de una
+            equivalencia, o uno nuevo.
+          </p>
+        </header>
+        {nuevos.length === 0 ? (
+          <p className="text-sm text-stone-500">Todos los docentes están registrados.</p>
+        ) : (
+          <ul className="space-y-2">
+            {nuevos.map((docente) => (
+              <li key={docente.nombreSiu} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <NombreDocente docente={docente} />
+                <span className="ml-auto">
+                  <SelectorDocente
+                    nombreSiu={docente.nombreSiu}
+                    valor={elegidos[docente.nombreSiu] ?? ""}
+                    candidatos={docente.candidatos}
+                    usados={usados}
+                    onChange={(valor) => onElegir(docente.nombreSiu, valor)}
+                  />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {registrados.length > 0 && (
+        <section className="space-y-3">
+          <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
+            Docentes registrados
+            <Contador cantidad={registrados.length} />
+          </h3>
+          <ul className="space-y-1">
+            {registrados.map((docente) => (
+              <li key={docente.nombreSiu} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <NombreDocente docente={docente} />
+                <span
+                  className="ml-auto flex items-center gap-1.5 text-sm text-stone-500"
+                  title={docente.docente.nombreSiu ?? undefined}
+                >
+                  <Check size={16} aria-hidden="true" className="shrink-0 text-fiuba" />
+                  {docente.docente.nombre}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
+  );
+}
+
+function NombreDocente({ docente }: { docente: DocenteEmparejado }) {
+  const rolesSiu = docente.rolesSiu.join(" · ");
+  return (
+    <span className="flex min-w-0 items-baseline gap-3">
+      <span className="text-base tracking-tight text-stone-900">{docente.nombreSiu}</span>
+      {docente.rol ? (
+        <span className="text-sm text-stone-500" title={rolesSiu}>
+          {docente.rol}
+        </span>
+      ) : rolesSiu ? (
+        <span className="flex items-center gap-1 text-sm text-yellow-800" title="Rol sin mapear">
+          <IconAlertTriangle size={14} className="shrink-0" />
+          {rolesSiu}
+        </span>
+      ) : null}
+    </span>
   );
 }

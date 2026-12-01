@@ -1,11 +1,11 @@
-import type { MateriaListada } from "@/lib/ofertas";
+import type { MateriaEnRevision } from "@/lib/docentes";
 
 export function ListaMaterias({
   materias,
   codigoActivo,
   onSelect
 }: {
-  materias: MateriaListada[];
+  materias: MateriaEnRevision[];
   codigoActivo: string | undefined;
   onSelect: (codigo: string) => void;
 }) {
