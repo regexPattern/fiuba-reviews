@@ -1,5 +1,8 @@
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { formatearCuatrimestre, type MateriaListada, type Resolucion } from "@/lib/ofertas";
+import { Contador } from "./contador";
+
+const CLASES_PILL = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm";
 
 function resumirCarreras(carreras: string[]) {
   return carreras.length === 1 ? carreras[0] : `${carreras.length} carreras`;
@@ -20,19 +23,18 @@ function describirResolucion(resolucion: Resolucion, carreras: number) {
 
 export function DetalleMateria({ materia }: { materia: MateriaListada }) {
   return (
-    <div className="space-y-8 p-6">
-      <header className="space-y-2">
-        <h2 className="text-xl/7 font-medium tracking-tight text-stone-900">
-          <span className="font-mono">{materia.codigo}</span>
-          <span className="mx-2">•</span>
-          {materia.nombre}
-        </h2>
-        <p className="flex items-center gap-2 text-sm">
-          <span className="rounded-full border border-stone-300 bg-stone-50 px-2 py-0.5 font-mono text-sm text-stone-700">
+    <div className="space-y-8">
+      <header className="space-y-3">
+        <h2 className="text-2xl/8 font-medium tracking-tight text-stone-900">{materia.nombre}</h2>
+        <p className="flex flex-wrap items-center gap-2">
+          <span className={`${CLASES_PILL} border-stone-200 bg-stone-50 font-mono text-stone-700`}>
+            {materia.codigo}
+          </span>
+          <span className={`${CLASES_PILL} border-stone-200 bg-stone-50 font-mono text-stone-700`}>
             {formatearCuatrimestre(materia.cuatrimestre)}
           </span>
           <span
-            className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-sm ${materia.resolucion === "discrepancias" ? "border-yellow-300 bg-yellow-50 text-yellow-800" : "border-stone-300 bg-stone-50 text-stone-700"}`}
+            className={`${CLASES_PILL} ${materia.resolucion === "discrepancias" ? "border-yellow-300 bg-yellow-50 text-yellow-800" : "border-stone-200 bg-stone-50 text-stone-700"}`}
             title={materia.carreras.join("\n")}
           >
             {materia.resolucion === "discrepancias" ? (
@@ -44,7 +46,10 @@ export function DetalleMateria({ materia }: { materia: MateriaListada }) {
       </header>
 
       <section className="space-y-2">
-        <h3 className="rotulo text-stone-500">Cátedras · {materia.catedras.length}</h3>
+        <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
+          Cátedras
+          <Contador cantidad={materia.catedras.length} />
+        </h3>
         {materia.catedras.length === 0 ? (
           <p className="text-sm text-stone-500">No tiene comisiones de cursada con docentes.</p>
         ) : (

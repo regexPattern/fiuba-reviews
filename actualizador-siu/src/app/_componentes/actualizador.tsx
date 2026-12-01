@@ -2,6 +2,7 @@
 
 import type { MateriaListada } from "@/lib/ofertas";
 import { useState } from "react";
+import { Contador } from "./contador";
 import { DetalleMateria } from "./detalle-materia";
 import { IndicadorPreparacion } from "./indicador-preparacion";
 import { ListaMaterias } from "./lista-materias";
@@ -50,18 +51,18 @@ export function Actualizador() {
   }
   const activa = materias.find((m) => m.codigo === codigoActivo) ?? materias[0];
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col">
-      <div className="max-h-[40dvh] shrink-0 overflow-y-auto px-4 py-2">
-        <IndicadorPreparacion estado={estado} />
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col border-t border-stone-200 sm:flex-row">
-        <aside className="flex max-h-[40%] min-h-0 shrink-0 flex-col border-b border-stone-300 sm:max-h-none sm:w-80 sm:border-r sm:border-b-0">
-          <header className="space-y-1 border-b border-stone-200 px-6 py-4">
-            <p className="rotulo text-fiuba-oscuro">Paso 2 de 2</p>
-            <h1 className="flex items-baseline justify-between gap-2 font-medium tracking-tight">
-              Materias pendientes{" "}
-              <span className="font-mono text-sm tabular-nums">{materias.length}</span>
+    <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col space-y-1 px-6 pt-8">
+      <p className="rotulo text-fiuba-oscuro">Paso 2 de 2</p>
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <aside className="flex max-h-[45%] min-h-0 shrink-0 flex-col border-b border-stone-200 md:max-h-none md:w-80 md:border-r md:border-b-0">
+          <header className="space-y-1 pr-6 pb-4">
+            <h1 className="flex items-center gap-2 text-2xl/8 font-medium tracking-tight">
+              Revisar las cátedras
+              <Contador cantidad={materias.length} />
             </h1>
+            <p className="text-sm text-stone-600">
+              Revisá cómo quedaron agrupadas las cátedras de cada materia.
+            </p>
           </header>
           <ListaMaterias
             materias={materias}
@@ -69,11 +70,11 @@ export function Actualizador() {
             onSelect={setCodigoActivo}
           />
         </aside>
-        <main className="min-w-0 flex-1 overflow-y-auto">
+        <main className="min-h-0 min-w-0 flex-1 scrollbar-gutter-stable overflow-y-auto pt-6 pb-8 md:pt-0 md:pl-6">
           {activa ? (
             <DetalleMateria key={activa.codigo} materia={activa} />
           ) : (
-            <p className="p-6 text-sm text-stone-600">
+            <p className="text-sm text-stone-600">
               No quedaron materias para revisar en esta ejecución.
             </p>
           )}

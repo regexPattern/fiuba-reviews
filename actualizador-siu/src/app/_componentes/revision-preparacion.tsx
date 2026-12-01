@@ -15,6 +15,7 @@ import {
   Plus
 } from "@withicons/react/line";
 import { useState } from "react";
+import { Contador } from "./contador";
 
 const ACCIONES = {
   alta: { texto: "Dar de alta", Icono: Plus },
@@ -231,9 +232,7 @@ function Seccion({
       <header className="space-y-1">
         <h2 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
           {titulo}
-          <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-stone-300 px-1.5 font-mono text-xs font-normal tracking-normal text-stone-600 tabular-nums">
-            {cantidad}
-          </span>
+          <Contador cantidad={cantidad} />
         </h2>
         <p className="text-sm text-stone-600">{descripcion}</p>
       </header>

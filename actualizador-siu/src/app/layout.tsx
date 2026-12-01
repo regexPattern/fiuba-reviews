@@ -29,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
           </nav>
         </header>
-        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+        {children}
       </body>
     </html>
   );

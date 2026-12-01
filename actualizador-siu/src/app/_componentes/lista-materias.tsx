@@ -10,8 +10,11 @@ export function ListaMaterias({
   onSelect: (codigo: string) => void;
 }) {
   return (
-    <nav aria-label="Materias" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <ul className="space-y-1.5 p-3">
+    <nav
+      aria-label="Materias"
+      className="-ml-2.5 min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain pr-3 pl-0.5"
+    >
+      <ul className="space-y-1.5 pb-8">
         {materias.map((materia) => (
           <li key={materia.codigo}>
             <button
@@ -20,7 +23,7 @@ export function ListaMaterias({
               aria-current={materia.codigo === codigoActivo ? "true" : undefined}
               className="item-lista w-full cursor-pointer text-left hover:bg-stone-100 hover:text-stone-900 aria-current:item-lista-activo"
             >
-              <span className="flex h-6 w-14 shrink-0 items-center font-mono text-stone-600">
+              <span className="flex h-6 shrink-0 items-center font-mono text-stone-600">
                 {materia.codigo}
               </span>
               <span className="min-w-0 flex-1 text-base/6 tracking-tight">{materia.nombre}</span>
