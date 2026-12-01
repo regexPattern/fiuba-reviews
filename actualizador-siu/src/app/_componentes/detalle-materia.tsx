@@ -1,7 +1,7 @@
 import type { Puntuacion } from "./actualizador";
 import type { DocenteEmparejado, MateriaEnRevision } from "@/lib/docentes";
 import { IconAlertTriangle } from "@tabler/icons-react";
-import { Check } from "@withicons/react/line";
+import { Check, Sparkles } from "@withicons/react/line";
 import { formatearCuatrimestre, type Resolucion } from "@/lib/ofertas";
 import { Contador } from "./contador";
 import { SelectorDocente } from "./selector-docente";
@@ -28,11 +28,14 @@ function describirResolucion(resolucion: Resolucion, carreras: number) {
 export function DetalleMateria({
   materia,
   puntuacion,
+  onResolverConIa,
   elegidos,
   onElegir
 }: {
   materia: MateriaEnRevision;
   puntuacion: Puntuacion | undefined;
+  /** No se pasa si ningún docente nuevo tiene candidatos. */
+  onResolverConIa: (() => void) | undefined;
   /** Docente de la base o `DOCENTE_NUEVO` elegido para cada nombre del SIU sin registrar. */
   elegidos: Record<string, string>;
   onElegir: (nombreSiu: string, valor: string) => void;
@@ -97,17 +100,27 @@ export function DetalleMateria({
 
       <section className="space-y-3">
         <header className="space-y-1">
-          <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
-            Docentes sin registrar
-            <Contador cantidad={nuevos.length} />
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
+              Docentes sin registrar
+              <Contador cantidad={nuevos.length} />
+            </h3>
+            {onResolverConIa && (
+              <button
+                type="button"
+                className="boton-secundario disabled:pointer-events-none disabled:text-stone-400"
+                disabled={puntuacion?.estado === "cargando"}
+                onClick={onResolverConIa}
+              >
+                <Sparkles size={16} aria-hidden="true" className="shrink-0 text-fiuba" />
+                {puntuacion?.estado === "cargando" ? "Resolviendo…" : "Resolver con IA"}
+              </button>
+            )}
+          </div>
           <p className="text-sm text-stone-600">
             Elegí si cada uno es un docente que ya está en la base, de la materia o de una
             equivalencia, o uno nuevo.
           </p>
-          {puntuacion?.estado === "cargando" && (
-            <p className="text-sm text-stone-500">Puntuando candidatos con la Decisions API…</p>
-          )}
           {puntuacion?.estado === "error" && (
             <p role="alert" className="text-sm text-yellow-800">
               {puntuacion.mensaje}

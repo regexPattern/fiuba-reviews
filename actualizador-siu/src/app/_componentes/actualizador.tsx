@@ -23,11 +23,10 @@ export function Actualizador() {
   const [elegidos, setElegidos] = useState<Record<string, Record<string, string>>>({});
   const [puntuaciones, setPuntuaciones] = useState<Record<string, Puntuacion>>({});
 
-  function seleccionar(materia: MateriaEnRevision) {
-    setCodigoActivo(materia.codigo);
+  function resolverConIa(materia: MateriaEnRevision) {
     const { codigo } = materia;
     const pedido = armarPedido(materia);
-    if (!pedido || (puntuaciones[codigo] && puntuaciones[codigo].estado !== "error")) return;
+    if (!pedido || puntuaciones[codigo]?.estado === "cargando") return;
     setPuntuaciones((actuales) => ({ ...actuales, [codigo]: { estado: "cargando" } }));
     void puntuar(pedido).then((puntuacion) => {
       setPuntuaciones((actuales) => ({ ...actuales, [codigo]: puntuacion }));
@@ -37,7 +36,7 @@ export function Actualizador() {
         materia.docentes,
         puntuacion.probabilidades
       );
-      // Se respetan las elecciones hechas mientras se esperaba la respuesta.
+      // Las elecciones hechas a mano tienen prioridad sobre las de la IA.
       setElegidos((actuales) => ({
         ...actuales,
         [codigo]: { ...preseleccionados, ...actuales[codigo] }
@@ -45,10 +44,6 @@ export function Actualizador() {
     });
   }
 
-  function handleConfirm(confirmadas: MateriaEnRevision[]) {
-    setMaterias(confirmadas);
-    if (confirmadas[0]) seleccionar(confirmadas[0]);
-  }
   if (!materias) {
     return (
       <main className="min-h-0 flex-1 overflow-y-auto">
@@ -76,7 +71,7 @@ export function Actualizador() {
                 </div>
               )}
               {estado.tipo === "revision" && (
-                <RevisionPreparacion resumen={estado.resumen} onConfirm={handleConfirm} />
+                <RevisionPreparacion resumen={estado.resumen} onConfirm={setMaterias} />
               )}
             </div>
           </div>
@@ -103,10 +98,7 @@ export function Actualizador() {
           <ListaMaterias
             materias={materias}
             codigoActivo={activa?.codigo}
-            onSelect={(codigo) => {
-              const materia = materias.find((m) => m.codigo === codigo);
-              if (materia) seleccionar(materia);
-            }}
+            onSelect={setCodigoActivo}
           />
         </aside>
         <main className="min-h-0 min-w-0 flex-1 scrollbar-gutter-stable overflow-y-auto pt-6 pb-8 md:pt-0 md:pl-6">
@@ -122,6 +114,7 @@ export function Actualizador() {
                 ).docentes
               }}
               puntuacion={puntuacion}
+              onResolverConIa={armarPedido(activa) ? () => resolverConIa(activa) : undefined}
               elegidos={elegidos[activa.codigo] ?? {}}
               onElegir={(nombreSiu, valor) =>
                 setElegidos((actuales) => {
