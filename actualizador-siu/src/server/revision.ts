@@ -2,8 +2,10 @@ import "server-only";
 import type { PlanCodigos } from "@/lib/codigos";
 import { createHash } from "node:crypto";
 import { planificarCodigos } from "@/lib/codigos";
+import { emparejarDocentes, type MateriaEnRevision } from "@/lib/docentes";
 import { resolverRevision, RevisionInvalida, type Confirmacion } from "@/lib/revision";
 import { db } from "@/server/db";
+import { getDocentesRegistrados } from "@/server/db/queries/docentes";
 import {
   cambiarCodigoMateria,
   darDeAltaMateria,
@@ -50,16 +52,26 @@ export async function confirmarRevision(confirmacion: Confirmacion) {
         vincular: (cambio) => cambiarCodigoMateria(cambio, tx),
         refrescarVistas: () => refrescarVistas(tx)
       });
-      return materias
-        .filter((m) => !apartados.has(m.codigo))
-        .map(({ codigo, nombre, cuatrimestre, carreras, catedras, resolucion }) => ({
+      const enRevision = materias.filter((m) => !apartados.has(m.codigo));
+      const registrados = await getDocentesRegistrados(
+        enRevision.map((m) => m.codigo),
+        tx
+      );
+      return enRevision.map(
+        ({ codigo, nombre, cuatrimestre, carreras, catedras, resolucion }): MateriaEnRevision => ({
           codigo,
           nombre,
           cuatrimestre,
           carreras,
           catedras,
-          resolucion
-        }));
+          resolucion,
+          docentes: emparejarDocentes(
+            codigo,
+            catedras.flatMap((c) => c.docentes),
+            registrados.get(codigo) ?? []
+          )
+        })
+      );
     },
     { isolationLevel: "serializable" }
   );
