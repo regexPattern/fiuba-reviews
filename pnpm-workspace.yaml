@@ -15,3 +15,7 @@ allowBuilds:
   esbuild: false
   sharp: false
   unrs-resolver: false
+
+# Dependencia transitiva de eslint con una alerta de Dependabot.
+overrides:
+  cross-spawn: ^7.1.2
