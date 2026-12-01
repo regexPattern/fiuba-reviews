@@ -1,0 +1,66 @@
+import "server-only";
+import type { PlanCodigos } from "@/lib/codigos";
+import { createHash } from "node:crypto";
+import { planificarCodigos } from "@/lib/codigos";
+import { resolverRevision, RevisionInvalida, type Confirmacion } from "@/lib/revision";
+import { db } from "@/server/db";
+import {
+  cambiarCodigoMateria,
+  darDeAltaMateria,
+  getMateriasRegistradas,
+  refrescarVistas
+} from "@/server/db/queries/materias";
+import { getOfertasRecibidas } from "@/server/db/queries/ofertas";
+import { leerOfertas } from "@/server/ofertas";
+
+/** Identifica las ofertas y los casos presentados, sin guardar una sesión en el servidor. */
+export function identificarRevision(
+  oferta: Awaited<ReturnType<typeof leerOfertas>>,
+  plan: PlanCodigos
+) {
+  const { cambios, pendientes, sinRegistrar, ambiguos } = plan;
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        oferta.leidas,
+        oferta.materias,
+        cambios.map(({ de, a, nombre }) => [de, a, nombre]),
+        pendientes,
+        sinRegistrar,
+        ambiguos
+      ])
+    )
+    .digest("hex");
+}
+
+export async function confirmarRevision(confirmacion: Confirmacion) {
+  return db.transaction(
+    async (tx) => {
+      const oferta = await leerOfertas(() => getOfertasRecibidas(tx));
+      const { materias } = oferta;
+      const plan = planificarCodigos(materias, await getMateriasRegistradas(tx));
+      if (identificarRevision(oferta, plan) !== confirmacion.revision) {
+        throw new RevisionInvalida(
+          "Las ofertas o los códigos cambiaron. Volvé a preparar las ofertas antes de continuar."
+        );
+      }
+      const carreras = new Map(materias.map((m) => [m.codigo, m.carreras]));
+      const apartados = await resolverRevision(plan, confirmacion, {
+        darDeAlta: (materia) => darDeAltaMateria(materia, carreras.get(materia.codigo) ?? [], tx),
+        vincular: (cambio) => cambiarCodigoMateria(cambio, tx),
+        refrescarVistas: () => refrescarVistas(tx)
+      });
+      return materias
+        .filter((m) => !apartados.has(m.codigo))
+        .map(({ codigo, nombre, cuatrimestre, carreras, catedras, resolucion }) => ({
+          codigo,
+          nombre,
+          cuatrimestre,
+          carreras,
+          catedras,
+          resolucion
+        }));
+    },
+    { isolationLevel: "serializable" }
+  );
+}

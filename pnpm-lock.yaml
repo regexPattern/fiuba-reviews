@@ -223,6 +223,9 @@ importers:
       '@tabler/icons-react':
         specifier: ^3.53.0
         version: 3.53.0(react@19.3.0)
+      '@withicons/react':
+        specifier: ^0.6.0
+        version: 0.6.0(react@19.3.0)
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.6(postgres@4.1.1)(valibot@1.5.0(typescript@5.9.3))(zod@4.6.7)

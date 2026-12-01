@@ -1,6 +1,24 @@
 import type { Comision, Docente, Oferta } from "@fiuba-reviews/parser-siu";
+import { normalizarNombre } from "./nombres";
+
+const CODIGOS_EXCLUIDOS = new Set([
+  "TA018",
+  "TA019",
+  "TA052",
+  "TA053",
+  "TA076",
+  "TA122",
+  "TA125",
+  "TA170",
+  "TA207",
+  "TA208",
+  "TC002"
+]);
 
 export type Cuatrimestre = { numero: 1 | 2; anio: number };
+
+/** Comisión tal como la ve una carrera. Otra carrera puede ver la misma con otros docentes. */
+export type ComisionOfertada = Comision & { carrera: string };
 
 export type OfertaMateria = {
   codigo: string;
@@ -8,26 +26,33 @@ export type OfertaMateria = {
   cuatrimestre: Cuatrimestre;
   /** Carreras cuyas ofertas del cuatrimestre incluyen la materia. */
   carreras: string[];
-  comisiones: Comision[];
-  /**
-   * Comisiones con docentes distintos según la carrera, porque las ofertas se capturaron en otro
-   * momento. Como no se sabe cuál es la más nueva, queda la versión con más docentes.
-   */
-  conflictos: string[];
+  comisiones: ComisionOfertada[];
 };
 
+/**
+ * Grupo de docentes que dan la materia juntos. Se identifica por sus docentes y no por el nombre
+ * de la comisión, que puede cambiar según la carrera.
+ */
 export type Catedra = {
   docentes: Docente[];
   comisiones: string[];
+  /** Carreras en las que se ofrece la cátedra. */
+  carreras: string[];
 };
 
-export type MateriaOfertada = OfertaMateria & { catedras: Catedra[] };
+/**
+ * Cómo se armó la oferta de una materia a partir de las de cada carrera:
+ * - `oferta-mas-reciente`: una sola carrera la ofrece en el cuatrimestre más reciente.
+ * - `coincidentes`: varias carreras la ofrecen con las mismas cátedras.
+ * - `union`: cada carrera ve cátedras distintas y se juntan.
+ * - `discrepancias`: alguna comisión tiene docentes distintos según la carrera.
+ */
+export type Resolucion = "oferta-mas-reciente" | "coincidentes" | "union" | "discrepancias";
 
-/** Evento de la lectura de ofertas, que se transmite como una línea de NDJSON. */
-export type EventoLectura =
-  | { tipo: "progreso"; mensaje: string }
-  | { tipo: "resultado"; materias: Omit<MateriaOfertada, "comisiones">[] }
-  | { tipo: "error"; mensaje: string };
+export type MateriaOfertada = OfertaMateria & { catedras: Catedra[]; resolucion: Resolucion };
+
+/** Materia como se le manda al cliente, sin las comisiones crudas. */
+export type MateriaListada = Omit<MateriaOfertada, "comisiones">;
 
 /** Devuelve un número negativo si `a` es anterior a `b`, positivo si es posterior o 0. */
 export function compararCuatrimestres(a: Cuatrimestre, b: Cuatrimestre) {
@@ -47,8 +72,8 @@ export function formatearCuatrimestre({
 
 /**
  * Devuelve la oferta más reciente de cada materia. El SIU le muestra a cada carrera solo las
- * comisiones abiertas para sus alumnos, así que las de un mismo cuatrimestre se juntan. Los cursos
- * de verano se descartan.
+ * comisiones abiertas para sus alumnos, así que las de un mismo cuatrimestre se juntan, cada una
+ * con su carrera. Los cursos de verano se descartan.
  */
 export function unificarOfertas(ofertas: Oferta[]): OfertaMateria[] {
   const materias = new Map<string, OfertaMateria>();
@@ -59,6 +84,7 @@ export function unificarOfertas(ofertas: Oferta[]): OfertaMateria[] {
     const cuatrimestre = { numero, anio };
 
     for (const materia of oferta.materias) {
+      if (CODIGOS_EXCLUIDOS.has(materia.codigo)) continue;
       const actual = materias.get(materia.codigo);
       const orden = actual ? compararCuatrimestres(cuatrimestre, actual.cuatrimestre) : 1;
       if (orden < 0) continue;
@@ -71,29 +97,13 @@ export function unificarOfertas(ofertas: Oferta[]): OfertaMateria[] {
               nombre: materia.nombre,
               cuatrimestre,
               carreras: [],
-              comisiones: [],
-              conflictos: []
+              comisiones: []
             };
       materias.set(materia.codigo, unificada);
 
-      if (!unificada.carreras.includes(oferta.carrera)) unificada.carreras.push(oferta.carrera);
-
-      for (const comision of materia.comisiones) {
-        const i = unificada.comisiones.findIndex((c) => c.nombre === comision.nombre);
-        const existente = unificada.comisiones[i];
-
-        if (!existente) {
-          unificada.comisiones.push(comision);
-          continue;
-        }
-        if (firmarDocentes(existente.docentes) === firmarDocentes(comision.docentes)) continue;
-
-        if (!unificada.conflictos.includes(comision.nombre)) {
-          unificada.conflictos.push(comision.nombre);
-        }
-        if (comision.docentes.length > existente.docentes.length) {
-          unificada.comisiones[i] = comision;
-        }
+      agregarSinRepetir(unificada.carreras, oferta.carrera);
+      for (const comision of materia.comisiones.flatMap(separarSubcomisiones)) {
+        unificada.comisiones.push({ ...comision, carrera: oferta.carrera });
       }
     }
   }
@@ -102,22 +112,87 @@ export function unificarOfertas(ofertas: Oferta[]): OfertaMateria[] {
 }
 
 /**
+ * Devuelve una comisión por cada subcomisión de práctica, con los docentes y las clases de la
+ * subcomisión común (la que se llama como la comisión) sumados a los suyos: cada práctica es una
+ * cátedra aparte aunque compartan la teórica. Las subcomisiones de práctica sin docentes se
+ * descartan, porque sumadas a la común darían una cátedra que no existe.
+ */
+export function separarSubcomisiones(comision: Comision): Comision[] {
+  if (comision.subcomisiones.length === 0 || !esComisionDeCursada(comision)) return [comision];
+
+  const nombre = normalizarNombreComision(comision.nombre);
+  const comun = comision.subcomisiones.find((s) => normalizarNombreComision(s.nombre) === nombre);
+  const practicas = comision.subcomisiones.filter((s) => s !== comun && s.docentes.length > 0);
+  const base = {
+    docentes: [...comision.docentes, ...(comun?.docentes ?? [])],
+    clases: [...comision.clases, ...(comun?.clases ?? [])]
+  };
+
+  if (practicas.length === 0) return [{ ...comision, ...base, subcomisiones: [] }];
+
+  return practicas.map((practica) => ({
+    nombre: practica.nombre,
+    docentes: [...base.docentes, ...practica.docentes],
+    clases: [...base.clases, ...practica.clases],
+    subcomisiones: []
+  }));
+}
+
+/** Normaliza el nombre de una comisión. El SIU no es consistente con los espacios y guiones. */
+function normalizarNombreComision(nombre: string) {
+  return nombre.replace(/[\s-]+/g, "").toLocaleUpperCase("es");
+}
+
+/**
  * Indica si los alumnos cursan en la comisión. Las de condicionales son para rendir y las arman
  * docentes de varias cátedras, así que no forman una cátedra.
  */
-export function esComisionDeCursada(comision: Comision) {
+function esComisionDeCursada(comision: Comision) {
   return !/condicional/i.test(comision.nombre);
+}
+
+/** Devuelve cómo se armó la oferta de la materia a partir de las comisiones de cada carrera. */
+export function determinarResolucion(materia: OfertaMateria): Resolucion {
+  if (materia.carreras.length === 1) return "oferta-mas-reciente";
+
+  const comisiones = materia.comisiones.filter(formaCatedra);
+
+  const firmasPorNombre = new Map<string, string>();
+  for (const comision of comisiones) {
+    const firma = firmarDocentes(comision.docentes);
+    const anterior = firmasPorNombre.get(comision.nombre);
+    if (anterior !== undefined && anterior !== firma) return "discrepancias";
+    firmasPorNombre.set(comision.nombre, firma);
+  }
+
+  const catedrasPorCarrera = materia.carreras.map((carrera) =>
+    [
+      ...new Set(
+        comisiones.filter((c) => c.carrera === carrera).map((c) => firmarDocentes(c.docentes))
+      )
+    ]
+      .toSorted()
+      .join("\n\n")
+  );
+  return new Set(catedrasPorCarrera).size === 1 ? "coincidentes" : "union";
+}
+
+function formaCatedra(comision: Comision) {
+  return esComisionDeCursada(comision) && comision.docentes.length > 0;
 }
 
 /**
  * Agrupa en una cátedra las comisiones de cursada que tienen los mismos docentes, como los turnos
- * de una misma cátedra en distintos días. Las comisiones sin docentes se descartan.
+ * de una misma cátedra en distintos días o la misma cátedra bajo otro nombre en otra carrera. Una
+ * comisión con docentes distintos según la carrera da una cátedra por cada conjunto de docentes,
+ * porque las ofertas de cada carrera pueden haberse capturado en otro momento y no se sabe cuál
+ * está al día. Las comisiones sin docentes se descartan.
  */
-export function agruparCatedras(comisiones: Comision[]): Catedra[] {
+export function agruparCatedras(comisiones: ComisionOfertada[]): Catedra[] {
   const catedras = new Map<string, Catedra>();
 
   for (const comision of comisiones) {
-    if (!esComisionDeCursada(comision) || comision.docentes.length === 0) continue;
+    if (!formaCatedra(comision)) continue;
 
     const docentes = comision.docentes.filter(
       (docente, i) =>
@@ -129,24 +204,25 @@ export function agruparCatedras(comisiones: Comision[]): Catedra[] {
     const catedra = catedras.get(firma);
 
     if (catedra) {
-      catedra.comisiones.push(comision.nombre);
+      agregarSinRepetir(catedra.comisiones, comision.nombre);
+      agregarSinRepetir(catedra.carreras, comision.carrera);
     } else {
-      catedras.set(firma, { docentes, comisiones: [comision.nombre] });
+      catedras.set(firma, {
+        docentes,
+        comisiones: [comision.nombre],
+        carreras: [comision.carrera]
+      });
     }
   }
 
   return [...catedras.values()];
 }
 
+function agregarSinRepetir(lista: string[], valor: string) {
+  if (!lista.includes(valor)) lista.push(valor);
+}
+
 /** Devuelve una clave del conjunto de docentes, sin repetidos y sin importar el orden. */
 function firmarDocentes(docentes: Docente[]) {
   return [...new Set(docentes.map((d) => normalizarNombre(d.nombre)))].toSorted().join("\n");
-}
-
-/** Normaliza un nombre para compararlo. El SIU a veces cambia las mayúsculas o los acentos. */
-function normalizarNombre(nombre: string) {
-  return nombre
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleUpperCase("es");
 }

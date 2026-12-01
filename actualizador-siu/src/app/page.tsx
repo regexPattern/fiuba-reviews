@@ -1,5 +1,5 @@
-import { Ofertas } from "./_componentes/ofertas";
+import { Actualizador } from "./_componentes/actualizador";
 
 export default function Page() {
-  return <Ofertas />;
+  return <Actualizador />;
 }

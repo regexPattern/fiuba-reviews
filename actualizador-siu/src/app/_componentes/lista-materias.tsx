@@ -1,0 +1,33 @@
+import type { MateriaListada } from "@/lib/ofertas";
+
+export function ListaMaterias({
+  materias,
+  codigoActivo,
+  onSelect
+}: {
+  materias: MateriaListada[];
+  codigoActivo: string | undefined;
+  onSelect: (codigo: string) => void;
+}) {
+  return (
+    <nav aria-label="Materias" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <ul className="space-y-1.5 p-3">
+        {materias.map((materia) => (
+          <li key={materia.codigo}>
+            <button
+              type="button"
+              onClick={() => onSelect(materia.codigo)}
+              aria-current={materia.codigo === codigoActivo ? "true" : undefined}
+              className="item-lista w-full cursor-pointer text-left hover:bg-stone-100 hover:text-stone-900 aria-current:item-lista-activo"
+            >
+              <span className="flex h-6 w-14 shrink-0 items-center font-mono text-stone-600">
+                {materia.codigo}
+              </span>
+              <span className="min-w-0 flex-1 text-base/6 tracking-tight">{materia.nombre}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

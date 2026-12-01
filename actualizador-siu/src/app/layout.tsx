@@ -5,15 +5,15 @@ import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Actualizador SIU", template: "%s | Actualizador SIU" },
+  title: "Actualizador SIU | FIUBA Reviews",
   robots: { index: false, follow: false }
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es-AR">
-      <body className="flex min-h-dvh flex-col bg-white font-sans antialiased">
-        <header className="sticky top-0 z-40 border-b border-stone-300 bg-white/75 backdrop-blur-xl">
+      <body className="flex h-dvh flex-col bg-white font-sans antialiased">
+        <header className="shrink-0 bg-white">
           <nav className="mx-auto flex h-14 max-w-6xl items-center gap-2.5 px-6">
             <Link
               href="/"
@@ -27,12 +27,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </span>
               Actualizador SIU
             </Link>
-            <span className="rounded-full border-[1.5px] border-red-700 bg-red-500 px-1.5 text-xs font-semibold text-white">
-              dev
-            </span>
           </nav>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">{children}</main>
+        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       </body>
     </html>
   );

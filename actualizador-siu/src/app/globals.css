@@ -59,22 +59,9 @@
 }
 
 /*
- * Forma de tecla de teclado. El relieve va aparte: `relieve` para mostrar un atajo, `relieve-boton`
- * si se puede apretar.
- */
-@utility tecla {
-  @apply inline-flex h-6 min-w-6 items-center justify-center bg-white px-1.5 font-mono text-xs font-normal tracking-normal text-stone-700 normal-case;
-}
-
-@utility tecla-chica {
-  @apply h-5 min-w-5 px-1 text-stone-500;
-}
-
-/*
  * Niveles de botón:
  * - `boton-primario`: relleno y con relieve.
  * - `boton-secundario`: blanco y con relieve.
- * - `boton-terciario`: sin borde ni relieve, solo con fondo en hover.
  */
 @utility boton {
   @apply flex shrink-0 cursor-pointer items-center gap-1.5 text-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fiuba;
@@ -87,10 +74,6 @@
 
 @utility boton-secundario {
   @apply boton relieve-boton bg-white px-2 py-1 font-medium text-stone-900;
-}
-
-@utility boton-terciario {
-  @apply boton rounded-md px-3 py-1.5 text-stone-600 hover:bg-stone-100;
 }
 
 /*
@@ -106,22 +89,39 @@
   @apply relieve bg-sky-50 text-stone-900;
 }
 
-/* Campo de texto con borde (filtro de cátedras, formulario de la oferta). */
-@utility campo {
-  @apply rounded-md border-[1.5px] border-stone-300 bg-white px-2.5 outline-none placeholder:text-stone-400 focus-visible:border-fiuba focus-visible:ring-3 focus-visible:ring-fiuba/20;
+@keyframes entrada-paso {
+  from {
+    opacity: 0;
+    transform: translateY(0.2rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-/*
- * Grilla de puntos de fondo. El color se cambia con `--puntos-color` (gris `stone-300` por
- * defecto).
- */
-@utility fondo-puntos {
-  background-image: radial-gradient(
-    circle at center,
-    var(--puntos-color, var(--color-stone-300)) 1px,
-    transparent 1.5px
-  );
-  background-size: 20px 20px;
+@keyframes progreso {
+  from {
+    background-position: 100% center;
+  }
+  to {
+    background-position: -100% center;
+  }
+}
+
+.texto-en-progreso {
+  @media (prefers-reduced-motion: no-preference) {
+    background: linear-gradient(
+        100deg,
+        var(--color-stone-500) 38%,
+        color-mix(in oklab, var(--color-stone-500), white 12%) 50%,
+        var(--color-stone-500) 62%
+      )
+      0 / 200% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: progreso 2s linear infinite;
+  }
 }
 
 @utility rotulo {
