@@ -1,0 +1,25 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "55577b20-6ff0-4741-8e82-a472c1b2de5b",
+  "prevIds": ["7e2045fb-cf73-4f42-a0d5-bfe141ce6f09"],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "plan_materia", "electiva"],
+      "writes": ["s|colprop|public.plan_materia.electiva.notNull"],
+      "reads": ["n|tbl|public.plan_materia", "n|sch|public", "n|col|public.plan_materia.electiva"],
+      "sqlHash": "adbe24c54d6e05d8"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"plan_materia\",\"electiva\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

@@ -87,7 +87,8 @@ export const planMateria = snakeCase.table(
   {
     codigoPlan: integer().notNull(),
     codigoMateria: text().notNull(),
-    electiva: boolean().notNull()
+    /** Es `null` en las materias dadas de alta desde la oferta del SIU, que no trae este dato. */
+    electiva: boolean()
   },
   (t) => [
     primaryKey({ name: "plan_materia_pkey", columns: [t.codigoPlan, t.codigoMateria] }),

@@ -1,0 +1,1 @@
+ALTER TABLE "plan_materia" ALTER COLUMN "electiva" DROP NOT NULL;
