@@ -4,6 +4,7 @@ import {
   agruparCatedras,
   compararCuatrimestres,
   determinarResolucion,
+  quitarCoordinadores,
   separarSubcomisiones,
   unificarOfertas,
   type ComisionOfertada
@@ -170,6 +171,57 @@ describe("unificarOfertas", () => {
     expect(materiaUnificada?.comisiones.map((c) => [c.nombre, c.carrera])).toEqual([
       ["CURSO 01A", "Informática"]
     ]);
+  });
+});
+
+describe("quitarCoordinadores", () => {
+  const conRoles = (docentes: [string, string][]) => ({
+    ...comision("CURSO 01", []),
+    docentes: docentes.map(([nombre, rol]) => ({ nombre, rol }))
+  });
+
+  it("quita a los docentes que solo figuran como coordinadores", () => {
+    expect(
+      quitarCoordinadores(
+        conRoles([
+          ["RUIZ MARIA", "Profesor/a Adjunto/a"],
+          ["SARALEGUI ANDREA", "Coordinador/a"]
+        ])
+      ).docentes.map((d) => d.nombre)
+    ).toEqual(["RUIZ MARIA"]);
+  });
+
+  it("deja al coordinador que también tiene otro rol en la comisión", () => {
+    expect(
+      quitarCoordinadores(
+        conRoles([
+          ["SARALEGUI ANDREA", "Coordinador/a"],
+          ["Saralegui Andrea", "Profesor/a Adjunto/a"]
+        ])
+      ).docentes.map((d) => d.rol)
+    ).toEqual(["Coordinador/a", "Profesor/a Adjunto/a"]);
+  });
+
+  it("se aplica al unificar, después de juntar las subcomisiones", () => {
+    const [materiaUnificada] = unificarOfertas([
+      oferta("Química", "1C2026", [
+        materia("CB040", [
+          {
+            ...comision("CURSO 01", [], [subcomision("CURSO 01", ["A"])]),
+            subcomisiones: [
+              {
+                ...subcomision("CURSO 01", []),
+                docentes: [
+                  { nombre: "A", rol: "Profesor/a Adjunto/a" },
+                  { nombre: "C", rol: "Coordinador/a" }
+                ]
+              }
+            ]
+          }
+        ])
+      ])
+    ]);
+    expect(materiaUnificada?.comisiones[0]?.docentes.map((d) => d.nombre)).toEqual(["A"]);
   });
 });
 

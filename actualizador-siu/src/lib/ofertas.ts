@@ -103,7 +103,7 @@ export function unificarOfertas(ofertas: Oferta[]): OfertaMateria[] {
 
       agregarSinRepetir(unificada.carreras, oferta.carrera);
       for (const comision of materia.comisiones.flatMap(separarSubcomisiones)) {
-        unificada.comisiones.push({ ...comision, carrera: oferta.carrera });
+        unificada.comisiones.push({ ...quitarCoordinadores(comision), carrera: oferta.carrera });
       }
     }
   }
@@ -136,6 +136,25 @@ export function separarSubcomisiones(comision: Comision): Comision[] {
     clases: [...base.clases, ...practica.clases],
     subcomisiones: []
   }));
+}
+
+/**
+ * Quita a los docentes que en la comisión solo figuran como coordinadores. En las materias con
+ * muchos cursos, el SIU carga al coordinador en todas las comisiones aunque dé clase en una sola,
+ * y quedaría en todas las cátedras.
+ */
+export function quitarCoordinadores(comision: Comision): Comision {
+  const conOtroRol = new Set(
+    comision.docentes.filter((d) => !esCoordinador(d)).map((d) => normalizarNombre(d.nombre))
+  );
+  const docentes = comision.docentes.filter(
+    (d) => !esCoordinador(d) || conOtroRol.has(normalizarNombre(d.nombre))
+  );
+  return docentes.length === comision.docentes.length ? comision : { ...comision, docentes };
+}
+
+function esCoordinador(docente: Docente) {
+  return /^coordinador/i.test(docente.rol ?? "");
 }
 
 /** Normaliza el nombre de una comisión. El SIU no es consistente con los espacios y guiones. */
