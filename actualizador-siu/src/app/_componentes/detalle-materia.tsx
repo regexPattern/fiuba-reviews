@@ -66,38 +66,6 @@ export function DetalleMateria({
         </p>
       </header>
 
-      <section className="space-y-2">
-        <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
-          Cátedras
-          <Contador cantidad={materia.catedras.length} />
-        </h3>
-        {materia.catedras.length === 0 ? (
-          <p className="text-sm text-stone-500">No tiene comisiones de cursada con docentes.</p>
-        ) : (
-          <ul className="divide-y divide-stone-200">
-            {materia.catedras.map((catedra) => (
-              <li key={catedra.docentes.map((d) => d.nombre).join("\n")} className="space-y-2 py-4">
-                <ul className="space-y-0.5">
-                  {catedra.docentes.map((docente) => (
-                    <li key={docente.nombre} className="flex items-baseline gap-3">
-                      <span className="text-base tracking-tight text-stone-900">
-                        {docente.nombre}
-                      </span>
-                      {docente.rol ? (
-                        <span className="text-sm text-stone-500">{docente.rol}</span>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-                <p className="text-sm text-stone-500" title={catedra.carreras.join("\n")}>
-                  {catedra.comisiones.join(" · ")} · {resumirCarreras(catedra.carreras)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
       <section className="space-y-3">
         <header className="space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -171,6 +139,38 @@ export function DetalleMateria({
           </ul>
         </section>
       )}
+
+      <section className="space-y-2">
+        <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
+          Cátedras
+          <Contador cantidad={materia.catedras.length} />
+        </h3>
+        {materia.catedras.length === 0 ? (
+          <p className="text-sm text-stone-500">No tiene comisiones de cursada con docentes.</p>
+        ) : (
+          <ul className="divide-y divide-stone-200">
+            {materia.catedras.map((catedra) => (
+              <li key={catedra.docentes.map((d) => d.nombre).join("\n")} className="space-y-2 py-4">
+                <ul className="space-y-0.5">
+                  {catedra.docentes.map((docente) => (
+                    <li key={docente.nombre} className="flex items-baseline gap-3">
+                      <span className="text-base tracking-tight text-stone-900">
+                        {docente.nombre}
+                      </span>
+                      {docente.rol ? (
+                        <span className="text-sm text-stone-500">{docente.rol}</span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-sm text-stone-500" title={catedra.carreras.join("\n")}>
+                  {catedra.comisiones.join(" · ")} · {resumirCarreras(catedra.carreras)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
