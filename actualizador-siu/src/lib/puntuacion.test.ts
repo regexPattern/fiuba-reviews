@@ -17,8 +17,14 @@ function nuevo(nombreSiu: string, candidatos: Candidato[]): DocenteEmparejado {
   return { nombreSiu, rol: null, rolesSiu: [], estado: "nuevo", candidatos };
 }
 
+function registrado(nombreSiu: string, candidatos: Candidato[]): DocenteEmparejado {
+  const [docente] = candidatos;
+  if (!docente) throw new Error("Falta el docente vinculado.");
+  return { nombreSiu, rol: null, rolesSiu: [], estado: "registrado", docente, candidatos };
+}
+
 function codigos(docentes: DocenteEmparejado[]) {
-  return docentes.map((d) => (d.estado === "nuevo" ? d.candidatos.map((c) => c.codigo) : []));
+  return docentes.map((d) => d.candidatos.map((c) => c.codigo));
 }
 
 describe("puntuarPares", () => {
@@ -96,6 +102,31 @@ describe("aplicarProbabilidades", () => {
       null
     );
     expect(codigos(docentes)).toEqual([["d1"]]);
+    expect(preseleccionados).toEqual({});
+  });
+
+  it("deja primero al docente vinculado de un registrado aunque sea improbable", () => {
+    const { docentes } = aplicarProbabilidades(
+      "CB001",
+      [registrado("RUIZ MARIA", [candidato("d1"), candidato("d2")])],
+      { [clavePar("RUIZ MARIA", "d1")]: 0.05, [clavePar("RUIZ MARIA", "d2")]: 0.95 }
+    );
+    expect(codigos(docentes)).toEqual([["d1", "d2"]]);
+  });
+
+  it("no preselecciona un docente vinculado a un registrado ni elige por un registrado", () => {
+    const { preseleccionados } = aplicarProbabilidades(
+      "CB001",
+      [
+        registrado("SOSA MARINA", [candidato("d1"), candidato("d2")]),
+        nuevo("SOSA MARIA", [candidato("d1")])
+      ],
+      {
+        [clavePar("SOSA MARINA", "d1")]: 0.1,
+        [clavePar("SOSA MARINA", "d2")]: 0.95,
+        [clavePar("SOSA MARIA", "d1")]: 0.95
+      }
+    );
     expect(preseleccionados).toEqual({});
   });
 

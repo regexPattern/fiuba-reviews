@@ -125,19 +125,15 @@ describe("emparejarDocentes", () => {
     ).toEqual([["RUIZ VAZQUEZ MARIA MACARENA", ["d3", "d2", "d1"]]]);
   });
 
-  it("no propone a los docentes que ya quedaron registrados", () => {
-    expect(
-      resumir(
-        emparejarDocentes(
-          "CB001",
-          [siu("SOSA MARINA"), siu("SOSA MARIA")],
-          [registrado("d1", "Sosa", "sosa marina")]
-        )
-      )
-    ).toEqual([
-      ["SOSA MARINA", "d1"],
-      ["SOSA MARIA", []]
-    ]);
+  it("propone también a los ya registrados, para poder reasignar un vínculo mal hecho", () => {
+    const [marina, maria] = emparejarDocentes(
+      "CB001",
+      [siu("SOSA MARINA"), siu("SOSA MARIA")],
+      [registrado("d1", "Sosa", "sosa marina"), registrado("d2", "Sosa", null, "61.03")]
+    );
+    expect(marina).toMatchObject({ estado: "registrado", docente: { codigo: "d1" } });
+    expect(marina?.candidatos.map((c) => c.codigo)).toEqual(["d1", "d2"]);
+    expect(maria?.candidatos.map((c) => c.codigo)).toEqual(["d1", "d2"]);
   });
 
   it("junta los docentes repetidos entre cátedras y se queda con el rol de mayor prioridad", () => {
