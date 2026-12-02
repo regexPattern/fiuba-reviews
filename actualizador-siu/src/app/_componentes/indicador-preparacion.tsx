@@ -1,14 +1,10 @@
 import type { EstadoPreparacion } from "./preparacion";
 import type { Resolucion } from "@/lib/ofertas";
-import type { Etapa } from "@/lib/preparacion";
+import type { Etapa, PasoPreparacion } from "@/lib/preparacion";
 import { IconChevronRight, IconCircle, IconCircleDashed, IconCircleX } from "@tabler/icons-react";
 import {
-  AlertTriangle,
   CheckCircle,
-  Clock,
   Code,
-  CopyCheck,
-  GitMerge,
   Cpu,
   Factory,
   FlaskConical,
@@ -17,6 +13,8 @@ import {
   HardHat,
   Settings
 } from "@withicons/react/line";
+import { createElement } from "react";
+import { ICONOS_RESOLUCION } from "./iconos-resolucion";
 
 const ICONOS_POR_CARRERA = new Map([
   ["Ingeniería Civil", HardHat],
@@ -29,11 +27,11 @@ const ICONOS_POR_CARRERA = new Map([
 ]);
 
 const ESTRATEGIAS = {
-  "oferta-mas-reciente": { titulo: "Oferta más reciente", Icono: Clock },
-  coincidentes: { titulo: "Ofertas coincidentes", Icono: CopyCheck },
-  union: { titulo: "Unión de ofertas", Icono: GitMerge },
-  discrepancias: { titulo: "Unión con discrepancias", Icono: AlertTriangle }
-} satisfies Record<Resolucion, { titulo: string; Icono: typeof Clock }>;
+  "oferta-mas-reciente": "Oferta más reciente única",
+  coincidentes: "Ofertas más recientes coincidentes",
+  union: "Unión de ofertas",
+  discrepancias: "Unión con discrepancias"
+} satisfies Record<Resolucion, string>;
 
 const TITULOS: Record<Etapa, string> = {
   lectura: "Búsqueda de ofertas recibidas",
@@ -131,59 +129,15 @@ export function IndicadorPreparacion({ estado }: { estado: EstadoPreparacion }) 
                       />
                     </summary>
                     <div className="space-y-2 pt-2 pl-0.5 text-sm text-stone-600 motion-safe:animate-[entrada-paso_240ms_ease-out]">
-                      {paso.ofertas?.length ? (
-                        <ul
-                          aria-label={
-                            etapa === "lectura"
-                              ? "Ofertas encontradas"
-                              : "Materias y comisiones por oferta"
-                          }
-                          className="flex list-none flex-wrap gap-2"
-                        >
-                          {paso.ofertas.map((oferta, i) => {
-                            const IconoCarrera =
-                              ICONOS_POR_CARRERA.get(oferta.carrera) ?? GraduationCap;
-                            return (
-                              <li
-                                key={i}
-                                className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-sm text-stone-700"
-                              >
-                                <span className="inline-flex min-w-0 items-center gap-2">
-                                  <IconoCarrera size={16} aria-hidden className="shrink-0" />
-                                  <span>{oferta.carrera}</span>
-                                </span>
-                                {"cuatrimestre" in oferta ? (
-                                  <span className="shrink-0 border-l border-stone-300 pl-2 font-mono tabular-nums">
-                                    {oferta.cuatrimestre}
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex flex-wrap items-center gap-2">
-                                    <span className="border-l border-stone-300 pl-2">
-                                      <span className="font-mono tabular-nums">
-                                        {oferta.materias}
-                                      </span>{" "}
-                                      {oferta.materias === 1 ? "materia" : "materias"}
-                                    </span>
-                                    <span className="border-l border-stone-300 pl-2">
-                                      <span className="font-mono tabular-nums">
-                                        {oferta.comisiones}
-                                      </span>{" "}
-                                      {oferta.comisiones === 1 ? "comisión" : "comisiones"}
-                                    </span>
-                                  </span>
-                                )}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      ) : null}
+                      {paso.ofertas?.length ? <Ofertas ofertas={paso.ofertas} /> : null}
                       {paso.estrategias?.length ? (
                         <ul
                           aria-label="Estadísticas por estrategia"
                           className="flex list-none flex-wrap gap-2"
                         >
                           {paso.estrategias.map(({ resolucion, materias, catedras }) => {
-                            const { titulo, Icono } = ESTRATEGIAS[resolucion];
+                            const titulo = ESTRATEGIAS[resolucion];
+                            const Icono = ICONOS_RESOLUCION[resolucion];
                             return (
                               <li
                                 key={resolucion}
@@ -232,5 +186,73 @@ export function IndicadorPreparacion({ estado }: { estado: EstadoPreparacion }) 
         })}
       </ol>
     </section>
+  );
+}
+
+type Oferta = NonNullable<PasoPreparacion["ofertas"]>[number];
+
+/**
+ * Muestra las ofertas recibidas en secciones por cuatrimestre, en el orden en que llegan (del más
+ * nuevo al más viejo), o las materias y comisiones de cada una si ya se parsearon.
+ */
+function Ofertas({ ofertas }: { ofertas: Oferta[] }) {
+  if (!ofertas.every((oferta) => "cuatrimestre" in oferta)) {
+    return (
+      <ul aria-label="Materias y comisiones por oferta" className="flex list-none flex-wrap gap-2">
+        {ofertas.map((oferta, i) => (
+          <ChipOferta key={i} oferta={oferta} />
+        ))}
+      </ul>
+    );
+  }
+
+  const porCuatrimestre = Map.groupBy(ofertas, (oferta) => oferta.cuatrimestre);
+  return (
+    <div className="space-y-3">
+      {[...porCuatrimestre].map(([cuatrimestre, delCuatrimestre]) => (
+        <section key={cuatrimestre} className="space-y-1.5">
+          <h4 className="font-mono text-xs text-stone-500 tabular-nums">{cuatrimestre}</h4>
+          <ul
+            aria-label={`Ofertas encontradas de ${cuatrimestre}`}
+            className="flex list-none flex-wrap gap-2"
+          >
+            {delCuatrimestre.map((oferta) => (
+              <ChipOferta key={oferta.carrera} oferta={{ carrera: oferta.carrera }} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function ChipOferta({
+  oferta
+}: {
+  oferta: { carrera: string } | Extract<Oferta, { materias: number }>;
+}) {
+  return (
+    <li className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-sm text-stone-700">
+      <span className="inline-flex min-w-0 items-center gap-2">
+        {createElement(ICONOS_POR_CARRERA.get(oferta.carrera) ?? GraduationCap, {
+          size: 16,
+          "aria-hidden": true,
+          className: "shrink-0"
+        })}
+        <span>{oferta.carrera}</span>
+      </span>
+      {"materias" in oferta && (
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="border-l border-stone-300 pl-2">
+            <span className="font-mono tabular-nums">{oferta.materias}</span>{" "}
+            {oferta.materias === 1 ? "materia" : "materias"}
+          </span>
+          <span className="border-l border-stone-300 pl-2">
+            <span className="font-mono tabular-nums">{oferta.comisiones}</span>{" "}
+            {oferta.comisiones === 1 ? "comisión" : "comisiones"}
+          </span>
+        </span>
+      )}
+    </li>
   );
 }
