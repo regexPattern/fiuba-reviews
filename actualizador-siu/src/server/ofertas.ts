@@ -44,7 +44,6 @@ export async function leerOfertas(
 
   const ofertas: ReturnType<typeof parsearOfertas> = [];
   const ofertasParseadas: { carrera: string; materias: number; comisiones: number }[] = [];
-  const periodosDeVerano: string[] = [];
   const sinPeriodos: string[] = [];
   informar({
     etapa: "parseo",
@@ -69,7 +68,6 @@ export async function leerOfertas(
       totales.materias += materias;
       totales.comisiones += comisiones;
       const esVerano = oferta.cuatrimestre.numero === "verano";
-      if (esVerano) periodosDeVerano.push(`${carrera} · ${periodo}`);
       log.info(
         { ...recibida, periodo, materias, comisiones },
         esVerano ? "Oferta parseada. Se descarta por ser de cursos de verano." : "Oferta parseada."
@@ -84,9 +82,6 @@ export async function leerOfertas(
     numero === "verano" ? [] : [{ carrera, cuatrimestre: { numero, anio } }]
   );
 
-  const veranos = periodosDeVerano.length;
-  const tituloVerano =
-    veranos === 1 ? "1 período de verano descartado" : `${veranos} períodos de verano descartados`;
   const reconocidas = ofertasParseadas.length;
   const cantidadOfertas =
     reconocidas === recibidas.length ? `${reconocidas}` : `${reconocidas} de ${recibidas.length}`;
@@ -100,10 +95,7 @@ export async function leerOfertas(
     estado: "completo",
     mensaje: `${materiasExtraidas} ${materiasExtraidas === 1 ? "materia" : "materias"} y ${comisionesExtraidas} ${comisionesExtraidas === 1 ? "comisión" : "comisiones"} extraídas de ${cantidadOfertas} ${recibidas.length === 1 ? "oferta" : "ofertas"}.`,
     ofertas: ofertasParseadas,
-    desglose: [
-      { titulo: tituloVerano, items: periodosDeVerano },
-      { titulo: "Ofertas sin períodos reconocibles", items: sinPeriodos }
-    ]
+    desglose: [{ titulo: "Ofertas sin períodos reconocibles", items: sinPeriodos }]
   });
   informar({
     etapa: "unificacion",
