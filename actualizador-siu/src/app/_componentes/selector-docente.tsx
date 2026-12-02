@@ -33,20 +33,20 @@ export function SelectorDocente({
     <Select.Root value={valor || null} onValueChange={(nuevo) => onChange(nuevo ?? "")}>
       <Select.Trigger
         aria-label={`Docente de la base para ${nombreSiu}`}
-        className={`group boton-secundario max-w-full ${valor ? "" : "text-stone-500"}`}
+        className={`group boton-secundario w-48 max-w-full justify-between ${valor ? "" : "text-stone-500"}`}
       >
-        <Select.Value placeholder="Elegir docente…">
+        <Select.Value placeholder="Elegir docente…" className="min-w-0 truncate">
           {() =>
             valor === DOCENTE_NUEVO ? (
-              <span className="flex items-center gap-1.5">
+              <span className="flex min-w-0 items-center gap-1.5">
                 <Plus size={16} aria-hidden="true" className="shrink-0 text-stone-500" />
-                Docente nuevo
+                <span className="truncate">Docente nuevo</span>
               </span>
             ) : elegido ? (
-              <span className="flex items-center gap-1.5">
+              <span className="flex min-w-0 items-center gap-1.5" title={elegido.nombre}>
                 <Link size={16} aria-hidden="true" className="shrink-0 text-stone-500" />
-                {elegido.nombre}
-                <span className="font-mono text-stone-500">{elegido.codigoMateria}</span>
+                <span className="truncate">{elegido.nombre}</span>
+                <span className="shrink-0 font-mono text-stone-500">{elegido.codigoMateria}</span>
               </span>
             ) : (
               "Elegir docente…"
