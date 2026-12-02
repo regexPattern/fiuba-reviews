@@ -8,11 +8,11 @@ import {
   type PedidoPuntuacion,
   type Probabilidades
 } from "@/lib/puntuacion";
-import { Contador } from "./contador";
 import { DetalleMateria } from "./detalle-materia";
 import { IndicadorPreparacion } from "./indicador-preparacion";
 import { ListaMaterias } from "./lista-materias";
 import { usePreparacion } from "./preparacion";
+import { Progreso } from "./progreso";
 import { RevisionPreparacion } from "./revision-preparacion";
 import { SkeletonRevisionPreparacion } from "./skeleton-revision-preparacion";
 
@@ -45,8 +45,10 @@ export function Actualizador() {
   }
 
   if (!materias) {
+    // `relative` contiene a los `sr-only` (que son `absolute`): sin él se ubican respecto del
+    // documento y le agregan una segunda scrollbar.
     return (
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <main className="relative min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto">
         <div className="mx-auto max-w-6xl space-y-1 px-6 py-8">
           <p className="rotulo text-fiuba-oscuro">Paso 1 de 2</p>
           <div className="grid gap-y-6 md:grid-cols-2">
@@ -94,9 +96,9 @@ export function Actualizador() {
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <aside className="flex max-h-[45%] min-h-0 shrink-0 flex-col border-b border-stone-200 md:max-h-none md:w-80 md:border-r md:border-b-0">
           <header className="space-y-1 pr-6 pb-4">
-            <h1 className="flex items-center gap-2 text-2xl/8 font-medium tracking-tight">
-              Revisar las cátedras
-              <Contador cantidad={materias.length} />
+            <h1 className="flex flex-wrap items-center gap-2 text-xl/8 font-medium tracking-tight">
+              Materias resueltas
+              <Progreso resueltos={revisadas.size} total={materias.length} />
             </h1>
             <p className="text-sm text-stone-600">
               Revisá cómo quedaron agrupadas las cátedras y a qué docentes de la base corresponden.
@@ -109,7 +111,7 @@ export function Actualizador() {
             onSelect={setCodigoActivo}
           />
         </aside>
-        <main className="min-h-0 min-w-0 flex-1 scrollbar-gutter-stable overflow-y-auto pt-6 pb-8 md:pt-0 md:pl-6">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col pt-6 md:pt-0 md:pl-6">
           {activa ? (
             <DetalleMateria
               key={activa.codigo}
