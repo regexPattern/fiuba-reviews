@@ -1,17 +1,17 @@
 import { env } from "@/env";
-import { getMateria } from "@/server/db/queries/materias";
 
 /**
- * Rutas `/materia/<codigo>/...` del sitio anterior. Si la materia sigue vigente se redirige
- * permanentemente a `/materias/<codigo>` (sin la cátedra, porque cambian entre cuatrimestres); si
- * no, se responde 410 para que los buscadores la saquen del índice.
+ * Rutas `/materia/<codigo>/...` del sitio anterior que no redirige `next.config.ts`, que cubre las
+ * materias vigentes al momento del build. `next start` compara esas redirecciones sin distinguir
+ * mayúsculas, pero por si la CDN no, un código con minúsculas se redirige a su versión en
+ * mayúsculas. Si no, la materia ya no existe y se responde 410 para que la saquen del índice.
  */
 export async function GET(_req: Request, { params }: RouteContext<"/materia/[...ruta]">) {
-  const [codigo] = (await params).ruta;
-  const materia = codigo ? await getMateria(decodeURIComponent(codigo).toUpperCase()) : null;
+  const [segmento] = (await params).ruta;
+  const codigo = segmento ? decodeURIComponent(segmento) : "";
 
-  if (materia) {
-    const destino = new URL(`/materias/${materia.codigo}`, env.NEXT_PUBLIC_BASE_URL);
+  if (/^[a-z0-9]+$/i.test(codigo) && codigo !== codigo.toUpperCase()) {
+    const destino = new URL(`/materia/${codigo.toUpperCase()}`, env.NEXT_PUBLIC_BASE_URL);
     return new Response(null, { status: 301, headers: { Location: destino.toString() } });
   }
 
