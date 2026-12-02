@@ -46,6 +46,8 @@ export type Candidato = DocenteRegistrado & {
   puntaje: number;
   /** Probabilidad de que sea el mismo docente según la Decisions API, si respondió. */
   probabilidad?: number;
+  /** Indica si algún comentario suyo nombra una palabra del SIU que su nombre no tiene. */
+  tieneMenciones?: boolean;
 };
 
 export type DocenteEmparejado = {

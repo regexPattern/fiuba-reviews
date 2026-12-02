@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { normalizarNombre } from "./nombres";
 
-export const MAX_COMENTARIOS_RECIENTES = 3;
-export const MAX_MENCIONES = 5;
+const MAX_COMENTARIOS_RECIENTES = 3;
 /** Las palabras más cortas (`de`, `la`) aparecen en cualquier comentario. */
 const MIN_LARGO_PALABRA = 3;
 
@@ -14,6 +13,7 @@ export const SchemaPedidoContexto = z.object({
 export type PedidoContexto = z.infer<typeof SchemaPedidoContexto>;
 
 export type ComentarioContexto = {
+  codigo: number;
   contenido: string;
   cuatrimestre: string;
 };
@@ -23,15 +23,8 @@ export type ContextoDocente = {
   nombre: string;
   nombreSiu: string | null;
   materia: { codigo: string; nombre: string };
-  resumen: string | null;
   cantidadComentarios: number;
-  cantidadCalificaciones: number;
-  promedio: number | null;
-  /** Docentes con los que compartió alguna cátedra. */
-  companeros: string[];
-  recientes: ComentarioContexto[];
-  /** Comentarios que nombran una palabra del SIU que no está en el nombre del docente. */
-  menciones: (ComentarioContexto & { palabras: string[] })[];
+  comentarios: (ComentarioContexto & { palabras: string[] })[];
 };
 
 function palabras(texto: string) {
@@ -45,11 +38,11 @@ function palabras(texto: string) {
  * base no tiene. Muchos docentes están cargados solo con el apellido, así que un nombre de pila
  * citado en un comentario es la mejor pista de que se trata de la misma persona.
  */
-export function buscarMenciones(
+export function buscarMenciones<T extends { contenido: string }>(
   nombreSiu: string,
   nombre: string,
-  comentarios: ComentarioContexto[]
-): ContextoDocente["menciones"] {
+  comentarios: T[]
+): (T & { palabras: string[] })[] {
   const conocidas = new Set(palabras(nombre));
   const buscadas = new Set(palabras(nombreSiu).filter((p) => !conocidas.has(p)));
   if (!buscadas.size) return [];
@@ -57,4 +50,18 @@ export function buscarMenciones(
     const encontradas = [...new Set(palabras(comentario.contenido))].filter((p) => buscadas.has(p));
     return encontradas.length ? [{ ...comentario, palabras: encontradas }] : [];
   });
+}
+
+/** Selecciona las menciones y luego hasta tres comentarios más de la lista ordenada por recencia. */
+export function seleccionarComentarios(
+  nombreSiu: string,
+  nombre: string,
+  comentarios: ComentarioContexto[]
+) {
+  const menciones = buscarMenciones(nombreSiu, nombre, comentarios);
+  const incluidos = new Set(menciones.map((m) => m.codigo));
+  const recientes = comentarios
+    .filter((c) => !incluidos.has(c.codigo))
+    .slice(0, MAX_COMENTARIOS_RECIENTES);
+  return [...menciones, ...recientes.map((c) => ({ ...c, palabras: [] }))];
 }

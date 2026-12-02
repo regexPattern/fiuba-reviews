@@ -6,6 +6,9 @@
   /* Se usa para los bordes y relieves celestes. */
   --color-fiuba-oscuro: oklch(48% 0.12 241.55);
 
+  /* Relleno sólido claro, equivalente a fiuba con transparencia sobre blanco. */
+  --color-fiuba-claro: oklch(75% 0.1 241.55);
+
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 }
@@ -87,6 +90,90 @@
 @utility item-lista-activo {
   --relieve: var(--color-fiuba-oscuro);
   @apply relieve bg-sky-50 text-stone-900;
+}
+
+/*
+ * Borde arcoíris que gira alrededor de los botones que usan IA, con un resplandor del mismo
+ * gradiente al pasar el mouse. Se apoya en `boton-secundario`.
+ *
+ * El borde y el relleno blanco los dibuja `::after` y el resplandor `::before`, los dos con
+ * `z-index: -1` para quedar debajo del texto. `isolation` evita que se vayan detrás de los
+ * ancestros, y como `::after` se pinta después, el resplandor nunca tapa el borde.
+ */
+@property --angulo-ia {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: true;
+}
+
+@utility boton-ia {
+  --relieve: oklch(80% 0.06 290);
+  --gradiente-ia: conic-gradient(
+    from var(--angulo-ia),
+    oklch(70% 0.2 25),
+    oklch(80% 0.17 85),
+    oklch(72% 0.19 150),
+    oklch(68% 0.16 240),
+    oklch(62% 0.22 300),
+    oklch(70% 0.2 25)
+  );
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
+  background: none;
+  animation: girar-ia 4s linear infinite;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  &::before {
+    inset: -1.5px;
+    border-radius: inherit;
+    background: var(--gradiente-ia);
+    filter: blur(10px);
+    opacity: 0;
+    transition: opacity 200ms ease-out;
+  }
+
+  /* Los `inset` de un hijo absoluto se miden desde el padding box, así que se corren el ancho
+     del borde para taparlo. */
+  &::after {
+    inset: -1.5px;
+    border: 1.5px solid transparent;
+    border-radius: inherit;
+    background:
+      linear-gradient(var(--color-white), var(--color-white)) padding-box,
+      var(--gradiente-ia) border-box;
+  }
+
+  @media (hover: hover) {
+    &:hover::before {
+      opacity: 0.7;
+    }
+  }
+
+  &[aria-busy="true"] {
+    animation-duration: 1.2s;
+
+    &::before {
+      opacity: 0.5;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes girar-ia {
+  to {
+    --angulo-ia: 360deg;
+  }
 }
 
 @keyframes entrada-paso {

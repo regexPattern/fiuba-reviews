@@ -2,8 +2,8 @@
 
 import type { ContextoDocente } from "@/lib/contexto";
 import type { Candidato } from "@/lib/docentes";
+import { Quote } from "@withicons/react/plush";
 import { useEffect, useState } from "react";
-import { puntuarNombres } from "@/lib/docentes";
 import { normalizarNombre } from "@/lib/nombres";
 
 type Estado =
@@ -11,19 +11,12 @@ type Estado =
   | { tipo: "listo"; docentes: ContextoDocente[] }
   | { tipo: "error"; mensaje: string };
 
-/**
- * Muestra los datos de cada candidato que sirven para decidir si es el docente del SIU. Los
- * compañeros de cátedra que también están en la oferta actual son una buena señal.
- */
 export function ContextoDocentes({
   nombreSiu,
-  candidatos,
-  docentesSiu
+  candidatos
 }: {
   nombreSiu: string;
   candidatos: Candidato[];
-  /** Los demás docentes del SIU de la materia. */
-  docentesSiu: string[];
 }) {
   const [estado, setEstado] = useState<Estado>({ tipo: "cargando" });
   const codigos = candidatos.map((c) => c.codigo).join(",");
@@ -41,12 +34,18 @@ export function ContextoDocentes({
         setEstado(
           respuesta.ok
             ? { tipo: "listo", docentes: datos.docentes }
-            : { tipo: "error", mensaje: datos.mensaje ?? `HTTP ${respuesta.status}` }
+            : {
+                tipo: "error",
+                mensaje: datos.mensaje ?? `HTTP ${respuesta.status}`
+              }
         );
       })
       .catch((err) => {
         if (controlador.signal.aborted) return;
-        setEstado({ tipo: "error", mensaje: err instanceof Error ? err.message : String(err) });
+        setEstado({
+          tipo: "error",
+          mensaje: err instanceof Error ? err.message : String(err)
+        });
       });
     return () => controlador.abort();
   }, [nombreSiu, codigos]);
@@ -62,13 +61,13 @@ export function ContextoDocentes({
 
   const porCodigo = new Map(estado.docentes.map((d) => [d.codigo, d]));
   return (
-    <ul className="grid gap-3 lg:grid-cols-2">
+    <ul className={`grid gap-3 ${candidatos.length > 1 ? "lg:grid-cols-2" : ""}`}>
       {candidatos.flatMap((c) => {
         const docente = porCodigo.get(c.codigo);
         return docente
           ? [
               <li key={c.codigo}>
-                <TarjetaContexto docente={docente} docentesSiu={docentesSiu} />
+                <TarjetaContexto docente={docente} nombreSiu={nombreSiu} />
               </li>
             ]
           : [];
@@ -77,85 +76,64 @@ export function ContextoDocentes({
   );
 }
 
-function TarjetaContexto({
-  docente,
-  docentesSiu
-}: {
-  docente: ContextoDocente;
-  docentesSiu: string[];
-}) {
-  const estaEnLaOferta = (nombre: string) =>
-    docentesSiu.some((s) => puntuarNombres(s, nombre) === 1);
+function TarjetaContexto({ docente, nombreSiu }: { docente: ContextoDocente; nombreSiu: string }) {
+  const restantes = docente.cantidadComentarios - docente.comentarios.length;
+  const menciones = docente.comentarios.filter((c) => c.palabras.length > 0);
+  const otros = docente.comentarios.filter((c) => c.palabras.length === 0);
   return (
-    <article className="space-y-3 rounded-lg border border-stone-200 p-3 text-sm">
-      <header className="space-y-0.5">
-        <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-medium text-stone-900">{docente.nombre}</span>
-          <span className="font-mono text-stone-500">{docente.materia.codigo}</span>
-          <span className="text-stone-500">{docente.materia.nombre}</span>
-        </p>
-        <p className="text-stone-500">
-          {docente.nombreSiu ? `SIU viejo: ${docente.nombreSiu} · ` : ""}
-          {docente.cantidadComentarios} comentarios · {docente.cantidadCalificaciones}{" "}
-          calificaciones
-          {docente.promedio !== null ? ` · ${docente.promedio.toFixed(1)} de promedio` : ""}
+    <article className="space-y-4 rounded-lg border border-stone-200 px-3 py-4 text-sm">
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <h3 className="text-lg font-medium text-stone-900">{docente.nombre}</h3>
+          {docente.nombreSiu && (
+            <p className="text-stone-500">Ya vinculado con "{docente.nombreSiu}"</p>
+          )}
+        </div>
+        <p
+          className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-sm text-stone-700"
+          title="Materia de origen"
+        >
+          <span className="font-mono tabular-nums">{docente.materia.codigo}</span>
+          <span className="border-l border-stone-300 pl-2">{docente.materia.nombre}</span>
         </p>
       </header>
 
-      {docente.companeros.length > 0 && (
-        <section className="space-y-1">
-          <h4 className="rotulo text-stone-500">Compañeros de cátedra</h4>
-          <p className="text-stone-700">
-            {docente.companeros.map((nombre, i) => (
-              <span key={nombre}>
-                {i > 0 && ", "}
-                {estaEnLaOferta(nombre) ? (
-                  <mark
-                    className="rounded bg-fiuba/10 px-0.5 font-medium text-fiuba-oscuro"
-                    title="También está en la oferta actual de la materia"
-                  >
-                    {nombre}
-                  </mark>
-                ) : (
-                  nombre
-                )}
-              </span>
-            ))}
-          </p>
-        </section>
-      )}
-
-      {docente.menciones.length > 0 && (
-        <section className="space-y-1">
-          <h4 className="rotulo text-stone-500">Comentarios que lo nombran</h4>
-          <ul className="space-y-1.5">
-            {docente.menciones.map((m, i) => (
-              <Comentario key={i} {...m} resaltadas={m.palabras} />
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {docente.resumen && (
-        <section className="space-y-1">
-          <h4 className="rotulo text-stone-500">Resumen</h4>
-          <p className="line-clamp-4 text-stone-700" title={docente.resumen}>
-            {docente.resumen}
-          </p>
-        </section>
-      )}
-
-      {docente.recientes.length > 0 && (
-        <section className="space-y-1">
-          <h4 className="rotulo text-stone-500">Comentarios recientes</h4>
-          <ul className="space-y-1.5">
-            {docente.recientes.map((c, i) => (
-              <Comentario key={i} {...c} resaltadas={[]} />
-            ))}
-          </ul>
-        </section>
+      {docente.comentarios.length > 0 ? (
+        <>
+          {menciones.length > 0 && (
+            <section className="space-y-1">
+              <h4 className="rotulo text-stone-500">Posibles menciones a {nombreSiu}</h4>
+              <ListaComentarios comentarios={menciones} />
+            </section>
+          )}
+          {otros.length > 0 && (
+            <section className="space-y-1">
+              <h4 className="rotulo text-stone-500">
+                {menciones.length > 0 ? "Otros comentarios" : `Comentarios sobre ${docente.nombre}`}
+              </h4>
+              <ListaComentarios comentarios={otros} />
+              {restantes > 0 && (
+                <p className="text-center text-sm text-stone-500">
+                  +{restantes} {restantes === 1 ? "comentario" : "comentarios"}
+                </p>
+              )}
+            </section>
+          )}
+        </>
+      ) : (
+        <h4 className="rotulo text-stone-500">Docente sin comentarios</h4>
       )}
     </article>
+  );
+}
+
+function ListaComentarios({ comentarios }: { comentarios: ContextoDocente["comentarios"] }) {
+  return (
+    <ul className="-mx-2">
+      {comentarios.map((c) => (
+        <Comentario key={c.codigo} {...c} resaltadas={c.palabras} />
+      ))}
+    </ul>
   );
 }
 
@@ -171,19 +149,25 @@ function Comentario({
 }) {
   const partes = resaltadas.length ? contenido.split(/([\p{L}\p{N}]+)/u) : [contenido];
   return (
-    <li className="text-stone-700">
-      <span className="line-clamp-3" title={contenido}>
-        <span className="mr-1.5 font-mono text-xs text-stone-500">{cuatrimestre}</span>
-        {partes.map((parte, i) =>
-          resaltadas.includes(normalizarNombre(parte)) ? (
-            <mark key={i} className="rounded bg-yellow-100 px-0.5 text-stone-900">
-              {parte}
-            </mark>
-          ) : (
-            parte
-          )
-        )}
-      </span>
+    <li className="flex gap-2 p-2">
+      <Quote size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-stone-400" />
+      <div className="min-w-0 flex-1">
+        <p className="text-base/relaxed text-stone-700">
+          {partes.map((parte, i) =>
+            resaltadas.includes(normalizarNombre(parte)) ? (
+              <mark key={i} className="rounded bg-fiuba/20 px-0.5 text-stone-900">
+                {parte}
+              </mark>
+            ) : (
+              parte
+            )
+          )}
+          <span className="select-none">{"\u00A0 "}</span>
+          <span className="font-mono text-xs whitespace-nowrap text-stone-400 tabular-nums select-none">
+            {cuatrimestre}
+          </span>
+        </p>
+      </div>
     </li>
   );
 }

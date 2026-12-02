@@ -1,25 +1,11 @@
 import "server-only";
 import type { DocenteRegistrado } from "@/lib/docentes";
-import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
-import {
-  buscarMenciones,
-  MAX_COMENTARIOS_RECIENTES,
-  MAX_MENCIONES,
-  type ContextoDocente
-} from "@/lib/contexto";
+import { desc, eq, inArray, or } from "drizzle-orm";
+import { seleccionarComentarios, type ContextoDocente } from "@/lib/contexto";
 import { formatearCuatrimestre } from "@/lib/ofertas";
 import { db, schema } from "@/server/db";
 
-const {
-  catedraDocente,
-  comentario,
-  cuatrimestre,
-  docente,
-  equivalencia,
-  materia,
-  resumenCalificacionesDocente
-} = schema;
+const { comentario, cuatrimestre, docente, equivalencia, materia } = schema;
 
 /**
  * Devuelve, por cada materia, sus docentes y los de las materias del plan anterior que tiene como
@@ -60,36 +46,44 @@ export async function getDocentesRegistrados(
   return porMateria;
 }
 
+/** Devuelve el contenido de los comentarios de cada docente. */
+export async function getComentariosDocentes(
+  codigos: string[],
+  conexion: Pick<typeof db, "select"> = db
+) {
+  const porDocente = new Map<string, { contenido: string }[]>();
+  if (!codigos.length) return porDocente;
+  const filas = await conexion
+    .select({ codigoDocente: comentario.codigoDocente, contenido: comentario.contenido })
+    .from(comentario)
+    .where(inArray(comentario.codigoDocente, codigos));
+  for (const { codigoDocente, contenido } of filas) {
+    porDocente.set(codigoDocente, [...(porDocente.get(codigoDocente) ?? []), { contenido }]);
+  }
+  return porDocente;
+}
+
 /**
- * Devuelve lo que ayuda a decidir si un docente de la base es el del SIU: el resumen y algunos
- * comentarios, los que mencionan otras palabras del nombre del SIU y sus compañeros de cátedra.
+ * Devuelve los comentarios de cada candidato para identificar al docente del SIU.
  */
 export async function getContextoDocentes(
   nombreSiu: string,
   codigos: string[]
 ): Promise<ContextoDocente[]> {
-  const otro = alias(catedraDocente, "otro");
-  const companero = alias(docente, "companero");
-  const [docentes, comentarios, companeros] = await Promise.all([
+  const [docentes, comentarios] = await Promise.all([
     db
       .select({
         codigo: docente.codigo,
         nombre: docente.nombre,
         nombreSiu: docente.nombreSiu,
-        resumen: docente.resumenComentarios,
-        materia: { codigo: materia.codigo, nombre: materia.nombre },
-        cantidadCalificaciones: sql<number>`coalesce(${resumenCalificacionesDocente.cantidad}, 0)`,
-        promedio: resumenCalificacionesDocente.promedio
+        materia: { codigo: materia.codigo, nombre: materia.nombre }
       })
       .from(docente)
       .innerJoin(materia, eq(materia.codigo, docente.codigoMateria))
-      .leftJoin(
-        resumenCalificacionesDocente,
-        eq(resumenCalificacionesDocente.codigoDocente, docente.codigo)
-      )
       .where(inArray(docente.codigo, codigos)),
     db
       .select({
+        codigo: comentario.codigo,
         codigoDocente: comentario.codigoDocente,
         contenido: comentario.contenido,
         numero: cuatrimestre.numero,
@@ -98,35 +92,21 @@ export async function getContextoDocentes(
       .from(comentario)
       .innerJoin(cuatrimestre, eq(cuatrimestre.codigo, comentario.codigoCuatrimestre))
       .where(inArray(comentario.codigoDocente, codigos))
-      .orderBy(desc(cuatrimestre.anio), desc(cuatrimestre.numero), desc(comentario.codigo)),
-    db
-      .selectDistinct({ codigoDocente: catedraDocente.codigoDocente, nombre: companero.nombre })
-      .from(catedraDocente)
-      .innerJoin(
-        otro,
-        and(
-          eq(otro.codigoCatedra, catedraDocente.codigoCatedra),
-          ne(otro.codigoDocente, catedraDocente.codigoDocente)
-        )
-      )
-      .innerJoin(companero, eq(companero.codigo, otro.codigoDocente))
-      .where(inArray(catedraDocente.codigoDocente, codigos))
-      .orderBy(companero.nombre)
+      .orderBy(desc(cuatrimestre.anio), desc(cuatrimestre.numero), desc(comentario.codigo))
   ]);
 
   return docentes.map((d) => {
     const propios = comentarios
       .filter((c) => c.codigoDocente === d.codigo)
-      .map(({ contenido, numero, anio }) => ({
+      .map(({ codigo, contenido, numero, anio }) => ({
+        codigo,
         contenido,
         cuatrimestre: formatearCuatrimestre({ numero, anio })
       }));
     return {
       ...d,
       cantidadComentarios: propios.length,
-      companeros: companeros.filter((c) => c.codigoDocente === d.codigo).map((c) => c.nombre),
-      recientes: propios.slice(0, MAX_COMENTARIOS_RECIENTES),
-      menciones: buscarMenciones(nombreSiu, d.nombre, propios).slice(0, MAX_MENCIONES)
+      comentarios: seleccionarComentarios(nombreSiu, d.nombre, propios)
     };
   });
 }

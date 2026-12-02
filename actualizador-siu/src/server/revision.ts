@@ -2,10 +2,11 @@ import "server-only";
 import type { PlanCodigos } from "@/lib/codigos";
 import { createHash } from "node:crypto";
 import { planificarCodigos } from "@/lib/codigos";
+import { buscarMenciones } from "@/lib/contexto";
 import { emparejarDocentes, type MateriaEnRevision } from "@/lib/docentes";
 import { resolverRevision, RevisionInvalida, type Confirmacion } from "@/lib/revision";
 import { db } from "@/server/db";
-import { getDocentesRegistrados } from "@/server/db/queries/docentes";
+import { getComentariosDocentes, getDocentesRegistrados } from "@/server/db/queries/docentes";
 import {
   cambiarCodigoMateria,
   darDeAltaMateria,
@@ -57,7 +58,7 @@ export async function confirmarRevision(confirmacion: Confirmacion) {
         enRevision.map((m) => m.codigo),
         tx
       );
-      return enRevision.map(
+      const revision = enRevision.map(
         ({ codigo, nombre, cuatrimestre, carreras, catedras, resolucion }): MateriaEnRevision => ({
           codigo,
           nombre,
@@ -72,6 +73,32 @@ export async function confirmarRevision(confirmacion: Confirmacion) {
           )
         })
       );
+      const comentarios = await getComentariosDocentes(
+        [
+          ...new Set(
+            revision
+              .flatMap((m) => m.docentes.flatMap((d) => (d.estado === "nuevo" ? d.candidatos : [])))
+              .map((c) => c.codigo)
+          )
+        ],
+        tx
+      );
+      return revision.map((materia) => ({
+        ...materia,
+        docentes: materia.docentes.map((d) =>
+          d.estado === "nuevo"
+            ? {
+                ...d,
+                candidatos: d.candidatos.map((c) => ({
+                  ...c,
+                  tieneMenciones:
+                    buscarMenciones(d.nombreSiu, c.nombre, comentarios.get(c.codigo) ?? []).length >
+                    0
+                }))
+              }
+            : d
+        )
+      }));
     },
     { isolationLevel: "serializable" }
   );
