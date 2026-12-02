@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "af2b61ad-00ad-498d-9bc7-87a29fe993f0",
+  "prevIds": ["54f4018c-ac7b-497e-862b-4f9b71e62216"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "docente", "fecha_vinculo"],
+      "writes": [
+        "s|col|public.docente.fecha_vinculo",
+        "n|col|public.docente.fecha_vinculo",
+        "e|col|public.docente.fecha_vinculo"
+      ],
+      "reads": ["n|tbl|public.docente", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "docente",
+        "name": "fecha_vinculo",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

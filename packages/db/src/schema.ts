@@ -209,7 +209,9 @@ export const docente = snakeCase.table(
     codigoMateria: text().notNull(),
     resumenComentarios: text(),
     volumenUltimoResumen: integer(),
-    nombreSiu: text()
+    nombreSiu: text(),
+    /** Cuándo se vinculó `nombreSiu`; los comentarios posteriores pueden ser de otro docente. */
+    fechaVinculo: timestamp({ withTimezone: true, mode: "string" })
   },
   (t) => [
     foreignKey({
