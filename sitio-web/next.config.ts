@@ -3,8 +3,16 @@ import { obtenerEstrellasGithub } from "./src/build/estrellas-github";
 import { obtenerRedireccionesSitioAnterior } from "./src/build/redirecciones-sitio-anterior";
 import { env } from "./src/env";
 
+/*
+ * Sin variables de entorno (en el CI, con `SKIP_ENV_VALIDATION`) no hay base ni repo que consultar.
+ * `next typegen` igual carga esta config y evalúa `redirects()`.
+ */
+const HAY_ENTORNO = process.env.SKIP_ENV_VALIDATION !== "1";
+
 export default async function config(): Promise<NextConfig> {
-  const estrellas = await obtenerEstrellasGithub(env.NEXT_PUBLIC_CONTACTO_GITHUB);
+  const estrellas = HAY_ENTORNO
+    ? await obtenerEstrellasGithub(env.NEXT_PUBLIC_CONTACTO_GITHUB)
+    : null;
 
   return {
     transpilePackages: ["@fiuba-reviews/db", "@fiuba-reviews/parser-siu"],
@@ -15,7 +23,7 @@ export default async function config(): Promise<NextConfig> {
     skipTrailingSlashRedirect: true,
     env: { ESTRELLAS_GITHUB: estrellas === null ? "" : String(estrellas) },
     async redirects() {
-      return obtenerRedireccionesSitioAnterior(env.DATABASE_URL);
+      return HAY_ENTORNO ? obtenerRedireccionesSitioAnterior(env.DATABASE_URL) : [];
     },
     async rewrites() {
       return [
