@@ -47,3 +47,62 @@ export async function vincularDocente(
     .set({ nombreSiu, fechaVinculo: sql`now()` })
     .where(and(eq(docente.codigo, a), sql`${docente.nombreSiu} IS DISTINCT FROM ${nombreSiu}`));
 }
+
+/**
+ * Copia un docente de una equivalencia del plan anterior a `codigoMateria`, con sus calificaciones
+ * y comentarios, y devuelve el código de la copia. El original queda intacto en su materia.
+ *
+ * Las calificaciones se copian con código nuevo para que cada comentario copiado apunte a la suya
+ * (`comentario_codigo_calificacion_dolly_key`). Se conservan las fechas de creación, que
+ * `vincularDocente` compara con `fechaVinculo`.
+ */
+export async function copiarDocente(
+  { codigo, codigoMateria }: { codigo: string; codigoMateria: string },
+  conexion: Pick<typeof db, "insert" | "select" | "execute"> = db
+) {
+  const [copia] = await conexion
+    .insert(docente)
+    .select(
+      conexion
+        .select({
+          codigo: sql<string>`gen_random_uuid()`.as("codigo"),
+          nombre: docente.nombre,
+          codigoMateria: sql<string>`${codigoMateria}`.as("codigo_materia"),
+          resumenComentarios: docente.resumenComentarios,
+          volumenUltimoResumen: docente.volumenUltimoResumen,
+          nombreSiu: sql<null>`NULL`.as("nombre_siu"),
+          fechaVinculo: sql<null>`NULL`.as("fecha_vinculo")
+        })
+        .from(docente)
+        .where(eq(docente.codigo, codigo))
+    )
+    .returning({ codigo: docente.codigo });
+  if (!copia) throw new Error(`No existe el docente ${codigo}`);
+
+  // Los códigos nuevos se piden antes de insertar para poder asociarles los comentarios.
+  await conexion.execute(sql`
+    WITH origen AS (
+      SELECT c.*, nextval(pg_get_serial_sequence('calificacion_dolly', 'codigo')) AS nuevo
+      FROM calificacion_dolly c
+      WHERE c.codigo_docente = ${codigo}
+    ), copiadas AS (
+      INSERT INTO calificacion_dolly (
+        codigo, codigo_docente, acepta_critica, asistencia, buen_trato, claridad, clase_organizada,
+        cumple_horarios, fomenta_participacion, panorama_amplio, responde_mails, fecha_creacion
+      )
+      SELECT
+        nuevo, ${copia.codigo}, acepta_critica, asistencia, buen_trato, claridad, clase_organizada,
+        cumple_horarios, fomenta_participacion, panorama_amplio, responde_mails, fecha_creacion
+      FROM origen
+    )
+    INSERT INTO comentario (
+      codigo_docente, codigo_cuatrimestre, contenido, de_dolly, fecha_creacion,
+      codigo_calificacion_dolly
+    )
+    SELECT ${copia.codigo}, c.codigo_cuatrimestre, c.contenido, c.de_dolly, c.fecha_creacion, o.nuevo
+    FROM comentario c
+    LEFT JOIN origen o ON o.codigo = c.codigo_calificacion_dolly
+    WHERE c.codigo_docente = ${codigo}
+  `);
+  return copia.codigo;
+}
