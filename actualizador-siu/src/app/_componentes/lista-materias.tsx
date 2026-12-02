@@ -32,8 +32,9 @@ export function ListaMaterias({
               </span>
               <span className="min-w-0 flex-1 text-base/6 tracking-tight">{materia.nombre}</span>
               {revisadas.has(materia.codigo) && (
-                <span className="flex h-6 shrink-0 items-center text-green-700">
-                  <CheckCircle size={20} role="img" aria-label="Revisada" />
+                <span className="relative flex h-6 shrink-0 items-center text-green-700">
+                  <CheckCircle size={20} aria-hidden="true" />
+                  <span className="sr-only">Revisada</span>
                 </span>
               )}
             </button>
