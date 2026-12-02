@@ -155,6 +155,27 @@ describe("unificarOfertas", () => {
     expect(materiaUnificada?.carreras).toEqual(["Petróleo"]);
   });
 
+  it("descarta las comisiones de otras carreras de un cuatrimestre anterior aunque tengan más cátedras", () => {
+    const [materiaUnificada] = unificarOfertas([
+      oferta("Civil", "1C2026", [
+        materia(
+          "CB002",
+          ["A", "B", "C", "D", "E", "F", "G", "H"].map((d, i) => comision(`CURSO ${i}`, [d]))
+        )
+      ]),
+      oferta("Informática", "2C2026", [
+        materia("CB002", [comision("CURSO 1", ["A"]), comision("CURSO 2", ["B"])])
+      ])
+    ]);
+
+    expect(materiaUnificada?.cuatrimestre).toEqual({ numero: 2, anio: 2026 });
+    expect(materiaUnificada?.carreras).toEqual(["Informática"]);
+    expect(materiaUnificada?.comisiones.map((c) => [c.nombre, c.carrera])).toEqual([
+      ["CURSO 1", "Informática"],
+      ["CURSO 2", "Informática"]
+    ]);
+  });
+
   it("junta las subcomisiones de cada comisión", () => {
     const [materiaUnificada] = unificarOfertas([
       oferta("Informática", "2C2026", [
