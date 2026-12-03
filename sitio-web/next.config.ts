@@ -19,6 +19,13 @@ export default async function config(): Promise<NextConfig> {
     cacheComponents: true,
     partialPrefetching: true,
     typedRoutes: true,
+    /*
+     * Regex que no matchea ningún User-Agent. Por defecto, los bots que no soportan metadata en
+     * streaming (Bingbot, LinkedInBot, etc.) esquivan el prerender y fuerzan un render en una
+     * función que consulta la base y la mantiene despierta. Acá la metadata ya está en el `<head>`
+     * del prerender, así que se les sirve el mismo HTML que a cualquiera.
+     */
+    htmlLimitedBots: /(?!)/,
     allowedDevOrigins: ["*.local", "192.168.*.*"],
     skipTrailingSlashRedirect: true,
     env: { ESTRELLAS_GITHUB: estrellas === null ? "" : String(estrellas) },
