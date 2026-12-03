@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 
@@ -80,14 +81,27 @@ function DetalleMateria({ codigo, nombre }: Materia) {
   );
 }
 
+/** Se lee en el build para que la imagen se pueda prerenderizar. */
+async function cargarFuentes() {
+  "use cache";
+  cacheLife("max");
+
+  const archivos = [
+    "@fontsource/geist/files/geist-latin-500-normal.woff",
+    "@fontsource/geist/files/geist-latin-600-normal.woff",
+    "@fontsource/geist-mono/files/geist-mono-latin-500-normal.woff"
+  ];
+  // La caché no serializa `Buffer`, pero sí `ArrayBuffer`.
+  return Promise.all(
+    archivos.map(async (archivo) => {
+      const { buffer, byteOffset, byteLength } = await readFile(new URL(archivo, import.meta.url));
+      return buffer.slice(byteOffset, byteOffset + byteLength) as ArrayBuffer;
+    })
+  );
+}
+
 export async function crearImagenOpenGraph(materia?: Materia) {
-  const [geist, geistSemibold, geistMono] = await Promise.all([
-    readFile(new URL("@fontsource/geist/files/geist-latin-500-normal.woff", import.meta.url)),
-    readFile(new URL("@fontsource/geist/files/geist-latin-600-normal.woff", import.meta.url)),
-    readFile(
-      new URL("@fontsource/geist-mono/files/geist-mono-latin-500-normal.woff", import.meta.url)
-    )
-  ]);
+  const [geist, geistSemibold, geistMono] = await cargarFuentes();
 
   return new ImageResponse(
     <div
