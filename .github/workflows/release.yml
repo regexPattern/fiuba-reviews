@@ -1,0 +1,33 @@
+name: Release a producción
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag a publicar (por ejemplo v3.3.2)
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm dlx vercel@68 deploy --prod
+
+      - name: Sincronizar la base en PostHog
+        env:
+          POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
+        run: |
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $POSTHOG_API_KEY" \
+            "https://us.posthog.com/api/projects/76962/external_data_sources/01a23d49-d940-0000-896c-06fb082d4f59/reload/"
