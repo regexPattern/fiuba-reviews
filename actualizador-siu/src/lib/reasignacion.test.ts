@@ -1,6 +1,12 @@
 import type { DocenteRegistrado } from "./docentes";
 import { describe, expect, it } from "vitest";
-import { ConflictoReasignacion, planificarReasignacion, type Reasignacion } from "./reasignacion";
+import { DOCENTE_NUEVO } from "./puntuacion";
+import {
+  ConflictoReasignacion,
+  filtrarReasignaciones,
+  planificarReasignacion,
+  type Reasignacion
+} from "./reasignacion";
 
 const docente = (
   codigo: string,
@@ -87,5 +93,18 @@ describe("planificarReasignacion", () => {
     ["el alta repetiría un nombre", solicitud({ tipo: "nuevo", nombre: "ER" }), [er]]
   ])("rechaza si %s", (_, pedido, disponibles) => {
     expect(() => planificarReasignacion(pedido, disponibles)).toThrow(ConflictoReasignacion);
+  });
+});
+
+describe("filtrarReasignaciones", () => {
+  it("descarta las reasignaciones confirmadas para otra elección", () => {
+    const elegidos = { TA001: { "PEREZ JUAN": "d1", "GOMEZ ANA": "d3" } };
+    const reasignaciones = {
+      TA001: { "PEREZ JUAN": "d1", "GOMEZ ANA": "d2" },
+      TA002: { "LOPEZ LUIS": DOCENTE_NUEVO }
+    };
+    expect(filtrarReasignaciones(elegidos, reasignaciones)).toEqual({
+      TA001: { "PEREZ JUAN": "d1" }
+    });
   });
 });

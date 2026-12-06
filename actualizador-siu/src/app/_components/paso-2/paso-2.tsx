@@ -1,46 +1,39 @@
 import type { MateriaEnRevision } from "@/lib/docentes";
 import { ArrowRight } from "@withicons/react/line";
-import { useEffect, useState } from "react";
-import { filtrarReasignaciones, restaurarElegidos } from "@/lib/progreso";
+import { useState } from "react";
 import {
   aplicarProbabilidades,
   armarPedido,
   type PedidoPuntuacion,
   type Probabilidades
 } from "@/lib/puntuacion";
+import { filtrarReasignaciones } from "@/lib/reasignacion";
 import { Progreso } from "../progreso";
-import { cargarProgreso, guardarProgreso } from "../revision-guardada";
 import { DetalleMateria } from "./detalle-materia";
 import { ListaMaterias } from "./lista-materias";
+
+/** Lo resuelto en el paso 2 que se aplica en el paso 3. */
+export type Revision = {
+  /** Materias con todos sus docentes resueltos; las demás no se aplican. */
+  codigos: string[];
+  elegidos: Record<string, Record<string, string>>;
+  reasignaciones: Record<string, Record<string, string>>;
+};
 
 export function Paso2({
   materias,
   onContinuar
 }: {
   materias: MateriaEnRevision[];
-  onContinuar: (revision: {
-    elegidos: Record<string, Record<string, string>>;
-    reasignaciones: Record<string, Record<string, string>>;
-  }) => void;
+  onContinuar: (revision: Revision) => void;
 }) {
   const [codigoActivo, setCodigoActivo] = useState<string>();
-  const [elegidos, setElegidos] = useState<Record<string, Record<string, string>>>(() =>
-    restaurarElegidos(materias, cargarProgreso().elegidos)
-  );
-  const [reasignacionesMarcadas, setReasignaciones] = useState(
-    () => cargarProgreso().reasignaciones
-  );
+  const [elegidos, setElegidos] = useState<Record<string, Record<string, string>>>({});
+  const [reasignacionesMarcadas, setReasignaciones] = useState<
+    Record<string, Record<string, string>>
+  >({});
   const reasignaciones = filtrarReasignaciones(elegidos, reasignacionesMarcadas);
-  const [puntuaciones, setPuntuaciones] = useState<Record<string, Puntuacion>>(() => {
-    const { probabilidades } = cargarProgreso();
-    return Object.fromEntries(
-      materias.flatMap(({ codigo }) =>
-        probabilidades[codigo]
-          ? [[codigo, { estado: "lista", probabilidades: probabilidades[codigo] }]]
-          : []
-      )
-    );
-  });
+  const [puntuaciones, setPuntuaciones] = useState<Record<string, Puntuacion>>({});
   /** Estado de cada materia antes de su última resolución con IA, para poder deshacerla. */
   const [previos, setPrevios] = useState<
     Record<
@@ -48,18 +41,6 @@ export function Paso2({
       { elegidos: Record<string, string> | undefined; puntuacion: Puntuacion | undefined }
     >
   >({});
-
-  useEffect(() => {
-    guardarProgreso({
-      elegidos,
-      reasignaciones: filtrarReasignaciones(elegidos, reasignacionesMarcadas),
-      probabilidades: Object.fromEntries(
-        Object.entries(puntuaciones).flatMap(([codigo, p]) =>
-          p.estado === "lista" ? [[codigo, p.probabilidades]] : []
-        )
-      )
-    });
-  }, [elegidos, reasignacionesMarcadas, puntuaciones]);
 
   function resolverConIa(materia: MateriaEnRevision) {
     const { codigo } = materia;
@@ -128,12 +109,17 @@ export function Paso2({
             revisadas={revisadas}
             onSelect={setCodigoActivo}
           />
-          <footer className="border-t border-stone-200 py-4 pr-6">
+          <footer className="space-y-2 border-t border-stone-200 py-4 pr-6">
+            {revisadas.size > 0 && revisadas.size < materias.length && (
+              <p className="text-sm text-stone-500">
+                Solo se aplican las materias resueltas; las demás quedan como están.
+              </p>
+            )}
             <button
               type="button"
-              disabled={revisadas.size < materias.length}
+              disabled={revisadas.size === 0}
               className="boton-primario w-full justify-center disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400 disabled:[--relieve:var(--color-stone-300)]"
-              onClick={() => onContinuar({ elegidos, reasignaciones })}
+              onClick={() => onContinuar({ codigos: [...revisadas], elegidos, reasignaciones })}
             >
               Pasar al paso 3
               <ArrowRight size={16} aria-hidden="true" className="shrink-0" />

@@ -70,3 +70,21 @@ export function planificarReasignacion(
     ? ({ tipo: "alta", nombre: nombreDestino } as const)
     : ({ tipo: "copiar", codigo: destino.docente.codigo } as const);
 }
+
+/**
+ * Devuelve las reasignaciones que siguen valiendo: las confirmadas para la elección que sigue
+ * vigente. Si después se elige otro docente, la reasignación se descarta.
+ */
+export function filtrarReasignaciones(
+  elegidos: Record<string, Record<string, string>>,
+  reasignaciones: Record<string, Record<string, string>>
+): Record<string, Record<string, string>> {
+  return Object.fromEntries(
+    Object.entries(reasignaciones).flatMap(([codigo, porNombre]) => {
+      const vigentes = Object.entries(porNombre).filter(
+        ([nombreSiu, valor]) => elegidos[codigo]?.[nombreSiu] === valor
+      );
+      return vigentes.length ? [[codigo, Object.fromEntries(vigentes)]] : [];
+    })
+  );
+}

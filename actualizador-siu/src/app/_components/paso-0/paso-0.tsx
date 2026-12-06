@@ -1,5 +1,4 @@
-import { AlertCircle, Play, Trash } from "@withicons/react/line";
-import { descartarProgreso, useHayProgreso } from "../revision-guardada";
+import { AlertCircle, Play } from "@withicons/react/line";
 import { SpinnerCarga } from "../spinner-carga";
 import { TextoAlternado } from "../texto-alternado";
 
@@ -12,7 +11,6 @@ export function Paso0({
   error?: string;
   onPreparar: () => void;
 }) {
-  const hayProgreso = useHayProgreso();
   return (
     <main className="mx-auto w-full max-w-4xl space-y-4 px-6 pt-8">
       <header className="space-y-1">
@@ -44,20 +42,6 @@ export function Paso0({
           alternativo="Preparando…"
         />
       </button>
-      {hayProgreso && (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-stone-600">
-          Hay una revisión guardada: al preparar se retoma lo que siga valiendo.
-          <button
-            type="button"
-            className="boton-secundario"
-            disabled={estaPreparando}
-            onClick={descartarProgreso}
-          >
-            <Trash size={16} aria-hidden="true" className="shrink-0" />
-            Descartar
-          </button>
-        </p>
-      )}
       {error && (
         <p role="alert" className="flex items-start gap-2 text-sm text-red-700">
           <AlertCircle size={18} aria-hidden="true" className="mt-px shrink-0" />

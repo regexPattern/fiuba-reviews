@@ -1,6 +1,5 @@
 import type { MateriaEnRevision } from "@/lib/docentes";
 import type { NombrePropuesto } from "@/lib/nombres-generados";
-import type { Progreso as ProgresoGuardado } from "@/lib/progreso";
 import type { Confirmacion } from "@/lib/revision";
 import {
   AlertCircle,
@@ -10,16 +9,16 @@ import {
   Database,
   Sparkles
 } from "@withicons/react/line";
-import { useEffect, useState, useTransition } from "react";
-import { planificarMateria, type PlanMateria } from "@/lib/aplicacion";
+import { useState, useTransition } from "react";
+import { planificarMateria, type NombreGenerado, type PlanMateria } from "@/lib/aplicacion";
 import { DOCENTE_NUEVO } from "@/lib/puntuacion";
 import { aplicarRevision } from "@/server/aplicacion";
 import { Progreso } from "../progreso";
-import { cargarProgreso, descartarProgreso, guardarProgreso } from "../revision-guardada";
 import { SpinnerCarga } from "../spinner-carga";
 import { TextoAlternado } from "../texto-alternado";
 
-type Nombres = ProgresoGuardado["nombres"];
+/** Apellidos y nombres de los docentes nuevos, por nombre del SIU. */
+type Nombres = Record<string, { nombre: NombreGenerado; esRevisable: boolean }>;
 type Resultado = Awaited<ReturnType<typeof aplicarRevision>>;
 
 const CLASES_DESHABILITADO =
@@ -39,15 +38,11 @@ export function Paso3({
   onVolver: () => void;
 }) {
   const nuevos = docentesNuevos(materias, elegidos);
-  const [nombres, setNombres] = useState<Nombres>(() => cargarProgreso().nombres);
+  const [nombres, setNombres] = useState<Nombres>({});
   const [error, setError] = useState<string>();
   const [estaGenerando, iniciarGeneracion] = useTransition();
   const [estaAplicando, iniciarAplicacion] = useTransition();
   const [resultado, setResultado] = useState<Resultado>();
-
-  useEffect(() => {
-    if (!resultado?.ok) guardarProgreso({ nombres });
-  }, [nombres, resultado]);
 
   if (resultado?.ok) return <Aplicada resultado={resultado} />;
 
@@ -106,8 +101,7 @@ export function Paso3({
     iniciarAplicacion(async () => {
       try {
         const respuesta = await aplicarRevision(planes);
-        if (respuesta.ok) descartarProgreso();
-        else setError(respuesta.error);
+        if (!respuesta.ok) setError(respuesta.error);
         setResultado(respuesta);
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
