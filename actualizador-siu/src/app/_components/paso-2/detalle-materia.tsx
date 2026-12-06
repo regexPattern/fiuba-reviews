@@ -257,7 +257,7 @@ export function DetalleMateria({
         </Seccion>
 
         <Seccion
-          titulo="Cátedras resueltas"
+          titulo="Cátedras activas"
           contador={<Progreso resueltos={catedrasResueltas.size} total={materia.catedras.length} />}
         >
           {materia.catedras.length === 0 ? (
