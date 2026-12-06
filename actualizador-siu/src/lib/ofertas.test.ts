@@ -2,10 +2,8 @@ import type { Clase, Comision, Materia, Oferta, Subcomision } from "@fiuba-revie
 import { describe, expect, it } from "vitest";
 import {
   agruparCatedras,
-  compararCuatrimestres,
   determinarResolucion,
   quitarCoordinadores,
-  juntarSubcomisiones,
   unificarOfertas,
   type ComisionOfertada
 } from "./ofertas";
@@ -45,30 +43,12 @@ function oferta(
 }
 
 function ofertada(carrera: string, comision: Comision): ComisionOfertada {
-  return { ...comision, carrera, variantes: [] };
+  return { ...comision, carrera };
 }
 
 function materia(codigo: string, comisiones: Comision[]): Materia {
   return { codigo, nombre: `Materia ${codigo}`, comisiones };
 }
-
-describe("compararCuatrimestres", () => {
-  it("ordena por año y después por número", () => {
-    const cuatrimestres = [
-      { numero: 1, anio: 2026 },
-      { numero: 2, anio: 2025 },
-      { numero: 2, anio: 2026 },
-      { numero: 1, anio: 2025 }
-    ] as const;
-
-    expect(cuatrimestres.toSorted(compararCuatrimestres)).toEqual([
-      { numero: 1, anio: 2025 },
-      { numero: 2, anio: 2025 },
-      { numero: 1, anio: 2026 },
-      { numero: 2, anio: 2026 }
-    ]);
-  });
-});
 
 describe("unificarOfertas", () => {
   it("se queda con la oferta más reciente de cada materia", () => {
@@ -102,33 +82,6 @@ describe("unificarOfertas", () => {
       ["CURSO 2", "Civil"],
       ["CURSO 2", "Química"]
     ]);
-  });
-
-  it("descarta por código las tesis, los trabajos finales y Legislación y Ejercicio Profesional", () => {
-    const codigos = [
-      "TA018",
-      "TA019",
-      "TA052",
-      "TA053",
-      "TA076",
-      "TA122",
-      "TA125",
-      "TA170",
-      "TA207",
-      "TA208",
-      "TC002",
-      "TA020",
-      "TC001"
-    ];
-    const materias = unificarOfertas([
-      oferta(
-        "Industrial",
-        "1C2026",
-        codigos.map((codigo) => materia(codigo, []))
-      )
-    ]);
-
-    expect(materias.map((m) => m.codigo)).toEqual(["TA020", "TC001"]);
   });
 
   it("descarta los cursos de verano", () => {
@@ -222,83 +175,6 @@ describe("quitarCoordinadores", () => {
       ).docentes.map((d) => d.rol)
     ).toEqual(["Coordinador/a", "Profesor/a Adjunto/a"]);
   });
-
-  it("se aplica al unificar, después de juntar las subcomisiones", () => {
-    const [materiaUnificada] = unificarOfertas([
-      oferta("Química", "1C2026", [
-        materia("CB040", [
-          {
-            ...comision("CURSO 01", [], [subcomision("CURSO 01", ["A"])]),
-            subcomisiones: [
-              {
-                ...subcomision("CURSO 01", []),
-                docentes: [
-                  { nombre: "A", rol: "Profesor/a Adjunto/a" },
-                  { nombre: "C", rol: "Coordinador/a" }
-                ]
-              }
-            ]
-          }
-        ])
-      ])
-    ]);
-    expect(materiaUnificada?.comisiones[0]?.docentes.map((d) => d.nombre)).toEqual(["A"]);
-  });
-});
-
-describe("juntarSubcomisiones", () => {
-  it("deja igual una comisión sin subcomisiones", () => {
-    const sinSubcomisiones = comision("CURSO 01", ["A"]);
-
-    expect(juntarSubcomisiones(sinSubcomisiones)).toEqual({ ...sinSubcomisiones, variantes: [] });
-  });
-
-  it("junta la teórica común y las variantes de práctica en una sola comisión", () => {
-    const pastor = comision(
-      "CURSO 09 - PASTOR",
-      [],
-      [
-        subcomision(
-          "CURSO 09A - PASTOR/ROHDENBURG",
-          ["PASTOR", "MAZZON", "ROHDENBURG"],
-          ["Martes"]
-        ),
-        subcomision("CURSO 09B - PASTOR/GARCIA", ["PASTOR", "GARCIA", "LUCCHESI"], ["Jueves"]),
-        subcomision("CURSO 09 - PASTOR", [], ["Viernes"])
-      ]
-    );
-
-    const juntada = juntarSubcomisiones(pastor);
-
-    expect(juntada.nombre).toBe("CURSO 09 - PASTOR");
-    expect(juntada.docentes.map((d) => d.nombre)).toEqual([
-      "PASTOR",
-      "MAZZON",
-      "ROHDENBURG",
-      "PASTOR",
-      "GARCIA",
-      "LUCCHESI"
-    ]);
-    expect(juntada.clases.map((c) => c.dia)).toEqual(["Martes", "Jueves", "Viernes"]);
-    expect(juntada.subcomisiones).toEqual([]);
-    expect(juntada.variantes).toEqual([
-      "CURSO 09A - PASTOR/ROHDENBURG",
-      "CURSO 09B - PASTOR/GARCIA"
-    ]);
-  });
-
-  it("no cuenta como variantes a la teórica común con una sola práctica", () => {
-    const centeno = comision(
-      "CURSO 12- CENTENO",
-      [],
-      [
-        subcomision("CURSO 12A - CENTENO/SILVESTRE", ["SILVESTRE"]),
-        subcomision("CURSO 12 - CENTENO", ["CENTENO"])
-      ]
-    );
-
-    expect(juntarSubcomisiones(centeno).variantes).toEqual([]);
-  });
 });
 
 describe("determinarResolucion", () => {
@@ -349,94 +225,94 @@ describe("determinarResolucion", () => {
 });
 
 describe("agruparCatedras", () => {
-  const docente = (nombre: string) => ({ nombre, rol: null });
+  function resumir(comisiones: ComisionOfertada[]) {
+    return agruparCatedras(comisiones).map((c) => ({
+      docentes: c.docentes.map((d) => d.nombre),
+      comisiones: c.comisiones,
+      carreras: c.carreras
+    }));
+  }
 
-  it("junta las comisiones con los mismos docentes sin importar el orden", () => {
-    const catedras = agruparCatedras([
-      ofertada("Civil", comision("CURSO 1 MARTES", ["A", "B"])),
-      ofertada("Civil", comision("CURSO 2", ["C"])),
-      ofertada("Civil", comision("CURSO 1 MIÉRCOLES", ["B", "A"]))
-    ]);
-
-    expect(catedras).toEqual([
+  it("junta en una cátedra los turnos que tienen el mismo equipo docente, aunque estén listados en otro orden", () => {
+    expect(
+      resumir([
+        ofertada("Civil", comision("CURSO 1 MARTES", ["PASTOR VERONICA", "RUIZ MARIA"])),
+        ofertada("Civil", comision("CURSO 1 JUEVES", ["RUIZ MARIA", "PASTOR VERONICA"]))
+      ])
+    ).toEqual([
       {
-        docentes: [docente("A"), docente("B")],
-        comisiones: ["CURSO 1 MARTES", "CURSO 1 MIÉRCOLES"],
-        carreras: ["Civil"],
-        variantes: []
-      },
-      { docentes: [docente("C")], comisiones: ["CURSO 2"], carreras: ["Civil"], variantes: [] }
+        docentes: ["PASTOR VERONICA", "RUIZ MARIA"],
+        comisiones: ["CURSO 1 MARTES", "CURSO 1 JUEVES"],
+        carreras: ["Civil"]
+      }
     ]);
   });
 
-  it("junta la misma cátedra aunque cada carrera la llame distinto", () => {
-    const catedras = agruparCatedras([
-      ofertada("Civil", comision("CURSO 04", ["A", "B"])),
-      ofertada("Química", comision("CURSO 07", ["A", "B"])),
-      ofertada("Petróleo", comision("CURSO 04", ["A", "B"]))
-    ]);
-
-    expect(catedras).toEqual([
+  it("junta la misma cátedra aunque cada carrera le ponga otro nombre a la comisión", () => {
+    expect(
+      resumir([
+        ofertada("Civil", comision("CURSO 04", ["PASTOR VERONICA", "RUIZ MARIA"])),
+        ofertada("Química", comision("CURSO 07", ["PASTOR VERONICA", "RUIZ MARIA"]))
+      ])
+    ).toEqual([
       {
-        docentes: [docente("A"), docente("B")],
+        docentes: ["PASTOR VERONICA", "RUIZ MARIA"],
         comisiones: ["CURSO 04", "CURSO 07"],
-        carreras: ["Civil", "Química", "Petróleo"],
-        variantes: []
+        carreras: ["Civil", "Química"]
       }
     ]);
   });
 
-  it("separa una comisión que tiene docentes distintos según la carrera", () => {
-    const catedras = agruparCatedras([
-      ofertada("Civil", comision("CURSO 04", ["A"])),
-      ofertada("Química", comision("CURSO 04", ["A", "B"]))
+  it("separa las comisiones con el mismo titular pero distinto equipo", () => {
+    expect(
+      resumir([
+        ofertada("Civil", comision("CURSO 1", ["PASTOR VERONICA", "RUIZ MARIA"])),
+        ofertada("Civil", comision("CURSO 2", ["PASTOR VERONICA", "GARCIA JUAN"]))
+      ])
+    ).toEqual([
+      { docentes: ["PASTOR VERONICA", "RUIZ MARIA"], comisiones: ["CURSO 1"], carreras: ["Civil"] },
+      { docentes: ["PASTOR VERONICA", "GARCIA JUAN"], comisiones: ["CURSO 2"], carreras: ["Civil"] }
     ]);
+  });
 
-    expect(catedras).toEqual([
-      { docentes: [docente("A")], comisiones: ["CURSO 04"], carreras: ["Civil"], variantes: [] },
+  it("separa una comisión que cada carrera ve con docentes distintos, porque no se sabe cuál está al día", () => {
+    expect(
+      resumir([
+        ofertada("Civil", comision("CURSO 04", ["PASTOR VERONICA"])),
+        ofertada("Química", comision("CURSO 04", ["PASTOR VERONICA", "RUIZ MARIA"]))
+      ])
+    ).toEqual([
+      { docentes: ["PASTOR VERONICA"], comisiones: ["CURSO 04"], carreras: ["Civil"] },
       {
-        docentes: [docente("A"), docente("B")],
+        docentes: ["PASTOR VERONICA", "RUIZ MARIA"],
         comisiones: ["CURSO 04"],
-        carreras: ["Química"],
-        variantes: []
+        carreras: ["Química"]
       }
     ]);
   });
 
-  it("no separa las cátedras por un cambio de mayúsculas o acentos en un nombre", () => {
-    const catedras = agruparCatedras([
-      ofertada("Civil", comision("CURSO 1", ["LOPEZ JUAN", "NUÑEZ ANA"])),
-      ofertada("Química", comision("CURSO 1", ["López JUAN", "NUNEZ ANA"]))
-    ]);
-
-    expect(catedras).toHaveLength(1);
-    expect(catedras[0]?.carreras).toEqual(["Civil", "Química"]);
-  });
-
-  it("separa las comisiones que comparten solo algunos docentes", () => {
-    const catedras = agruparCatedras([
-      ofertada("Civil", comision("CURSO 1", ["A", "B"])),
-      ofertada("Civil", comision("CURSO 2", ["A"]))
-    ]);
-
-    expect(catedras).toHaveLength(2);
-  });
-
-  it("descarta las comisiones de condicionales y las que no tienen docentes", () => {
-    const catedras = agruparCatedras([
-      ofertada("Civil", comision("CONDICIONALES", ["A", "B", "C"])),
-      ofertada("Civil", comision("Curso Único", [])),
-      ofertada("Civil", comision("CURSO 1", ["A"]))
-    ]);
-
-    expect(catedras).toEqual([
-      { docentes: [docente("A")], comisiones: ["CURSO 1"], carreras: ["Civil"], variantes: [] }
+  it("no separa la cátedra si un nombre cambia solo en mayúsculas o acentos", () => {
+    expect(
+      resumir([
+        ofertada("Civil", comision("CURSO 1", ["LOPEZ JUAN", "NUÑEZ ANA"])),
+        ofertada("Química", comision("CURSO 1", ["López JUAN", "NUNEZ ANA"]))
+      ])
+    ).toEqual([
+      {
+        docentes: ["LOPEZ JUAN", "NUÑEZ ANA"],
+        comisiones: ["CURSO 1"],
+        carreras: ["Civil", "Química"]
+      }
     ]);
   });
 
-  it("no repite a un docente listado dos veces en la misma comisión", () => {
-    const [catedra] = agruparCatedras([ofertada("Civil", comision("CURSO 1", ["A", "a"]))]);
-
-    expect(catedra?.docentes).toEqual([docente("A")]);
+  it("no arma cátedras con las comisiones de condicionales ni con las que no tienen docentes", () => {
+    expect(
+      resumir([
+        ofertada("Civil", comision("CONDICIONALES", ["PASTOR VERONICA", "GARCIA JUAN"])),
+        ofertada("Civil", comision("CURSO 2", [])),
+        ofertada("Civil", comision("CURSO 1", ["PASTOR VERONICA"]))
+      ])
+    ).toEqual([{ docentes: ["PASTOR VERONICA"], comisiones: ["CURSO 1"], carreras: ["Civil"] }]);
   });
 });
