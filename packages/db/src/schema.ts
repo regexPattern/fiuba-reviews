@@ -206,6 +206,9 @@ export const docente = snakeCase.table(
   {
     codigo: uuid().defaultRandom().primaryKey(),
     nombre: text().notNull(),
+    /** Junto con `apellidos`, es `null` hasta que se genera el nombre a partir del del SIU. */
+    nombres: text(),
+    apellidos: text(),
     codigoMateria: text().notNull(),
     resumenComentarios: text(),
     volumenUltimoResumen: integer(),

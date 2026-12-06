@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "06dae37f-3306-4354-b4b1-610d9c507a85",
+  "prevIds": ["af2b61ad-00ad-498d-9bc7-87a29fe993f0"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "docente", "nombres"],
+      "writes": [
+        "s|col|public.docente.nombres",
+        "n|col|public.docente.nombres",
+        "e|col|public.docente.nombres"
+      ],
+      "reads": ["n|tbl|public.docente", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "docente", "apellidos"],
+      "writes": [
+        "s|col|public.docente.apellidos",
+        "n|col|public.docente.apellidos",
+        "e|col|public.docente.apellidos"
+      ],
+      "reads": ["n|tbl|public.docente", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "docente",
+        "name": "nombres",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "docente",
+        "name": "apellidos",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
