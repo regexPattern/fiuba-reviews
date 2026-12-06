@@ -3,14 +3,8 @@ import type { Catedra } from "@/lib/ofertas";
 import type { Docente } from "@fiuba-reviews/parser-siu";
 import type { ReactNode } from "react";
 import { Dialog } from "@base-ui/react/dialog";
-import {
-  AlertTriangle,
-  CalendarDays,
-  ChevronRight,
-  Close,
-  MessageSquareText,
-  Sparkles
-} from "@withicons/react/line";
+import { MessageSquare, MessageSquareDot } from "@withicons/react/duo";
+import { AlertTriangle, CalendarDays, ChevronRight, Close, Sparkles } from "@withicons/react/line";
 import {
   mapearRol,
   ROLES,
@@ -302,6 +296,7 @@ function FilaDocenteNuevo({
   onElegir: (valor: string) => void;
 }) {
   const tieneMenciones = docente.candidatos.some((c) => c.menciones?.length);
+  const IconoMensaje = tieneMenciones ? MessageSquareDot : MessageSquare;
   const selector = (
     <SelectorDocente
       nombreSiu={docente.nombreSiu}
@@ -322,15 +317,10 @@ function FilaDocenteNuevo({
         {docente.candidatos.length > 0 && (
           <Dialog.Root>
             <Dialog.Trigger
-              className="relative boton text-stone-500 transition-colors hover:text-stone-900 data-popup-open:text-fiuba motion-reduce:transition-none"
+              className="boton text-fiuba transition-colors hover:text-fiuba-oscuro data-popup-open:text-fiuba-oscuro motion-reduce:transition-none"
               aria-label={`Contexto de los candidatos para ${docente.nombreSiu}${tieneMenciones ? " (hay comentarios que lo nombran)" : ""}`}
             >
-              <MessageSquareText size={16} aria-hidden="true" />
-              {/* Centrado sobre la esquina redondeada del globo, que en el viewBox de 24 está en
-                  (20.4, 4.1): a 2.4px del borde derecho y 2.7px del de arriba con el ícono de 16px. */}
-              {tieneMenciones && (
-                <span className="absolute top-[-1.3px] right-[-1.6px] size-2 rounded-full border border-current bg-fiuba-claro" />
-              )}
+              <IconoMensaje size={16} aria-hidden="true" />
             </Dialog.Trigger>
             <Dialog.Portal>
               <Dialog.Backdrop className="fixed inset-0 z-40 bg-stone-900/20 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none" />
