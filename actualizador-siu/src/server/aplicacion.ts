@@ -70,7 +70,12 @@ async function aplicarMateria(plan: PlanMateria, tx: Transaccion) {
       const { nombres, apellidos } = accion.nombre;
       const [alta] = await tx
         .insert(docente)
-        .values({ nombre: apellidos, nombres, apellidos, codigoMateria: codigo })
+        .values({
+          nombre: apellidos,
+          nombres: nombres.trim() || null,
+          apellidos,
+          codigoMateria: codigo
+        })
         .returning({ codigo: docente.codigo });
       destino = alta!.codigo;
     }

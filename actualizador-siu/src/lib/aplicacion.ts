@@ -6,7 +6,8 @@ import { DOCENTE_NUEVO } from "./puntuacion";
 
 const texto = z.string().refine((s) => s.trim().length > 0);
 
-export const SchemaNombreGenerado = z.object({ nombres: texto, apellidos: texto });
+/** Los nombres quedan vacíos si el SIU trae una sola palabra. */
+export const SchemaNombreGenerado = z.object({ nombres: z.string(), apellidos: texto });
 export type NombreGenerado = z.infer<typeof SchemaNombreGenerado>;
 
 /** Docente del vínculo anterior que pierde el nombre del SIU. */
