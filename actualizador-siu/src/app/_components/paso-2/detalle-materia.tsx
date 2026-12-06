@@ -61,6 +61,8 @@ export function DetalleMateria({
   onElegir: (nombreSiu: string, valor: string) => void;
 }) {
   const nuevos = materia.docentes.filter((d) => d.estado === "nuevo");
+  const vinculados = nuevos.filter((d) => d.anterior);
+  const sinVincular = nuevos.filter((d) => !d.anterior);
   const usados = new Set(Object.values(elegidos));
   const resueltos = materia.docentes.filter(
     (d) => d.estado === "registrado" || elegidos[d.nombreSiu]
@@ -137,37 +139,50 @@ export function DetalleMateria({
           </h3>
         </section>
 
+        {puntuacion?.estado === "error" && (
+          <p role="alert" className="text-sm text-yellow-800">
+            {puntuacion.mensaje}
+          </p>
+        )}
+
+        {vinculados.length > 0 && (
+          <Seccion
+            titulo="Vínculos para revisar"
+            contador={
+              <Progreso
+                resueltos={vinculados.filter((d) => elegidos[d.nombreSiu]).length}
+                total={vinculados.length}
+              />
+            }
+          >
+            <ListaDocentesNuevos
+              docentes={vinculados}
+              elegidos={elegidos}
+              usados={usados}
+              onElegir={onElegir}
+            />
+          </Seccion>
+        )}
+
         <Seccion
-          titulo="Docentes para revisar"
+          titulo="Docentes para vincular"
           contador={
             <Progreso
-              resueltos={nuevos.filter((d) => elegidos[d.nombreSiu]).length}
-              total={nuevos.length}
+              resueltos={sinVincular.filter((d) => elegidos[d.nombreSiu]).length}
+              total={sinVincular.length}
             />
           }
         >
-          <div className="space-y-3">
-            {puntuacion?.estado === "error" && (
-              <p role="alert" className="text-sm text-yellow-800">
-                {puntuacion.mensaje}
-              </p>
-            )}
-            {nuevos.length === 0 ? (
-              <p className="text-sm text-stone-500">No hay docentes para revisar.</p>
-            ) : (
-              <ul className="space-y-2">
-                {nuevos.map((docente) => (
-                  <FilaDocenteNuevo
-                    key={docente.nombreSiu}
-                    docente={docente}
-                    valor={elegidos[docente.nombreSiu] ?? ""}
-                    usados={usados}
-                    onElegir={(valor) => onElegir(docente.nombreSiu, valor)}
-                  />
-                ))}
-              </ul>
-            )}
-          </div>
+          {sinVincular.length === 0 ? (
+            <p className="text-sm text-stone-500">No hay docentes para vincular.</p>
+          ) : (
+            <ListaDocentesNuevos
+              docentes={sinVincular}
+              elegidos={elegidos}
+              usados={usados}
+              onElegir={onElegir}
+            />
+          )}
         </Seccion>
 
         <Seccion
@@ -285,6 +300,32 @@ function ConNumerosMono({ texto }: { texto: string }) {
   );
 }
 
+function ListaDocentesNuevos({
+  docentes,
+  elegidos,
+  usados,
+  onElegir
+}: {
+  docentes: Extract<DocenteEmparejado, { estado: "nuevo" }>[];
+  elegidos: Record<string, string>;
+  usados: Set<string>;
+  onElegir: (nombreSiu: string, valor: string) => void;
+}) {
+  return (
+    <ul className="space-y-2">
+      {docentes.map((docente) => (
+        <FilaDocenteNuevo
+          key={docente.nombreSiu}
+          docente={docente}
+          valor={elegidos[docente.nombreSiu] ?? ""}
+          usados={usados}
+          onElegir={(valor) => onElegir(docente.nombreSiu, valor)}
+        />
+      ))}
+    </ul>
+  );
+}
+
 function FilaDocenteNuevo({
   docente,
   valor,
@@ -313,14 +354,7 @@ function FilaDocenteNuevo({
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <div className="flex min-w-0 items-center gap-2">
         <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
-        <div>
-          <NombreDocente docente={docente} />
-          {docente.anterior && (
-            <p className="text-sm text-stone-500">
-              Vínculo anterior: {docente.anterior.nombre} ({docente.anterior.codigoMateria})
-            </p>
-          )}
-        </div>
+        <NombreDocente docente={docente} />
       </div>
       <span className="ml-auto flex items-center gap-2">
         {docente.candidatos.length > 0 && (
