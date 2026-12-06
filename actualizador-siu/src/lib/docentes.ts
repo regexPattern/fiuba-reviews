@@ -272,6 +272,25 @@ export function emparejarDocentes(
   return todos.map((d) => conCandidatos.get(d.nombreSiu) ?? d);
 }
 
+/**
+ * Motivo por el que un docente del SIU queda para revisar:
+ * - `recortado`: estaba vinculado con un nombre del SIU viejo, recortado o sin el segundo nombre.
+ * - `nombre-distinto`: el vínculo es exacto, pero el nombre de la base no comparte ninguna palabra
+ *   distintiva con el del SIU ("Er" para GROER).
+ * - `sin-vinculo`: no estaba vinculado a ningún docente de la materia.
+ */
+export type MotivoRevision = "recortado" | "nombre-distinto" | "sin-vinculo";
+
+/** Devuelve el motivo por el que el docente queda para revisar. */
+export function motivoRevision(
+  docente: Extract<DocenteEmparejado, { estado: "nuevo" }>
+): MotivoRevision {
+  if (!docente.anterior) return "sin-vinculo";
+  return normalizarNombre(docente.anterior.nombreSiu ?? "") === normalizarNombre(docente.nombreSiu)
+    ? "nombre-distinto"
+    : "recortado";
+}
+
 export type Razon = {
   tipo: "catedra" | "anterior" | "vinculado";
   texto: string;

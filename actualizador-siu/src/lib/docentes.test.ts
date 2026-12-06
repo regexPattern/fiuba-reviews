@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buscarColegas,
   emparejarDocentes,
+  motivoRevision,
   razonesCandidato,
   type DocenteEmparejado,
   type DocenteRegistrado
@@ -269,5 +270,28 @@ describe("razonesCandidato", () => {
 
   it("no da razones a un candidato sin cátedra ni vínculo", () => {
     expect(razonesCandidato({ ...base, nombreSiu: null, puntaje: 0.3, desglose })).toEqual([]);
+  });
+});
+
+describe("motivoRevision", () => {
+  const motivo = (nombreSiu: string, anterior: DocenteRegistrado) => {
+    const [docente] = emparejarDocentes("CB001", [siu(nombreSiu)], [anterior]);
+    return docente?.estado === "nuevo" ? motivoRevision(docente) : null;
+  };
+
+  it("distingue un vínculo recortado por el SIU viejo", () => {
+    expect(motivo("WILK BERNARDO MATIAS", registrado("d1", "Wilk", "wilk bernardo"))).toBe(
+      "recortado"
+    );
+  });
+
+  it("distingue un vínculo exacto con un nombre que no se parece", () => {
+    expect(motivo("GROER FEDERICO", registrado("d1", "Er", "groer federico"))).toBe(
+      "nombre-distinto"
+    );
+  });
+
+  it("distingue un docente sin vínculo en la materia", () => {
+    expect(motivo("WILK BERNARDO MATIAS", registrado("d1", "Wilk"))).toBe("sin-vinculo");
   });
 });

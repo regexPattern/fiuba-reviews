@@ -7,9 +7,11 @@ import { AlertTriangle, CalendarDays, ChevronRight, Close, Sparkles } from "@wit
 import { MessageCircle, MessageSquareDot } from "@withicons/react/plush";
 import {
   mapearRol,
+  motivoRevision,
   ROLES,
   type DocenteEmparejado,
   type MateriaEnRevision,
+  type MotivoRevision,
   type Rol
 } from "@/lib/docentes";
 import { normalizarNombre } from "@/lib/nombres";
@@ -28,6 +30,21 @@ const RESOLUCIONES = {
   union: (n: number) => `Unión de ${n} carreras`,
   discrepancias: (n: number) => `Unión de ${n} carreras con discrepancias`
 } satisfies Record<Resolucion, (carreras: number) => string>;
+
+const MOTIVOS = {
+  recortado: {
+    texto: "Vinculado con un nombre del SIU recortado",
+    clases: "border-amber-400 bg-amber-50 text-amber-800"
+  },
+  "nombre-distinto": {
+    texto: "Vinculado con un nombre que no se parece al del SIU",
+    clases: "border-rose-400 bg-rose-50 text-rose-800"
+  },
+  "sin-vinculo": {
+    texto: "Sin vínculo en la materia",
+    clases: "border-stone-400 text-stone-500"
+  }
+} satisfies Record<MotivoRevision, { texto: string; clases: string }>;
 
 /** Devuelve "Curso 1A" para las comisiones que siguen el formato habitual, o el nombre tal cual. */
 function describirComision(nombre: string) {
@@ -81,6 +98,11 @@ export function DetalleMateria({
         : (d.candidatos.find((c) => c.codigo === elegidos[d.nombreSiu])?.nombre ??
           (elegidos[d.nombreSiu] ? primerApellido(d.nombreSiu) : null))
     ])
+  );
+  const motivos = new Map(
+    nuevos
+      .filter((d) => !elegidos[d.nombreSiu])
+      .map((d) => [normalizarNombre(d.nombreSiu), motivoRevision(d)])
   );
   const IconoResolucion = ICONOS_RESOLUCION[materia.resolucion];
   const describir = RESOLUCIONES[materia.resolucion];
@@ -198,6 +220,7 @@ export function DetalleMateria({
                   key={catedra.docentes.map((d) => d.nombre).join("\n")}
                   catedra={catedra}
                   nombresBase={nombresBase}
+                  motivos={motivos}
                 />
               ))}
             </ul>
@@ -230,10 +253,12 @@ function Seccion({
 
 function FilaCatedra({
   catedra,
-  nombresBase
+  nombresBase,
+  motivos
 }: {
   catedra: Catedra;
   nombresBase: Map<string, string | null>;
+  motivos: Map<string, MotivoRevision>;
 }) {
   const cursos = [...new Set(catedra.comisiones.map(describirComision))];
   return (
@@ -241,7 +266,7 @@ function FilaCatedra({
       <div className="flex min-h-[31px] items-center gap-2">
         <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
-          <NombreCatedra docentes={catedra.docentes} nombresBase={nombresBase} />
+          <NombreCatedra docentes={catedra.docentes} nombresBase={nombresBase} motivos={motivos} />
           <span className="text-sm text-stone-500" title={catedra.comisiones.join("\n")}>
             <ConNumerosMono texto={cursos.join(" · ")} />
           </span>
@@ -253,10 +278,12 @@ function FilaCatedra({
 
 function NombreCatedra({
   docentes,
-  nombresBase
+  nombresBase,
+  motivos
 }: {
   docentes: Docente[];
   nombresBase: Map<string, string | null>;
+  motivos: Map<string, MotivoRevision>;
 }) {
   const unicos = docentes
     .filter(
@@ -268,7 +295,8 @@ function NombreCatedra({
     .map((d) => ({
       ...d,
       rolMapeado: mapearRol(d.rol),
-      nombreBase: nombresBase.get(normalizarNombre(d.nombre)) ?? null
+      nombreBase: nombresBase.get(normalizarNombre(d.nombre)) ?? null,
+      motivo: MOTIVOS[motivos.get(normalizarNombre(d.nombre)) ?? "sin-vinculo"]
     }))
     .sort((a, b) => prioridad(a.rolMapeado) - prioridad(b.rolMapeado));
   return (
@@ -277,8 +305,11 @@ function NombreCatedra({
         <span key={d.nombre}>
           {i > 0 && "-"}
           {d.nombreBase ?? (
-            <span className="inline-block rounded border border-dashed border-stone-400 px-1 leading-5 text-stone-500">
-              <span className="sr-only">Docente pendiente: </span>
+            <span
+              className={`inline-block rounded border border-dashed px-1 leading-5 ${d.motivo.clases}`}
+              title={d.motivo.texto}
+            >
+              <span className="sr-only">Docente pendiente ({d.motivo.texto}): </span>
               {primerApellido(d.nombre)}
             </span>
           )}
