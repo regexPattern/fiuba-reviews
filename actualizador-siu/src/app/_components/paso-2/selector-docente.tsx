@@ -1,5 +1,5 @@
 import { Select } from "@base-ui/react/select";
-import { Check, ChevronDown, Link, Plus, Users } from "@withicons/react/line";
+import { Calculator, Check, ChevronDown, Link, Plus, Sparkles, Users } from "@withicons/react/line";
 import { razonesCandidato, type Candidato, type DocenteRegistrado } from "@/lib/docentes";
 import { DOCENTE_NUEVO } from "@/lib/puntuacion";
 
@@ -11,16 +11,21 @@ function porcentaje(probabilidad: number | undefined) {
   return probabilidad === undefined ? null : `${Math.round(probabilidad * 100)}%`;
 }
 
-function Porcentaje({ probabilidad }: { probabilidad: number | undefined }) {
-  const texto = porcentaje(probabilidad);
-  return texto ? (
+/** Muestra el mayor entre el puntaje determinístico y la probabilidad de la IA, con su origen. */
+function Porcentaje({ puntaje, probabilidad }: { puntaje?: number; probabilidad?: number }) {
+  const esIa = probabilidad !== undefined && (puntaje === undefined || probabilidad > puntaje);
+  const valor = esIa ? probabilidad : puntaje;
+  if (valor === undefined) return null;
+  const Icono = esIa ? Sparkles : Calculator;
+  return (
     <span
-      className="ml-auto shrink-0 pl-2 font-mono text-xs text-stone-500 tabular-nums"
-      title="Probabilidad según la Decisions API"
+      className="ml-auto flex shrink-0 items-center gap-1 text-stone-500"
+      title={esIa ? "Probabilidad según la IA" : "Puntaje por parecido del nombre"}
     >
-      {texto}
+      <span className="w-[4ch] text-right font-mono text-xs tabular-nums">{porcentaje(valor)}</span>
+      <Icono size={12} aria-hidden="true" className={esIa ? "text-fiuba" : undefined} />
     </span>
-  ) : null;
+  );
 }
 
 function IconoRespaldo({ candidato }: { candidato: Candidato }) {
@@ -78,10 +83,9 @@ export function SelectorDocente({
             ) : elegido ? (
               <span className="flex min-w-0 flex-1 items-center gap-1.5" title={elegido.nombre}>
                 <Link size={16} aria-hidden="true" className="shrink-0 text-stone-500" />
-                <span className="truncate">{elegido.nombre}</span>
+                <span className="min-w-0 flex-1 truncate text-left">{elegido.nombre}</span>
                 <span className="shrink-0 font-mono text-stone-500">{elegido.codigoMateria}</span>
-                <IconoRespaldo candidato={elegido} />
-                <Porcentaje probabilidad={elegido.probabilidad} />
+                <Porcentaje puntaje={elegido.puntaje} probabilidad={elegido.probabilidad} />
               </span>
             ) : (
               "Elegir docente…"
@@ -106,12 +110,8 @@ export function SelectorDocente({
             <Select.List>
               <Select.Item value={DOCENTE_NUEVO} className={CLASES_ITEM}>
                 <Plus size={16} aria-hidden="true" className="shrink-0 text-stone-500" />
-                <Select.ItemText>Docente nuevo</Select.ItemText>
-                {probabilidadNuevo !== undefined && (
-                  <span className="ml-auto pl-3 font-mono text-xs text-stone-500 tabular-nums">
-                    {porcentaje(probabilidadNuevo)}
-                  </span>
-                )}
+                <Select.ItemText className="min-w-0 flex-1 truncate">Docente nuevo</Select.ItemText>
+                <Porcentaje probabilidad={probabilidadNuevo} />
                 {indicador}
               </Select.Item>
               {candidatos.length > 0 && (
@@ -136,14 +136,14 @@ export function SelectorDocente({
                       className={CLASES_ITEM}
                     >
                       <Link size={16} aria-hidden="true" className="shrink-0 text-stone-500" />
-                      <Select.ItemText>
+                      <Select.ItemText className="min-w-0 flex-1 truncate">
                         {c.nombre}
-                        <span className="ml-1.5 font-mono text-stone-500">{c.codigoMateria}</span>
                       </Select.ItemText>
                       <IconoRespaldo candidato={c} />
-                      <span className="ml-auto pl-3 font-mono text-xs text-stone-500 tabular-nums">
-                        {Math.round(c.puntaje * 100)}%
+                      <span className="ml-3 shrink-0 font-mono text-stone-500">
+                        {c.codigoMateria}
                       </span>
+                      <Porcentaje puntaje={c.puntaje} probabilidad={c.probabilidad} />
                       {indicador}
                     </Select.Item>
                   ))}
