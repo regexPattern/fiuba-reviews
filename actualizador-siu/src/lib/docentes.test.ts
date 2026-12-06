@@ -326,31 +326,25 @@ describe("cambiosDeRol", () => {
         docente: conRol(registrado("d1", "Sasyk"), "ayudante")
       }
     ];
-    expect(cambiosDeRol(docentes, {})).toEqual([
+    expect(cambiosDeRol(docentes)).toEqual([
       { nombreSiu: "SASYK ROMAN JORGE", anterior: "ayudante", actual: "profesor adjunto" }
     ]);
   });
 
-  it("compara con el candidato elegido y no con los demás", () => {
+  it("ignora a los docentes para revisar", () => {
     const docentes: DocenteEmparejado[] = [
       {
         nombreSiu: "WILK BERNARDO MATIAS",
         rol: "ayudante",
         rolesSiu: ["Ayudante"],
         estado: "nuevo",
-        candidatos: [
-          { ...conRol(registrado("d1", "Wilk"), "ayudante"), puntaje: 1 },
-          { ...conRol(registrado("d2", "Bernardo"), "profesor titular"), puntaje: 0.5 }
-        ]
+        candidatos: [{ ...conRol(registrado("d1", "Wilk"), "profesor titular"), puntaje: 1 }]
       }
     ];
-    expect(cambiosDeRol(docentes, { "WILK BERNARDO MATIAS": "d1" })).toEqual([]);
-    expect(cambiosDeRol(docentes, { "WILK BERNARDO MATIAS": "d2" })).toEqual([
-      { nombreSiu: "WILK BERNARDO MATIAS", anterior: "profesor titular", actual: "ayudante" }
-    ]);
+    expect(cambiosDeRol(docentes)).toEqual([]);
   });
 
-  it("ignora a los docentes sin rol conocido o sin vincular", () => {
+  it("ignora a los docentes sin rol conocido", () => {
     const docentes: DocenteEmparejado[] = [
       {
         nombreSiu: "SOSA MARINA",
@@ -358,15 +352,8 @@ describe("cambiosDeRol", () => {
         rolesSiu: [],
         estado: "registrado",
         docente: conRol(registrado("d1", "Sosa"), "ayudante")
-      },
-      {
-        nombreSiu: "PASTOR VERONICA",
-        rol: "ayudante",
-        rolesSiu: ["Ayudante"],
-        estado: "nuevo",
-        candidatos: [{ ...conRol(registrado("d2", "Pastor"), "profesor adjunto"), puntaje: 1 }]
       }
     ];
-    expect(cambiosDeRol(docentes, {})).toEqual([]);
+    expect(cambiosDeRol(docentes)).toEqual([]);
   });
 });

@@ -293,19 +293,13 @@ export function motivoRevision(
 export type CambioRol = { nombreSiu: string; anterior: Rol; actual: Rol };
 
 /**
- * Devuelve los docentes resueltos cuyo rol en la oferta difiere del que tenía el docente de la base
- * con el que quedaron vinculados.
+ * Devuelve los docentes registrados cuyo rol en la oferta difiere del que tenían en la base. Los que
+ * quedaron para revisar no se incluyen aunque ya tengan un docente elegido: se ven en su sección.
  */
-export function cambiosDeRol(
-  docentes: DocenteEmparejado[],
-  elegidos: Record<string, string>
-): CambioRol[] {
+export function cambiosDeRol(docentes: DocenteEmparejado[]): CambioRol[] {
   return docentes.flatMap((d) => {
-    const vinculado =
-      d.estado === "registrado"
-        ? d.docente
-        : d.candidatos.find((c) => c.codigo === elegidos[d.nombreSiu]);
-    const anterior = vinculado?.rol;
+    if (d.estado !== "registrado") return [];
+    const anterior = d.docente.rol;
     return anterior && d.rol && anterior !== d.rol
       ? [{ nombreSiu: d.nombreSiu, anterior, actual: d.rol }]
       : [];

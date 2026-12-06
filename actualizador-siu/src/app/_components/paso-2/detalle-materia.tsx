@@ -122,7 +122,7 @@ export function DetalleMateria({
       .filter((d) => !elegidos[d.nombreSiu])
       .map((d) => [normalizarNombre(d.nombreSiu), motivoRevision(d)])
   );
-  const cambios = cambiosDeRol(materia.docentes, elegidos);
+  const cambios = cambiosDeRol(materia.docentes);
   const IconoResolucion = ICONOS_RESOLUCION[materia.resolucion];
   const describir = RESOLUCIONES[materia.resolucion];
   return (
