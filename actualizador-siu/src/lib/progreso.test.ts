@@ -59,7 +59,7 @@ describe("restaurarElegidos", () => {
 
 describe("leerProgreso", () => {
   it("devuelve un progreso vacío si lo guardado no se puede leer", () => {
-    const vacio = { elegidos: {}, reasignaciones: {}, probabilidades: {} };
+    const vacio = { elegidos: {}, reasignaciones: {}, nombres: {}, probabilidades: {} };
     expect(leerProgreso(null)).toEqual(vacio);
     expect(leerProgreso("{")).toEqual(vacio);
     expect(leerProgreso('{"elegidos": 1}')).toEqual(vacio);

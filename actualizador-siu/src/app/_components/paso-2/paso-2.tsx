@@ -1,4 +1,5 @@
 import type { MateriaEnRevision } from "@/lib/docentes";
+import { ArrowRight } from "@withicons/react/line";
 import { useEffect, useState } from "react";
 import { filtrarReasignaciones, restaurarElegidos } from "@/lib/progreso";
 import {
@@ -12,7 +13,16 @@ import { cargarProgreso, guardarProgreso } from "../revision-guardada";
 import { DetalleMateria } from "./detalle-materia";
 import { ListaMaterias } from "./lista-materias";
 
-export function Paso2({ materias }: { materias: MateriaEnRevision[] }) {
+export function Paso2({
+  materias,
+  onContinuar
+}: {
+  materias: MateriaEnRevision[];
+  onContinuar: (revision: {
+    elegidos: Record<string, Record<string, string>>;
+    reasignaciones: Record<string, Record<string, string>>;
+  }) => void;
+}) {
   const [codigoActivo, setCodigoActivo] = useState<string>();
   const [elegidos, setElegidos] = useState<Record<string, Record<string, string>>>(() =>
     restaurarElegidos(materias, cargarProgreso().elegidos)
@@ -100,7 +110,7 @@ export function Paso2({ materias }: { materias: MateriaEnRevision[] }) {
   const puntuacion = activa ? puntuaciones[activa.codigo] : undefined;
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col space-y-1 px-6 pt-8">
-      <p className="rotulo text-fiuba-oscuro">Paso 2 de 2</p>
+      <p className="rotulo text-fiuba-oscuro">Paso 2 de 3</p>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <aside className="flex max-h-[45%] min-h-0 shrink-0 flex-col border-b border-stone-200 md:max-h-none md:w-80 md:border-r md:border-b-0">
           <header className="space-y-1 pr-6 pb-4">
@@ -118,6 +128,17 @@ export function Paso2({ materias }: { materias: MateriaEnRevision[] }) {
             revisadas={revisadas}
             onSelect={setCodigoActivo}
           />
+          <footer className="border-t border-stone-200 py-4 pr-6">
+            <button
+              type="button"
+              disabled={revisadas.size < materias.length}
+              className="boton-primario w-full justify-center disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400 disabled:[--relieve:var(--color-stone-300)]"
+              onClick={() => onContinuar({ elegidos, reasignaciones })}
+            >
+              Pasar al paso 3
+              <ArrowRight size={16} aria-hidden="true" className="shrink-0" />
+            </button>
+          </footer>
         </aside>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col pt-6 md:pt-0 md:pl-6">
           {activa ? (

@@ -56,7 +56,7 @@ export function Paso1({
     <main>
       <div className="mx-auto max-w-4xl space-y-8 px-6 pb-6">
         <header className="space-y-1 pt-8">
-          <p className="rotulo text-fiuba-oscuro">Paso 1 de 2</p>
+          <p className="rotulo text-fiuba-oscuro">Paso 1 de 3</p>
           <h1 className="text-2xl/8 font-medium tracking-tight">Resumen de la preparación</h1>
           <p className="text-stone-600">
             Lo que se leyó de las ofertas recibidas y cómo se combinaron para cada materia.

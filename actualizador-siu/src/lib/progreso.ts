@@ -18,6 +18,16 @@ const SchemaProgreso = z.object({
   elegidos: z.record(z.string(), z.record(z.string(), z.string())).default({}),
   /** Elección para la que se confirmó pasar lo del vínculo anterior, por materia y nombre del SIU. */
   reasignaciones: z.record(z.string(), z.record(z.string(), z.string())).default({}),
+  /** Apellidos y nombres de los docentes nuevos, por nombre del SIU. */
+  nombres: z
+    .record(
+      z.string(),
+      z.object({
+        nombre: z.object({ nombres: z.string(), apellidos: z.string() }),
+        esRevisable: z.boolean()
+      })
+    )
+    .default({}),
   probabilidades: z.record(z.string(), z.record(z.string(), z.number().nullable())).default({})
 });
 
@@ -30,7 +40,7 @@ export function leerProgreso(texto: string | null): Progreso {
     const datos = SchemaProgreso.safeParse(JSON.parse(texto ?? "{}"));
     if (datos.success) return datos.data;
   } catch {}
-  return { elegidos: {}, reasignaciones: {}, probabilidades: {} };
+  return { elegidos: {}, reasignaciones: {}, nombres: {}, probabilidades: {} };
 }
 
 /**
