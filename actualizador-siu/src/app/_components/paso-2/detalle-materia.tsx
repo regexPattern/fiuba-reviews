@@ -148,13 +148,17 @@ export function DetalleMateria({
             <span className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
-                className="boton-secundario self-stretch disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400"
+                className="group boton-secundario self-stretch disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400"
                 disabled={!onDeshacerIa}
                 onClick={onDeshacerIa}
                 title="Deshacer la última resolución con IA"
                 aria-label="Deshacer la última resolución con IA"
               >
-                <Undo size={16} aria-hidden="true" className="shrink-0" />
+                <Undo
+                  size={16}
+                  aria-hidden="true"
+                  className="shrink-0 text-stone-500 group-disabled:text-stone-400"
+                />
               </button>
               <button
                 type="button"
