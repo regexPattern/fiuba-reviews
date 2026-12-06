@@ -8,9 +8,6 @@ export async function POST(request: Request) {
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") {
     return Response.json({ mensaje: "Se esperaba JSON." }, { status: 415 });
   }
-  if (!asistente) {
-    return Response.json({ mensaje: "Falta configurar OPENAI_API_KEY." }, { status: 503 });
-  }
   const pedido = SchemaPedidoPuntuacion.safeParse(await request.json().catch(() => null));
   if (!pedido.success) return Response.json({ mensaje: "Pedido inválido." }, { status: 400 });
   try {

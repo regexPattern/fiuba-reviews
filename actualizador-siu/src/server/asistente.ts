@@ -11,9 +11,8 @@ El nombre de la base puede ser solo un apellido. Contrastalo con los demás doce
 El nombreSiu del candidato es histórico: puede estar truncado, mal escrito o vinculado a otra persona. No lo tomes como prueba.
 Los colegas en común y las menciones en reseñas pueden ayudar. La materia y sus equivalencias suelen compartir docentes.`;
 
-/** Devuelve una función que puntúa los pares con la Decisions API, o `null` si falta la clave. */
-export function crearAsistente(): Asistente | null {
-  if (!env.OPENAI_API_KEY) return null;
+/** Devuelve una función que puntúa los pares con la Decisions API. */
+export function crearAsistente(): Asistente {
   const client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
 
   return async ({ materia, docentesSiu, pares }) => {
