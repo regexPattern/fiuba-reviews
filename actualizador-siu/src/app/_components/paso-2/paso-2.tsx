@@ -1,6 +1,6 @@
 import type { MateriaEnRevision } from "@/lib/docentes";
 import { useEffect, useState } from "react";
-import { restaurarElegidos } from "@/lib/progreso";
+import { filtrarReasignaciones, restaurarElegidos } from "@/lib/progreso";
 import {
   aplicarProbabilidades,
   armarPedido,
@@ -17,6 +17,10 @@ export function Paso2({ materias }: { materias: MateriaEnRevision[] }) {
   const [elegidos, setElegidos] = useState<Record<string, Record<string, string>>>(() =>
     restaurarElegidos(materias, cargarProgreso().elegidos)
   );
+  const [reasignacionesMarcadas, setReasignaciones] = useState(
+    () => cargarProgreso().reasignaciones
+  );
+  const reasignaciones = filtrarReasignaciones(elegidos, reasignacionesMarcadas);
   const [puntuaciones, setPuntuaciones] = useState<Record<string, Puntuacion>>(() => {
     const { probabilidades } = cargarProgreso();
     return Object.fromEntries(
@@ -38,13 +42,14 @@ export function Paso2({ materias }: { materias: MateriaEnRevision[] }) {
   useEffect(() => {
     guardarProgreso({
       elegidos,
+      reasignaciones: filtrarReasignaciones(elegidos, reasignacionesMarcadas),
       probabilidades: Object.fromEntries(
         Object.entries(puntuaciones).flatMap(([codigo, p]) =>
           p.estado === "lista" ? [[codigo, p.probabilidades]] : []
         )
       )
     });
-  }, [elegidos, puntuaciones]);
+  }, [elegidos, reasignacionesMarcadas, puntuaciones]);
 
   function resolverConIa(materia: MateriaEnRevision) {
     const { codigo } = materia;
@@ -144,6 +149,19 @@ export function Paso2({ materias }: { materias: MateriaEnRevision[] }) {
                   return {
                     ...actuales,
                     [activa.codigo]: valor ? { ...resto, [nombreSiu]: valor } : resto
+                  };
+                })
+              }
+              reasignados={new Set(Object.keys(reasignaciones[activa.codigo] ?? {}))}
+              onReasignar={(nombreSiu, esReasignado) =>
+                setReasignaciones((actuales) => {
+                  const { [nombreSiu]: _, ...resto } =
+                    filtrarReasignaciones(elegidos, actuales)[activa.codigo] ?? {};
+                  const valor = elegidos[activa.codigo]?.[nombreSiu];
+                  return {
+                    ...actuales,
+                    [activa.codigo]:
+                      esReasignado && valor ? { ...resto, [nombreSiu]: valor } : resto
                   };
                 })
               }

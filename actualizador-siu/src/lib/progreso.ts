@@ -16,6 +16,8 @@ const SchemaProgreso = z.object({
     .optional(),
   /** Elección para cada nombre del SIU, por código de materia. */
   elegidos: z.record(z.string(), z.record(z.string(), z.string())).default({}),
+  /** Elección para la que se confirmó pasar lo del vínculo anterior, por materia y nombre del SIU. */
+  reasignaciones: z.record(z.string(), z.record(z.string(), z.string())).default({}),
   probabilidades: z.record(z.string(), z.record(z.string(), z.number().nullable())).default({})
 });
 
@@ -28,7 +30,7 @@ export function leerProgreso(texto: string | null): Progreso {
     const datos = SchemaProgreso.safeParse(JSON.parse(texto ?? "{}"));
     if (datos.success) return datos.data;
   } catch {}
-  return { elegidos: {}, probabilidades: {} };
+  return { elegidos: {}, reasignaciones: {}, probabilidades: {} };
 }
 
 /**
@@ -59,4 +61,22 @@ export function restaurarElegidos(
     if (Object.keys(validos).length) restaurados[materia.codigo] = validos;
   }
   return restaurados;
+}
+
+/**
+ * Devuelve las reasignaciones que siguen valiendo: las confirmadas para la elección que sigue
+ * vigente. Si después se elige otro docente, la reasignación se descarta.
+ */
+export function filtrarReasignaciones(
+  elegidos: Record<string, Record<string, string>>,
+  reasignaciones: Progreso["reasignaciones"]
+): Record<string, Record<string, string>> {
+  return Object.fromEntries(
+    Object.entries(reasignaciones).flatMap(([codigo, porNombre]) => {
+      const vigentes = Object.entries(porNombre).filter(
+        ([nombreSiu, valor]) => elegidos[codigo]?.[nombreSiu] === valor
+      );
+      return vigentes.length ? [[codigo, Object.fromEntries(vigentes)]] : [];
+    })
+  );
 }

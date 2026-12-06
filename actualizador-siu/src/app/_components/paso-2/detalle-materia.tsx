@@ -78,7 +78,9 @@ export function DetalleMateria({
   onResolverConIa,
   onDeshacerIa,
   elegidos,
-  onElegir
+  onElegir,
+  reasignados,
+  onReasignar
 }: {
   materia: MateriaEnRevision;
   puntuacion: Puntuacion | undefined;
@@ -89,6 +91,9 @@ export function DetalleMateria({
   /** Docente de la base o `DOCENTE_NUEVO` elegido para cada nombre del SIU sin registrar. */
   elegidos: Record<string, string>;
   onElegir: (nombreSiu: string, valor: string) => void;
+  /** Nombres del SIU cuyo docente elegido recibe lo del vínculo anterior. */
+  reasignados: Set<string>;
+  onReasignar: (nombreSiu: string, esReasignado: boolean) => void;
 }) {
   const nuevos = materia.docentes.filter((d) => d.estado === "nuevo");
   const vinculados = nuevos.filter((d) => d.anterior);
@@ -231,6 +236,8 @@ export function DetalleMateria({
               elegidos={elegidos}
               usados={usados}
               onElegir={onElegir}
+              reasignados={reasignados}
+              onReasignar={onReasignar}
             />
           </Seccion>
         )}
@@ -252,6 +259,8 @@ export function DetalleMateria({
               elegidos={elegidos}
               usados={usados}
               onElegir={onElegir}
+              reasignados={reasignados}
+              onReasignar={onReasignar}
             />
           )}
         </Seccion>
@@ -384,12 +393,16 @@ function ListaDocentesNuevos({
   docentes,
   elegidos,
   usados,
-  onElegir
+  onElegir,
+  reasignados,
+  onReasignar
 }: {
   docentes: Extract<DocenteEmparejado, { estado: "nuevo" }>[];
   elegidos: Record<string, string>;
   usados: Set<string>;
   onElegir: (nombreSiu: string, valor: string) => void;
+  reasignados: Set<string>;
+  onReasignar: (nombreSiu: string, esReasignado: boolean) => void;
 }) {
   return (
     <ul className="space-y-3">
@@ -400,6 +413,8 @@ function ListaDocentesNuevos({
           valor={elegidos[docente.nombreSiu] ?? ""}
           usados={usados}
           onElegir={(valor) => onElegir(docente.nombreSiu, valor)}
+          esReasignado={reasignados.has(docente.nombreSiu)}
+          onReasignar={(esReasignado) => onReasignar(docente.nombreSiu, esReasignado)}
         />
       ))}
     </ul>
@@ -410,12 +425,16 @@ function FilaDocenteNuevo({
   docente,
   valor,
   usados,
-  onElegir
+  onElegir,
+  esReasignado,
+  onReasignar
 }: {
   docente: Extract<DocenteEmparejado, { estado: "nuevo" }>;
   valor: string;
   usados: Set<string>;
   onElegir: (valor: string) => void;
+  esReasignado: boolean;
+  onReasignar: (esReasignado: boolean) => void;
 }) {
   const tieneMenciones = docente.candidatos.some((c) => c.menciones?.length);
   const IconoMensaje = tieneMenciones ? MessageSquareDot : MessageCircle;
@@ -487,10 +506,11 @@ function FilaDocenteNuevo({
         // empty:hidden evita que el contenedor vacío sume el gap cuando no hay nada para reasignar.
         <div className="basis-full pl-6 empty:hidden">
           <ReasignarDocente
-            nombreSiu={docente.nombreSiu}
             anterior={docente.anterior}
             valor={valor}
             candidatos={docente.candidatos}
+            esReasignado={esReasignado}
+            onCambiar={onReasignar}
           />
         </div>
       )}

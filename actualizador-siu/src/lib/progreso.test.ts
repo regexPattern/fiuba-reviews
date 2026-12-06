@@ -1,6 +1,6 @@
 import type { DocenteEmparejado, MateriaEnRevision } from "./docentes";
 import { describe, expect, it } from "vitest";
-import { leerProgreso, restaurarElegidos } from "./progreso";
+import { filtrarReasignaciones, leerProgreso, restaurarElegidos } from "./progreso";
 import { DOCENTE_NUEVO } from "./puntuacion";
 
 const candidato = (codigo: string) => ({
@@ -59,9 +59,22 @@ describe("restaurarElegidos", () => {
 
 describe("leerProgreso", () => {
   it("devuelve un progreso vacío si lo guardado no se puede leer", () => {
-    const vacio = { elegidos: {}, probabilidades: {} };
+    const vacio = { elegidos: {}, reasignaciones: {}, probabilidades: {} };
     expect(leerProgreso(null)).toEqual(vacio);
     expect(leerProgreso("{")).toEqual(vacio);
     expect(leerProgreso('{"elegidos": 1}')).toEqual(vacio);
+  });
+});
+
+describe("filtrarReasignaciones", () => {
+  it("descarta las reasignaciones confirmadas para otra elección", () => {
+    const elegidos = { TA001: { "PEREZ JUAN": "d1", "GOMEZ ANA": "d3" } };
+    const reasignaciones = {
+      TA001: { "PEREZ JUAN": "d1", "GOMEZ ANA": "d2" },
+      TA002: { "LOPEZ LUIS": DOCENTE_NUEVO }
+    };
+    expect(filtrarReasignaciones(elegidos, reasignaciones)).toEqual({
+      TA001: { "PEREZ JUAN": "d1" }
+    });
   });
 });
