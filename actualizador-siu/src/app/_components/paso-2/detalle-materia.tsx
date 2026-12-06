@@ -17,6 +17,7 @@ import { formatearCuatrimestre, type Resolucion } from "@/lib/ofertas";
 import { ICONOS_RESOLUCION } from "../iconos-resolucion";
 import { Progreso } from "../progreso";
 import { ContextoDocentes } from "./contexto-docentes";
+import { ReasignarDocente } from "./reasignar-docente";
 import { SelectorDocente } from "./selector-docente";
 
 const CLASES_PILL = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm";
@@ -368,6 +369,16 @@ function FilaDocenteNuevo({
         )}
         {selector}
       </span>
+      {docente.anterior && (
+        <div className="basis-full pl-6">
+          <ReasignarDocente
+            nombreSiu={docente.nombreSiu}
+            anterior={docente.anterior}
+            valor={valor}
+            candidatos={docente.candidatos}
+          />
+        </div>
+      )}
     </li>
   );
 }

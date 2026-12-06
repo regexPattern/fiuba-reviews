@@ -1,8 +1,23 @@
 import "server-only";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { ConflictoReasignacion } from "@/lib/reasignacion";
 import { db, schema } from "@/server/db";
 
 const { calificacionDolly, comentario, docente } = schema;
+
+type Transaccion = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function verificarPares(codigo: string, desde: string | null, conexion: Transaccion) {
+  const pares = await conexion.execute(sql`
+    SELECT 1 FROM comentario c JOIN calificacion_dolly d ON d.codigo = c.codigo_calificacion_dolly
+    WHERE (c.codigo_docente = ${codigo} OR d.codigo_docente = ${codigo}) AND (
+      c.codigo_docente <> d.codigo_docente OR
+      (c.fecha_creacion >= ${desde}) IS TRUE <> ((d.fecha_creacion >= ${desde}) IS TRUE)
+    ) LIMIT 1
+  `);
+  if (pares.length)
+    throw new ConflictoReasignacion("La operación separaría un comentario de su calificación.");
+}
 
 /**
  * Vincula `nombreSiu` al docente `a` dentro de su materia. Si ya estaba vinculado a otro docente
@@ -14,38 +29,46 @@ const { calificacionDolly, comentario, docente } = schema;
  * `fechaVinculo` y lo que no tiene fecha (anterior a febrero de 2026) queda en `de`.
  */
 export async function vincularDocente(
-  { nombreSiu, de, a }: { nombreSiu: string; de: string | null; a: string },
-  conexion: Pick<typeof db, "select" | "update"> = db
+  { nombreSiu, de, a }: { nombreSiu: string; de: string; a: string },
+  conexion: Transaccion
 ) {
-  if (de && de !== a) {
-    const [anterior] = await conexion
-      .select({ fechaVinculo: docente.fechaVinculo })
-      .from(docente)
-      .where(eq(docente.codigo, de));
-    if (anterior?.fechaVinculo) {
-      const desde = anterior.fechaVinculo;
-      await conexion
-        .update(calificacionDolly)
-        .set({ codigoDocente: a })
-        .where(
-          and(eq(calificacionDolly.codigoDocente, de), gte(calificacionDolly.fechaCreacion, desde))
-        );
-      await conexion
-        .update(comentario)
-        .set({ codigoDocente: a })
-        .where(and(eq(comentario.codigoDocente, de), gte(comentario.fechaCreacion, desde)));
-    }
-    // Se desvincula antes de vincular por `docente_codigo_materia_nombre_siu_key`.
+  const [anterior] = await conexion
+    .select({ fechaVinculo: docente.fechaVinculo })
+    .from(docente)
+    .where(eq(docente.codigo, de));
+  if (!anterior?.fechaVinculo)
+    throw new ConflictoReasignacion("El vínculo anterior no tiene fecha de inicio.");
+  const desde = anterior.fechaVinculo;
+  await verificarPares(de, desde, conexion);
+  const calificaciones = await conexion
+    .update(calificacionDolly)
+    .set({ codigoDocente: a })
+    .where(
+      and(eq(calificacionDolly.codigoDocente, de), gte(calificacionDolly.fechaCreacion, desde))
+    )
+    .returning({ codigo: calificacionDolly.codigo });
+  const comentarios = await conexion
+    .update(comentario)
+    .set({ codigoDocente: a })
+    .where(and(eq(comentario.codigoDocente, de), gte(comentario.fechaCreacion, desde)))
+    .returning({ codigo: comentario.codigo });
+  if (comentarios.length) {
     await conexion
       .update(docente)
-      .set({ nombreSiu: null, fechaVinculo: null })
-      .where(eq(docente.codigo, de));
+      .set({ resumenComentarios: null, volumenUltimoResumen: null })
+      .where(inArray(docente.codigo, [de, a]));
   }
-  // Si ya estaba vinculado se conserva la fecha, que es desde donde se movería en otra corrección.
+  // Se desvincula antes de vincular por `docente_codigo_materia_nombre_siu_key`.
+  await conexion
+    .update(docente)
+    .set({ nombreSiu: null, fechaVinculo: null })
+    .where(eq(docente.codigo, de));
+
   await conexion
     .update(docente)
     .set({ nombreSiu, fechaVinculo: sql`now()` })
-    .where(and(eq(docente.codigo, a), sql`${docente.nombreSiu} IS DISTINCT FROM ${nombreSiu}`));
+    .where(eq(docente.codigo, a));
+  return { comentariosMovidos: comentarios.length, calificacionesMovidas: calificaciones.length };
 }
 
 /**
@@ -58,8 +81,9 @@ export async function vincularDocente(
  */
 export async function copiarDocente(
   { codigo, codigoMateria }: { codigo: string; codigoMateria: string },
-  conexion: Pick<typeof db, "insert" | "select" | "execute"> = db
+  conexion: Transaccion
 ) {
+  await verificarPares(codigo, null, conexion);
   const [copia] = await conexion
     .insert(docente)
     .select(
