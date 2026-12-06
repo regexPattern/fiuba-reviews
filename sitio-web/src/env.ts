@@ -1,12 +1,13 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
+import { NIVELES } from "@fiuba-reviews/logger/niveles";
 
 export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
 
     REVALIDATE_SECRET: z.string().min(32),
-    LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+    LOG_LEVEL: z.enum(NIVELES).default("info"),
 
     TURNSTILE_SECRET_KEY: z.string().min(1),
 

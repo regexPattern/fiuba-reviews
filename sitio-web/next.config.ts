@@ -15,7 +15,7 @@ export default async function config(): Promise<NextConfig> {
     : null;
 
   return {
-    transpilePackages: ["@fiuba-reviews/db", "@fiuba-reviews/parser-siu"],
+    transpilePackages: ["@fiuba-reviews/db", "@fiuba-reviews/logger", "@fiuba-reviews/parser-siu"],
     cacheComponents: true,
     partialPrefetching: true,
     typedRoutes: true,

@@ -208,6 +208,9 @@ importers:
       '@fiuba-reviews/db':
         specifier: workspace:*
         version: link:../packages/db
+      '@fiuba-reviews/logger':
+        specifier: workspace:*
+        version: link:../packages/logger
       '@fiuba-reviews/parser-siu':
         specifier: workspace:*
         version: link:../packages/parser-siu
@@ -235,12 +238,6 @@ importers:
       openai:
         specifier: ^7.65.0
         version: 7.65.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7)
-      pino:
-        specifier: ^10.4.0
-        version: 10.4.0
-      pino-pretty:
-        specifier: ^13.2.0
-        version: 13.2.0
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -298,6 +295,22 @@ importers:
         specifier: 'catalog:'
         version: 5.9.3
 
+  packages/logger:
+    dependencies:
+      pino:
+        specifier: ^10.4.0
+        version: 10.4.0
+      pino-pretty:
+        specifier: ^13.2.0
+        version: 13.2.0
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
   packages/parser-siu:
     devDependencies:
       '@types/node':
@@ -321,6 +334,9 @@ importers:
       '@fiuba-reviews/db':
         specifier: workspace:*
         version: link:../packages/db
+      '@fiuba-reviews/logger':
+        specifier: workspace:*
+        version: link:../packages/logger
       '@fiuba-reviews/parser-siu':
         specifier: workspace:*
         version: link:../packages/parser-siu
@@ -375,12 +391,6 @@ importers:
       next:
         specifier: 16.4.6
         version: 16.4.6(@types/node@26.6.6)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      pino:
-        specifier: ^10.4.0
-        version: 10.4.0
-      pino-pretty:
-        specifier: ^13.2.0
-        version: 13.2.0
       posthog-js:
         specifier: ^1.455.4
         version: 1.455.4(@types/react@19.3.0)(react@19.3.0)

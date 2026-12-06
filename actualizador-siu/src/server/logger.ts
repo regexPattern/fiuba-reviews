@@ -1,9 +1,6 @@
 import "server-only";
-import pino from "pino";
-import pretty from "pino-pretty";
 import { env } from "@/env";
+import { crearLogger } from "@fiuba-reviews/logger";
 
-export const logger = pino(
-  { level: env.LOG_LEVEL, base: undefined },
-  pretty({ singleLine: true, translateTime: "SYS:HH:MM:ss" })
-);
+// Corre solo en local, así que siempre se loguea para la terminal.
+export const logger = crearLogger({ nivel: env.LOG_LEVEL, legible: true });
