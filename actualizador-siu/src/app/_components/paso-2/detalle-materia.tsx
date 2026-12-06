@@ -214,7 +214,7 @@ export function DetalleMateria({
           {materia.catedras.length === 0 ? (
             <p className="text-sm text-stone-500">No tiene comisiones de cursada con docentes.</p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="space-y-3">
               {materia.catedras.map((catedra) => (
                 <FilaCatedra
                   key={catedra.docentes.map((d) => d.nombre).join("\n")}
@@ -343,7 +343,7 @@ function ListaDocentesNuevos({
   onElegir: (nombreSiu: string, valor: string) => void;
 }) {
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-3">
       {docentes.map((docente) => (
         <FilaDocenteNuevo
           key={docente.nombreSiu}
@@ -435,7 +435,8 @@ function FilaDocenteNuevo({
         {selector}
       </span>
       {docente.anterior && (
-        <div className="basis-full pl-6">
+        // empty:hidden evita que el contenedor vacío sume el gap cuando no hay nada para reasignar.
+        <div className="basis-full pl-6 empty:hidden">
           <ReasignarDocente
             nombreSiu={docente.nombreSiu}
             anterior={docente.anterior}
