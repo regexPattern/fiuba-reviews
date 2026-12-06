@@ -79,6 +79,11 @@ describe("planificarReasignacion", () => {
       solicitud({ tipo: "existente", docente: groerEquivalente }),
       [er, groer, groerEquivalente]
     ],
+    [
+      "el docente de la equivalencia ya tiene una copia en la materia",
+      solicitud({ tipo: "existente", docente: groerEquivalente }),
+      [er, { ...groerEquivalente, estaCopiado: true }]
+    ],
     ["el alta repetiría un nombre", solicitud({ tipo: "nuevo", nombre: "ER" }), [er]]
   ])("rechaza si %s", (_, pedido, disponibles) => {
     expect(() => planificarReasignacion(pedido, disponibles)).toThrow(ConflictoReasignacion);

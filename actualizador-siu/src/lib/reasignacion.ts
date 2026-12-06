@@ -58,6 +58,9 @@ export function planificarReasignacion(
       }
       return { tipo: "propio", codigo: destino.docente.codigo } as const;
     }
+    if (disponibles.find((d) => d.codigo === destino.docente.codigo)?.estaCopiado) {
+      throw new ConflictoReasignacion("El docente ya tiene una copia en la materia.");
+    }
   }
   const nombreDestino = destino.tipo === "nuevo" ? destino.nombre.trim() : destino.docente.nombre;
   if (propios.some((d) => normalizarNombre(d.nombre) === normalizarNombre(nombreDestino))) {

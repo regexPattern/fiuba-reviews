@@ -99,6 +99,21 @@ describe("emparejarDocentes", () => {
     ).toEqual([["RUIZ VAZQUEZ MARIA MACARENA", ["d3", "d2"]]]);
   });
 
+  it("descarta los docentes de las equivalencias que ya tienen una copia con otro nombre", () => {
+    expect(
+      resumir(
+        emparejarDocentes(
+          "CB001",
+          [siu("PORTOCARRERO MIRANDA MICHAEL PERCY")],
+          [
+            registrado("d1", "Portocarrero", "portocarrero miranda michael"),
+            { ...registrado("d2", "Portocarrero Miranda", null, "61.03"), estaCopiado: true }
+          ]
+        )
+      )
+    ).toEqual([["PORTOCARRERO MIRANDA MICHAEL PERCY", ["d1"]]]);
+  });
+
   it("sigue proponiendo como candidato a un docente ya registrado", () => {
     expect(
       resumir(

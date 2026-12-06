@@ -39,6 +39,11 @@ export type DocenteRegistrado = {
   nombre: string;
   nombreSiu: string | null;
   codigoMateria: string;
+  /**
+   * Indica si el docente de una equivalencia ya tiene una copia en la materia, aunque con otro
+   * nombre: las copias de los planes anteriores a veces quedaron con un solo apellido.
+   */
+  estaCopiado?: boolean;
 };
 
 export type Candidato = DocenteRegistrado & {
@@ -215,7 +220,9 @@ export function emparejarDocentes(
       .map((d) => normalizarNombre(d.nombre))
   );
   const disponibles = registrados.filter(
-    (d) => d.codigoMateria === codigoMateria || !nombresPropios.has(normalizarNombre(d.nombre))
+    (d) =>
+      d.codigoMateria === codigoMateria ||
+      (!d.estaCopiado && !nombresPropios.has(normalizarNombre(d.nombre)))
   );
 
   const conCandidatos = new Map(

@@ -10,7 +10,8 @@ const { catedraDocente, comentario, cuatrimestre, docente, equivalencia, materia
 
 /**
  * Devuelve, por cada materia, sus docentes y los de las materias del plan anterior que tiene como
- * equivalencias.
+ * equivalencias. Los de una equivalencia se marcan como copiados si comparten algún comentario con
+ * uno de la materia.
  */
 export async function getDocentesRegistrados(
   codigos: string[],
@@ -34,14 +35,43 @@ export async function getDocentesRegistrados(
         inArray(equivalencia.codigoMateriaPlanVigente, codigos)
       )
     );
+  const comentarioPropio = alias(comentario, "comentario_propio");
+  const propio = alias(docente, "propio");
+  const copias = await conexion
+    .select({ materia: propio.codigoMateria, codigo: comentario.codigoDocente })
+    .from(equivalencia)
+    .innerJoin(docente, eq(docente.codigoMateria, equivalencia.codigoMateriaPlanAnterior))
+    .innerJoin(comentario, eq(comentario.codigoDocente, docente.codigo))
+    .innerJoin(
+      comentarioPropio,
+      and(
+        eq(comentarioPropio.contenido, comentario.contenido),
+        eq(comentarioPropio.codigoCuatrimestre, comentario.codigoCuatrimestre)
+      )
+    )
+    .innerJoin(
+      propio,
+      and(
+        eq(propio.codigo, comentarioPropio.codigoDocente),
+        eq(propio.codigoMateria, equivalencia.codigoMateriaPlanVigente)
+      )
+    )
+    .where(inArray(equivalencia.codigoMateriaPlanVigente, codigos));
+  const copiados = new Set(copias.map((c) => `${c.materia}\n${c.codigo}`));
+
   const vistos = new Set<string>();
   for (const { materia, ...registrado } of filas) {
     // El left join repite los docentes propios por cada materia que tiene a la suya como anterior.
     for (const destino of [registrado.codigoMateria, materia]) {
+      const clave = `${destino}\n${registrado.codigo}`;
       const lista = destino ? porMateria.get(destino) : undefined;
-      if (!lista || vistos.has(`${destino}\n${registrado.codigo}`)) continue;
-      vistos.add(`${destino}\n${registrado.codigo}`);
-      lista.push(registrado);
+      if (!lista || vistos.has(clave)) continue;
+      vistos.add(clave);
+      lista.push(
+        destino === registrado.codigoMateria
+          ? registrado
+          : { ...registrado, estaCopiado: copiados.has(clave) }
+      );
     }
   }
   return porMateria;
