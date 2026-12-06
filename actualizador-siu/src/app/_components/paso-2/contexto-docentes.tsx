@@ -173,10 +173,18 @@ function Desglose({ candidato, anterior }: { candidato: Candidato; anterior?: Do
   );
 }
 
+const palabrasTexto = (texto: string) => normalizarNombre(texto).split(/[^\p{L}\p{N}]+/u);
+
 function TarjetaContexto({ docente, nombreSiu }: { docente: ContextoDocente; nombreSiu: string }) {
   const restantes = docente.cantidadComentarios - docente.comentarios.length;
-  const menciones = docente.comentarios.filter((c) => c.palabras.length > 0);
-  const otros = docente.comentarios.filter((c) => c.palabras.length === 0);
+  // También se resalta el nombre del candidato para ver si el comentario habla de él.
+  const delNombre = palabrasTexto(docente.nombre).filter((p) => p.length >= 3);
+  const conResaltadas = docente.comentarios.map((c) => {
+    const delComentario = new Set(palabrasTexto(c.contenido));
+    return { ...c, resaltadas: [...c.palabras, ...delNombre.filter((p) => delComentario.has(p))] };
+  });
+  const menciones = conResaltadas.filter((c) => c.resaltadas.length > 0);
+  const otros = conResaltadas.filter((c) => c.resaltadas.length === 0);
   return (
     <article className="space-y-4 border-t border-stone-200 pt-3 text-sm">
       {docente.comentarios.length > 0 ? (
@@ -184,7 +192,7 @@ function TarjetaContexto({ docente, nombreSiu }: { docente: ContextoDocente; nom
           {menciones.length > 0 && (
             <section className="space-y-1">
               <h4 className="rotulo text-stone-500">Posibles menciones a {nombreSiu}</h4>
-              <ListaComentarios comentarios={menciones} nombre={docente.nombre} />
+              <ListaComentarios comentarios={menciones} />
             </section>
           )}
           {otros.length > 0 && (
@@ -192,7 +200,7 @@ function TarjetaContexto({ docente, nombreSiu }: { docente: ContextoDocente; nom
               <h4 className="rotulo text-stone-500">
                 {menciones.length > 0 ? "Otros comentarios" : `Comentarios sobre ${docente.nombre}`}
               </h4>
-              <ListaComentarios comentarios={otros} nombre={docente.nombre} />
+              <ListaComentarios comentarios={otros} />
               {restantes > 0 && (
                 <p className="text-center text-sm text-stone-500">
                   +{restantes} {restantes === 1 ? "comentario" : "comentarios"}
@@ -209,20 +217,14 @@ function TarjetaContexto({ docente, nombreSiu }: { docente: ContextoDocente; nom
 }
 
 function ListaComentarios({
-  comentarios,
-  nombre
+  comentarios
 }: {
-  comentarios: ContextoDocente["comentarios"];
-  nombre: string;
+  comentarios: (ContextoDocente["comentarios"][number] & { resaltadas: string[] })[];
 }) {
-  // También se resalta el nombre del candidato para ver si el comentario habla de él.
-  const delNombre = normalizarNombre(nombre)
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((p) => p.length >= 3);
   return (
     <ul className="-mx-2">
       {comentarios.map((c) => (
-        <Comentario key={c.codigo} {...c} resaltadas={[...c.palabras, ...delNombre]} />
+        <Comentario key={c.codigo} {...c} />
       ))}
     </ul>
   );
