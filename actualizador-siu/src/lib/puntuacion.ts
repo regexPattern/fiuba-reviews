@@ -11,30 +11,10 @@ export const DOCENTE_NUEVO = "nuevo";
 
 /** Límite de preguntas por request de la Decisions API. */
 export const MAX_PREGUNTAS = 400;
-export const MIN_PROBABILIDAD_PRESELECCION = 0.9;
-/** Por debajo, el candidato se oculta salvo que la cátedra o la Decisions API lo respalden. */
-export const MIN_PUNTAJE_SIN_PROBABILIDAD = 0.6;
-/** Desde acá la Decisions API muestra un candidato que por el nombre quedaba oculto. */
-export const MIN_PROBABILIDAD_VISIBLE = 0.2;
-/** Por debajo, la Decisions API veta a un candidato respaldado por la cátedra. */
-export const MIN_PROBABILIDAD_RESPALDADO = 0.5;
+const MIN_PUNTAJE_RESPALDADO = 0.6;
 
-/**
- * Indica si la cátedra respalda al candidato: sigue en ella con alguien con quien ya estaba en la
- * base y el nombre se parece bastante. Las cátedras suelen mantener el plantel, así que al resolver
- * alcanza para preseleccionarlo aunque la Decisions API no esté segura.
- */
 export function esRespaldado(candidato: Candidato) {
-  return !!candidato.colegas?.length && candidato.puntaje >= MIN_PUNTAJE_SIN_PROBABILIDAD;
-}
-
-function esMuyProbable(candidato: Candidato) {
-  const { probabilidad } = candidato;
-  if (probabilidad === undefined) return esRespaldado(candidato);
-  return (
-    probabilidad >= MIN_PROBABILIDAD_PRESELECCION ||
-    (esRespaldado(candidato) && probabilidad >= MIN_PROBABILIDAD_RESPALDADO)
-  );
+  return !!candidato.colegas?.length && candidato.puntaje >= MIN_PUNTAJE_RESPALDADO;
 }
 
 const SchemaCandidato = z.object({
@@ -112,82 +92,66 @@ export async function puntuarPares(
 }
 
 /**
- * Ordena los candidatos de cada docente nuevo según la Decisions API y el respaldo de la
- * cátedra, y devuelve los que se pueden preseleccionar: el único candidato muy probable o
- * respaldado de un docente (contando solo los de la materia, si hay alguno), si ningún otro
- * docente lo tiene también, o `DOCENTE_NUEVO` si no tiene candidatos o es muy probable que no sea
- * ninguno. Sin probabilidades no se preselecciona nada.
+ * Anota las probabilidades sin cambiar los candidatos y propone asignaciones solo si la respuesta
+ * está completa.
  */
 export function aplicarProbabilidades(
   codigoMateria: string,
   docentes: DocenteEmparejado[],
-  probabilidades: Probabilidades | null
+  probabilidades: Probabilidades | null,
+  selecciones: Record<string, string> = {}
 ): { docentes: DocenteEmparejado[]; preseleccionados: Record<string, string> } {
-  const conProbabilidad = docentes.map((docente): DocenteEmparejado => {
-    if (docente.estado !== "nuevo") return docente;
-    const puntuados = docente.candidatos.map((c): Candidato => {
-      const probabilidad = probabilidades?.[clavePar(docente.nombreSiu, c.codigo)];
-      return probabilidad == null ? c : { ...c, probabilidad };
+  const preseleccionados: Record<string, string> = {};
+  const ocupados = new Set(Object.values(selecciones));
+  const opciones: { nombreSiu: string; candidato: Candidato; probabilidad: number }[] = [];
+  const anotados = docentes.map((docente) => {
+    if (docente.estado === "registrado") {
+      ocupados.add(docente.docente.codigo);
+      return docente;
+    }
+    const candidatos = docente.candidatos.map((c) => {
+      const valor = probabilidades?.[clavePar(docente.nombreSiu, c.codigo)];
+      const probabilidad = valor != null && valor >= 0 && valor <= 1 ? valor : undefined;
+      if (probabilidad !== undefined && probabilidad >= 0.5) {
+        opciones.push({ nombreSiu: docente.nombreSiu, candidato: c, probabilidad });
+      }
+      return { ...c, probabilidad };
     });
-    // Solo se estima si la API respondió por todos los candidatos: uno sin respuesta podría ser el
-    // mismo docente.
     const probabilidadNuevo =
-      probabilidades && puntuados.length && puntuados.every((c) => c.probabilidad !== undefined)
-        ? 1 - Math.max(...puntuados.map((c) => c.probabilidad ?? 0))
+      probabilidades && candidatos.every((c) => c.probabilidad !== undefined)
+        ? 1 - Math.max(0, ...candidatos.map((c) => c.probabilidad ?? 0))
         : undefined;
-    // La API puede sumar candidatos pero no ocultar los que ya se veían: se equivoca con los
-    // docentes cargados solo con el apellido.
-    const candidatos = puntuados
-      .filter(
-        (c) =>
-          c.puntaje >= MIN_PUNTAJE_SIN_PROBABILIDAD ||
-          !!c.colegas?.length ||
-          (c.probabilidad ?? 0) >= MIN_PROBABILIDAD_VISIBLE
-      )
-      .toSorted(
-        (a, b) =>
-          (b.probabilidad ?? -1) - (a.probabilidad ?? -1) ||
-          Number(esRespaldado(b)) - Number(esRespaldado(a))
-      );
     return { ...docente, candidatos, probabilidadNuevo };
   });
 
-  const probables = new Map<string, string[]>();
-  for (const docente of conProbabilidad) {
-    if (docente.estado !== "nuevo") continue;
-    for (const c of docente.candidatos) {
-      if (!esMuyProbable(c)) continue;
-      probables.set(c.codigo, [...(probables.get(c.codigo) ?? []), docente.nombreSiu]);
-    }
-  }
-  const preseleccionados: Record<string, string> = {};
-  if (!probabilidades) return { docentes: conProbabilidad, preseleccionados };
-  for (const [i, docente] of conProbabilidad.entries()) {
-    if (docente.estado !== "nuevo") continue;
-    const original = docentes[i];
-    const sinCandidatos = original?.estado === "nuevo" && !original.candidatos.length;
-    // Si la cátedra respalda a alguno pero la API lo descarta, se deja para decidir a mano.
-    if (
-      !docente.candidatos.some(esRespaldado) &&
-      (sinCandidatos || (docente.probabilidadNuevo ?? 0) >= MIN_PROBABILIDAD_PRESELECCION)
-    ) {
-      preseleccionados[docente.nombreSiu] = DOCENTE_NUEVO;
-      continue;
-    }
-    const probablesDelDocente = docente.candidatos.filter(esMuyProbable);
-    // Un `nombre_siu` viejo puede venir de una vinculación equivocada o de un error del SIU (`er
-    // maria gabriela` por `GRÖER MARIA GABRIELA`): se prefiere el nombre de la base más parecido.
-    const parecidos = Map.groupBy(probablesDelDocente, (c) =>
-      puntuarNombres(docente.nombreSiu, c.nombre)
+  if (
+    probabilidades &&
+    anotados.every((d) => d.estado === "registrado" || d.probabilidadNuevo !== undefined)
+  ) {
+    opciones.sort(
+      (a, b) =>
+        b.probabilidad - a.probabilidad ||
+        puntuarNombres(b.nombreSiu, b.candidato.nombre) -
+          puntuarNombres(a.nombreSiu, a.candidato.nombre) ||
+        Number(b.candidato.codigoMateria === codigoMateria) -
+          Number(a.candidato.codigoMateria === codigoMateria)
     );
-    const masParecidos = parecidos.get(Math.max(...parecidos.keys())) ?? [];
-    // El mismo docente suele estar en la materia y en su equivalencia: se prefiere el de la
-    // materia.
-    const propios = masParecidos.filter((c) => c.codigoMateria === codigoMateria);
-    const [unico, ...otros] = propios.length ? propios : masParecidos;
-    if (unico && !otros.length && probables.get(unico.codigo)?.length === 1) {
-      preseleccionados[docente.nombreSiu] = unico.codigo;
+    for (const { nombreSiu, candidato } of opciones) {
+      if (selecciones[nombreSiu] || preseleccionados[nombreSiu] || ocupados.has(candidato.codigo))
+        continue;
+      preseleccionados[nombreSiu] = candidato.codigo;
+      ocupados.add(candidato.codigo);
+    }
+    for (const docente of anotados) {
+      // Perder un candidato por conflicto no es evidencia de que sea nuevo.
+      if (
+        docente.estado === "nuevo" &&
+        !selecciones[docente.nombreSiu] &&
+        (docente.probabilidadNuevo ?? 0) > 0.5
+      ) {
+        preseleccionados[docente.nombreSiu] = DOCENTE_NUEVO;
+      }
     }
   }
-  return { docentes: conProbabilidad, preseleccionados };
+  return { docentes: anotados, preseleccionados };
 }

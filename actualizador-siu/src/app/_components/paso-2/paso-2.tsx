@@ -26,15 +26,16 @@ export function Paso2({ materias }: { materias: MateriaEnRevision[] }) {
     void respuesta.then((puntuacion) => {
       setPuntuaciones((actuales) => ({ ...actuales, [codigo]: puntuacion }));
       if (puntuacion.estado !== "lista") return;
-      const { preseleccionados } = aplicarProbabilidades(
-        codigo,
-        materia.docentes,
-        puntuacion.probabilidades
-      );
-      setElegidos((actuales) => ({
-        ...actuales,
-        [codigo]: { ...preseleccionados, ...actuales[codigo] }
-      }));
+      setElegidos((actuales) => {
+        const selecciones = actuales[codigo] ?? {};
+        const { preseleccionados } = aplicarProbabilidades(
+          codigo,
+          materia.docentes,
+          puntuacion.probabilidades,
+          selecciones
+        );
+        return { ...actuales, [codigo]: { ...preseleccionados, ...selecciones } };
+      });
     });
   }
 

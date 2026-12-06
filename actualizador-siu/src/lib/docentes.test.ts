@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buscarColegas,
   emparejarDocentes,
+  razonesCandidato,
   type DocenteEmparejado,
   type DocenteRegistrado
 } from "./docentes";
@@ -26,30 +27,31 @@ function resumir(emparejados: DocenteEmparejado[]) {
 }
 
 describe("emparejarDocentes", () => {
-  it("toma como registrado al docente de la materia con el mismo nombre_siu, sin importar mayúsculas ni acentos", () => {
-    const [docente] = emparejarDocentes(
-      "CB001",
-      [siu("NUÑEZ NATALIA ELENA")],
-      [registrado("d1", "Nuñez", "nunez natalia elena")]
-    );
-    expect(docente).toMatchObject({ estado: "registrado", docente: { codigo: "d1" } });
+  it("da por registrado un vínculo exacto cuyo nombre comparte una palabra", () => {
+    const anterior = registrado("d1", "Núñez", "nunez natalia elena");
+    expect(emparejarDocentes("CB001", [siu("NUÑEZ NATALIA ELENA")], [anterior])).toMatchObject([
+      { estado: "registrado", docente: anterior }
+    ]);
   });
 
-  it("toma como registrado al docente con un nombre_siu recortado si nadie más lo comparte", () => {
-    expect(
-      resumir(
-        emparejarDocentes(
-          "CB001",
-          [siu("PALACIOS PATRICIA ELIZABETH"), siu("WILK BERNARDO MATIAS")],
-          [
-            registrado("d1", "Palacios", "palacios patricia elizabe"),
-            registrado("d2", "Wilk", "wilk bernardo")
-          ]
-        )
-      )
-    ).toEqual([
-      ["PALACIOS PATRICIA ELIZABETH", "d1"],
-      ["WILK BERNARDO MATIAS", "d2"]
+  it("deja pendiente un vínculo exacto cuyo nombre no comparte ninguna palabra", () => {
+    const anterior = registrado("d1", "Er", "groer federico");
+    expect(emparejarDocentes("CB001", [siu("GROER FEDERICO")], [anterior])).toMatchObject([
+      { estado: "nuevo", anterior }
+    ]);
+  });
+
+  it("deja pendiente un vínculo exacto que solo comparte una partícula", () => {
+    const anterior = registrado("d1", "Di", "di iorio ana");
+    expect(emparejarDocentes("CB001", [siu("DI IORIO ANA")], [anterior])).toMatchObject([
+      { estado: "nuevo", anterior }
+    ]);
+  });
+
+  it.each(["nunez natal"])("deja pendiente el vínculo anterior recortado %s", (alias) => {
+    const anterior = registrado("d1", "Núñez", alias);
+    expect(emparejarDocentes("CB001", [siu("NUÑEZ NATALIA ELENA")], [anterior])).toMatchObject([
+      { estado: "nuevo", anterior, candidatos: [{ codigo: "d1" }] }
     ]);
   });
 
@@ -74,10 +76,13 @@ describe("emparejarDocentes", () => {
       [siu("MONZON NELSON HUGO")],
       [registrado("d1", "Monzon", "monzon nelson hugo", "61.03")]
     );
-    expect(docente).toMatchObject({ estado: "nuevo", candidatos: [{ codigo: "d1", puntaje: 1 }] });
+    expect(docente).toMatchObject({
+      estado: "nuevo",
+      candidatos: [{ codigo: "d1", desglose: { trigramas: 1, cobertura: 1 / 3 } }]
+    });
   });
 
-  it("propone primero los candidatos de la materia y después los de las equivalencias", () => {
+  it("ordena por cobertura y descarta duplicados de las equivalencias", () => {
     expect(
       resumir(
         emparejarDocentes(
@@ -91,10 +96,10 @@ describe("emparejarDocentes", () => {
           ]
         )
       )
-    ).toEqual([["RUIZ VAZQUEZ MARIA MACARENA", ["d3", "d2", "d1"]]]);
+    ).toEqual([["RUIZ VAZQUEZ MARIA MACARENA", ["d3", "d2"]]]);
   });
 
-  it("no propone a los docentes que ya quedaron registrados", () => {
+  it("sigue proponiendo como candidato a un docente ya registrado", () => {
     expect(
       resumir(
         emparejarDocentes(
@@ -105,8 +110,51 @@ describe("emparejarDocentes", () => {
       )
     ).toEqual([
       ["SOSA MARINA", "d1"],
-      ["SOSA MARIA", []]
+      ["SOSA MARIA", ["d1"]]
     ]);
+  });
+
+  it("admite coincidencias solo por palabra o solo por trigramas, pero no por alias", () => {
+    const docentes = emparejarDocentes(
+      "CB001",
+      [siu("GONZALEZ LI")],
+      [
+        registrado("token", "Li Abcdefghijklmnopqrstuvwxyz"),
+        registrado("trigrama", "Gonzales"),
+        registrado("alias", "Wu", "GONZALEZ LI", "61.03")
+      ]
+    );
+    const [d] = docentes;
+    if (d.estado !== "nuevo") throw new Error("Se esperaba un docente pendiente");
+    expect(d.candidatos.map((c) => c.codigo).sort()).toEqual(["token", "trigrama"]);
+    expect(d.candidatos.find((c) => c.codigo === "token")?.desglose?.trigramas).toBeLessThan(0.3);
+  });
+
+  it("conserva el vínculo anterior aun sin parecido ni lugar entre los mejores", () => {
+    const anterior = registrado("previo", "Wu", "PEREZ ANA");
+    const alternativas = Array.from({ length: 6 }, (_, i) => registrado(String(i), "Pérez"));
+    const [d] = emparejarDocentes("CB001", [siu("PEREZ ANA")], [anterior, ...alternativas]);
+    expect(d).toMatchObject({ estado: "nuevo", anterior });
+    if (d.estado !== "nuevo") throw new Error("Se esperaba un docente pendiente");
+    expect(d.candidatos).toHaveLength(5);
+    expect(d.candidatos.at(-1)).toMatchObject({ codigo: "previo", puntaje: 0 });
+  });
+
+  it("suma el respaldo de la cátedra antes de limitar la lista", () => {
+    const oferta = [siu("PEREZ ANA"), siu("DIAZ JOSE")];
+    const colega = registrado("diaz", "Díaz", "DIAZ JOSE");
+    const [d] = emparejarDocentes(
+      "CB001",
+      oferta,
+      [...Array.from({ length: 6 }, (_, i) => registrado(String(i), "Pérez")), colega],
+      [{ docentes: oferta }],
+      new Map([["5", [{ ...colega, nombreSiu: null }]]])
+    );
+    expect(d.estado === "nuevo" && d.candidatos[0]).toMatchObject({
+      codigo: "5",
+      colegas: ["DIAZ JOSE"],
+      desglose: { bonoColegas: 0.15 }
+    });
   });
 
   it("junta los docentes repetidos entre cátedras y se queda con el rol de mayor prioridad", () => {
@@ -184,5 +232,27 @@ describe("buscarColegas", () => {
         { codigo: "g", nombre: "Gonzalez", nombreSiu: "GONZALEZ RODRIGUEZ RAFAEL" }
       ])
     ).toEqual([]);
+  });
+});
+
+describe("razonesCandidato", () => {
+  const base = { codigo: "a", nombre: "Gröer", nombreSiu: "groer f", codigoMateria: "CB002" };
+  const desglose = { trigramas: 0.5, cobertura: 0.5, bonoColegas: 0 };
+
+  it("pone primero la cátedra y después el vínculo anterior", () => {
+    const candidato = { ...base, puntaje: 0.9, colegas: ["PEREZ JUAN"], desglose };
+    expect(razonesCandidato(candidato, base).map((r) => r.tipo)).toEqual(["catedra", "anterior"]);
+  });
+
+  it("distingue el vínculo anterior de un vínculo con otro nombre del SIU", () => {
+    const candidato = { ...base, puntaje: 0.5, desglose };
+    expect(razonesCandidato(candidato).at(-1)).toEqual({
+      tipo: "vinculado",
+      texto: 'Ya vinculado a "groer f"'
+    });
+  });
+
+  it("no da razones a un candidato sin cátedra ni vínculo", () => {
+    expect(razonesCandidato({ ...base, nombreSiu: null, puntaje: 0.3, desglose })).toEqual([]);
   });
 });

@@ -27,7 +27,7 @@ function Numero({ children }: { children: ReactNode }) {
   );
 }
 
-function Anillo({ porcion }: { porcion: number }) {
+export function Anillo({ porcion }: { porcion: number }) {
   return (
     <svg
       width={22}

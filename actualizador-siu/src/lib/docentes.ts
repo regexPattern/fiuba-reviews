@@ -42,8 +42,12 @@ export type DocenteRegistrado = {
 };
 
 export type Candidato = DocenteRegistrado & {
-  /** Parecido de los nombres por trigramas, entre 0 y 1. */
   puntaje: number;
+  desglose?: {
+    trigramas: number;
+    cobertura: number;
+    bonoColegas: number;
+  };
   /** Probabilidad de que sea el mismo docente según la Decisions API, si respondió. */
   probabilidad?: number;
   /** Comentarios suyos que nombran una palabra del SIU que su nombre no tiene, recortados. */
@@ -64,6 +68,7 @@ export type DocenteEmparejado = {
   | { estado: "registrado"; docente: DocenteRegistrado }
   | {
       estado: "nuevo";
+      anterior?: DocenteRegistrado;
       candidatos: Candidato[];
       /** Probabilidad de que no sea ninguno de los candidatos, si la Decisions API respondió. */
       probabilidadNuevo?: number;
@@ -72,18 +77,43 @@ export type DocenteEmparejado = {
 
 export type MateriaEnRevision = MateriaListada & { docentes: DocenteEmparejado[] };
 
-/** Bajo, porque la Decisions API ordena después los candidatos por probabilidad. */
+const BONO_COLEGAS = 0.15;
 export const MIN_PUNTAJE_CANDIDATO = 0.3;
 export const MAX_CANDIDATOS = 5;
+
+const PARTICULAS = new Set([
+  "da",
+  "de",
+  "del",
+  "della",
+  "di",
+  "dos",
+  "du",
+  "la",
+  "las",
+  "le",
+  "lo",
+  "los",
+  "van",
+  "von",
+  "y"
+]);
+
+/** Indica si la palabra alcanza para reconocer un apellido: no es una partícula ni es muy corta. */
+function esPalabraDistintiva(palabra: string) {
+  return palabra.length >= 3 && !PARTICULAS.has(palabra);
+}
+
+function palabrasNombre(texto: string) {
+  return normalizarNombre(texto)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
 
 /** Devuelve los trigramas de un texto como los arma `pg_trgm`: por palabra y con relleno. */
 function trigramas(texto: string) {
   const resultado = new Set<string>();
-  const palabras = normalizarNombre(texto)
-    .toLocaleLowerCase("es")
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
-  for (const palabra of palabras) {
+  for (const palabra of palabrasNombre(texto)) {
     const rellena = `  ${palabra} `;
     for (let i = 0; i + 3 <= rellena.length; i++) resultado.add(rellena.slice(i, i + 3));
   }
@@ -104,8 +134,8 @@ function similitud(a: Set<string>, b: Set<string>) {
  */
 export function puntuarNombres(nombreSiu: string, nombre: string) {
   const objetivo = trigramas(nombre);
-  const palabras = normalizarNombre(nombreSiu).split(" ");
-  const largo = normalizarNombre(nombre).split(" ").length;
+  const palabras = palabrasNombre(nombreSiu);
+  const largo = palabrasNombre(nombre).length;
   let puntaje = similitud(trigramas(nombreSiu), objetivo);
   for (let i = 0; i < palabras.length; i++) {
     for (let j = i + 1; j <= Math.min(palabras.length, i + largo); j++) {
@@ -123,16 +153,13 @@ function esComienzo(guardado: string, actual: string) {
   return guardado.includes(" ") && actual.startsWith(guardado);
 }
 
-/**
- * Empareja los docentes del SIU de una materia con los de la base. Se toma como el mismo docente
- * el de la materia con el mismo `nombre_siu`, o con uno que es el comienzo del actual si no hay
- * otro que también lo sea. Para el resto se proponen candidatos parecidos de la materia y de sus
- * equivalencias, que confirma una persona.
- */
+/** Propone candidatos para revisión, sin confirmar los vínculos anteriores. */
 export function emparejarDocentes(
   codigoMateria: string,
   docentesSiu: Docente[],
-  registrados: DocenteRegistrado[]
+  registrados: DocenteRegistrado[],
+  catedras: { docentes: { nombre: string }[] }[] = [],
+  colegasPorDocente: ReadonlyMap<string, Omit<DocenteRegistrado, "codigoMateria">[]> = new Map()
 ): DocenteEmparejado[] {
   const porNombre = new Map<string, { nombreSiu: string; rolesSiu: string[] }>();
   for (const { nombre, rol } of docentesSiu) {
@@ -164,40 +191,103 @@ export function emparejarDocentes(
     emparejados.set(actual, docente);
     usados.add(docente.codigo);
   }
-  const libres = registrados.filter((d) => !usados.has(d.codigo));
-
-  return [...porNombre].map(([clave, { nombreSiu, rolesSiu }]) => {
+  const todos = [...porNombre].map<DocenteEmparejado>(([clave, { nombreSiu, rolesSiu }]) => {
     const rol = ROLES.find((r) => rolesSiu.some((s) => mapearRol(s) === r)) ?? null;
-    const docente = emparejados.get(clave);
-    if (docente) return { nombreSiu, rol, rolesSiu, estado: "registrado", docente };
-    const candidatos = libres
-      .map((d) => ({
-        ...d,
-        puntaje: Math.max(
-          puntuarNombres(nombreSiu, d.nombre),
-          d.nombreSiu ? puntuarNombres(nombreSiu, d.nombreSiu) : 0
-        ),
-        esPropio: d.codigoMateria === codigoMateria,
-        parecido: similitud(trigramas(nombreSiu), trigramas(d.nombreSiu ?? d.nombre))
-      }))
-      .filter((c) => c.puntaje >= MIN_PUNTAJE_CANDIDATO)
-      // Muchos empatan con solo el apellido; se prefieren los de la materia y los más completos.
-      .toSorted(
-        (a, b) =>
-          b.puntaje - a.puntaje ||
-          Number(b.esPropio) - Number(a.esPropio) ||
-          b.parecido - a.parecido
-      )
-      .slice(0, MAX_CANDIDATOS)
-      .map(({ codigo, nombre, nombreSiu, codigoMateria, puntaje }) => ({
-        codigo,
-        nombre,
-        nombreSiu,
-        codigoMateria,
-        puntaje
-      }));
-    return { nombreSiu, rol, rolesSiu, estado: "nuevo", candidatos };
+    const anterior = emparejados.get(clave);
+    // Solo se da por bueno un vínculo exacto cuyo nombre comparte con el del SIU alguna palabra que
+    // no sea una partícula; los demás ("Er" para GRÖER, "Di" para DI IORIO, recortes del SIU
+    // viejo) se revisan.
+    const palabras = new Set(palabrasNombre(nombreSiu));
+    if (
+      anterior?.nombreSiu &&
+      normalizarNombre(anterior.nombreSiu) === clave &&
+      palabrasNombre(anterior.nombre).some((p) => palabras.has(p) && esPalabraDistintiva(p))
+    )
+      return { nombreSiu, rol, rolesSiu, estado: "registrado", docente: anterior };
+    return { nombreSiu, rol, rolesSiu, estado: "nuevo", anterior, candidatos: [] };
   });
+  const pendientes = todos.filter(
+    (d): d is Extract<DocenteEmparejado, { estado: "nuevo" }> => d.estado === "nuevo"
+  );
+  const nombresPropios = new Set(
+    registrados
+      .filter((d) => d.codigoMateria === codigoMateria)
+      .map((d) => normalizarNombre(d.nombre))
+  );
+  const disponibles = registrados.filter(
+    (d) => d.codigoMateria === codigoMateria || !nombresPropios.has(normalizarNombre(d.nombre))
+  );
+
+  const conCandidatos = new Map(
+    pendientes.map((d) => {
+      const palabras = new Set(palabrasNombre(d.nombreSiu));
+      const ordenados = disponibles
+        .flatMap((docente) => {
+          const tokens = new Set(palabrasNombre(docente.nombre));
+          const palabrasComunes = [...tokens].filter((p) => palabras.has(p));
+          const comunes = palabrasComunes.length;
+          const trigramas = puntuarNombres(d.nombreSiu, docente.nombre);
+          if (
+            !comunes &&
+            trigramas < MIN_PUNTAJE_CANDIDATO &&
+            docente.codigo !== d.anterior?.codigo
+          )
+            return [];
+          const cobertura = comunes / Math.max(1, palabras.size, tokens.size);
+          const colegas = buscarColegas(
+            d.nombreSiu,
+            catedras,
+            todos,
+            colegasPorDocente.get(docente.codigo) ?? []
+          );
+          const bonoColegas = colegas.length ? BONO_COLEGAS : 0;
+          return [
+            {
+              ...docente,
+              puntaje: Math.min(1, (trigramas + cobertura) / 2 + bonoColegas),
+              desglose: { trigramas, cobertura, bonoColegas },
+              colegas
+            }
+          ];
+        })
+        .sort(
+          (a, b) =>
+            b.puntaje - a.puntaje ||
+            b.desglose.bonoColegas - a.desglose.bonoColegas ||
+            a.codigo.localeCompare(b.codigo)
+        );
+      const candidatos = ordenados.slice(0, MAX_CANDIDATOS);
+      const anterior = ordenados.find((c) => c.codigo === d.anterior?.codigo);
+      if (anterior && !candidatos.includes(anterior)) candidatos[MAX_CANDIDATOS - 1] = anterior;
+      return [d.nombreSiu, { ...d, candidatos }] as const;
+    })
+  );
+  return todos.map((d) => conCandidatos.get(d.nombreSiu) ?? d);
+}
+
+export type Razon = {
+  tipo: "catedra" | "anterior" | "vinculado";
+  texto: string;
+  detalle?: string;
+};
+
+/** Devuelve las señales del candidato que no se leen en su nombre: cátedra y vínculos con el SIU. */
+export function razonesCandidato(candidato: Candidato, anterior?: DocenteRegistrado): Razon[] {
+  const razones: Razon[] = [];
+  const colegas = candidato.colegas ?? [];
+  if (colegas.length)
+    razones.push({
+      tipo: "catedra",
+      texto: `Comparte cátedra con ${colegas.length === 1 ? "1 docente" : `${colegas.length} docentes`}`,
+      detalle: colegas.join(", ")
+    });
+  if (candidato.nombreSiu)
+    razones.push(
+      candidato.codigo === anterior?.codigo
+        ? { tipo: "anterior", texto: `Vinculado antes a "${candidato.nombreSiu}"` }
+        : { tipo: "vinculado", texto: `Ya vinculado a "${candidato.nombreSiu}"` }
+    );
+  return razones;
 }
 
 /**
@@ -212,6 +302,7 @@ export function buscarColegas(
   docentes: DocenteEmparejado[],
   colegasBase: Omit<DocenteRegistrado, "codigoMateria">[]
 ): string[] {
+  if (!colegasBase.length) return [];
   const propio = normalizarNombre(nombreSiu);
   const conocidos = new Set(
     colegasBase.flatMap((c) => [
@@ -230,11 +321,12 @@ export function buscarColegas(
   return docentes.flatMap((d) => {
     const clave = normalizarNombre(d.nombreSiu);
     if (!companeros.has(clave)) return [];
+    const previo = d.estado === "registrado" ? d.docente : d.anterior;
     const esColega =
       conocidos.has(`siu:${clave}`) ||
-      (d.estado === "registrado" &&
-        (conocidos.has(d.docente.codigo) ||
-          conocidos.has(`nombre:${normalizarNombre(d.docente.nombre)}`)));
+      (previo &&
+        (conocidos.has(previo.codigo) ||
+          conocidos.has(`nombre:${normalizarNombre(previo.nombre)}`)));
     return esColega ? [d.nombreSiu] : [];
   });
 }

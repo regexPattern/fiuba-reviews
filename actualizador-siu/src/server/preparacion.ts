@@ -4,7 +4,7 @@ import type { MateriaOfertada } from "@/lib/ofertas";
 import type { MateriaPreparada, Preparacion } from "@/lib/preparacion";
 import { sincronizarCodigos, type MateriaConCodigo, type ResumenCodigos } from "@/lib/codigos";
 import { resumirMenciones } from "@/lib/contexto";
-import { buscarColegas, emparejarDocentes } from "@/lib/docentes";
+import { emparejarDocentes } from "@/lib/docentes";
 import { enTransaccion } from "@/server/db";
 import {
   getColegasDocentes,
@@ -53,6 +53,9 @@ async function emparejarMaterias(
     ...new Set(materias.flatMap((m) => buscados(m.codigo)))
   ]);
 
+  const colegas = await getColegasDocentes([
+    ...new Set([...registrados.values()].flat().map((d) => d.codigo))
+  ]);
   const emparejadas = materias.map((materia) => {
     const { codigo, nombre, cuatrimestre, carreras, catedras, resolucion } = materia;
     const docentesSiu = catedras.flatMap((c) => c.docentes);
@@ -66,7 +69,7 @@ async function emparejarMaterias(
       docentes: Object.fromEntries(
         buscados(materia.codigo).map((codigo) => [
           codigo,
-          emparejarDocentes(codigo, docentesSiu, registrados.get(codigo) ?? [])
+          emparejarDocentes(codigo, docentesSiu, registrados.get(codigo) ?? [], catedras, colegas)
         ])
       )
     };
@@ -81,10 +84,7 @@ async function emparejarMaterias(
       )
     )
   ];
-  const [comentarios, colegas] = await Promise.all([
-    getComentariosDocentes(candidatos),
-    getColegasDocentes(candidatos)
-  ]);
+  const comentarios = await getComentariosDocentes(candidatos);
 
   return emparejadas.map((materia) => ({
     ...materia,
@@ -101,12 +101,6 @@ async function emparejarMaterias(
                     d.nombreSiu,
                     c.nombre,
                     comentarios.get(c.codigo) ?? []
-                  ),
-                  colegas: buscarColegas(
-                    d.nombreSiu,
-                    materia.catedras,
-                    docentes,
-                    colegas.get(c.codigo) ?? []
                   )
                 }))
               }

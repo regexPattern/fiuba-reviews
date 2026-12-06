@@ -3,8 +3,8 @@ import type { Catedra } from "@/lib/ofertas";
 import type { Docente } from "@fiuba-reviews/parser-siu";
 import type { ReactNode } from "react";
 import { Dialog } from "@base-ui/react/dialog";
-import { MessageSquare, MessageSquareDot } from "@withicons/react/duo";
 import { AlertTriangle, CalendarDays, ChevronRight, Close, Sparkles } from "@withicons/react/line";
+import { MessageCircle, MessageSquareDot } from "@withicons/react/plush";
 import {
   mapearRol,
   ROLES,
@@ -89,7 +89,7 @@ export function DetalleMateria({
     <div className="relative -mt-5 -ml-1 min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain pr-5 pb-8 pl-1 md:-ml-6 md:pl-6">
       {/* El fondo arranca opaco arriba para que el texto que sube se desvanezca en vez de
           cortarse contra el borde superior del blur. */}
-      <header className="sticky top-0 z-10 -mr-5 -ml-1 space-y-3 border-b border-stone-300 bg-linear-to-b from-white to-white/75 pt-5 pr-5 pb-4 pl-1 backdrop-blur-xl md:-ml-6 md:pl-6">
+      <header className="sticky top-0 z-10 -mr-5 -ml-1 space-y-3 border-b border-stone-200 bg-linear-to-b from-white to-white/75 pt-5 pr-5 pb-4 pl-1 backdrop-blur-xl md:-ml-6 md:pl-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h2 className="flex min-w-0 items-baseline gap-3 text-2xl/8 font-medium tracking-tight text-stone-900">
             <span className="shrink-0 font-mono font-normal text-stone-500">{materia.codigo}</span>
@@ -137,7 +137,7 @@ export function DetalleMateria({
         </section>
 
         <Seccion
-          titulo="Docentes sin registrar"
+          titulo="Docentes para revisar"
           contador={
             <Progreso
               resueltos={nuevos.filter((d) => elegidos[d.nombreSiu]).length}
@@ -152,7 +152,7 @@ export function DetalleMateria({
               </p>
             )}
             {nuevos.length === 0 ? (
-              <p className="text-sm text-stone-500">Todos los docentes están registrados.</p>
+              <p className="text-sm text-stone-500">No hay docentes para revisar.</p>
             ) : (
               <ul className="space-y-2">
                 {nuevos.map((docente) => (
@@ -296,13 +296,14 @@ function FilaDocenteNuevo({
   onElegir: (valor: string) => void;
 }) {
   const tieneMenciones = docente.candidatos.some((c) => c.menciones?.length);
-  const IconoMensaje = tieneMenciones ? MessageSquareDot : MessageSquare;
+  const IconoMensaje = tieneMenciones ? MessageSquareDot : MessageCircle;
   const selector = (
     <SelectorDocente
       nombreSiu={docente.nombreSiu}
       valor={valor}
       candidatos={docente.candidatos}
       probabilidadNuevo={docente.probabilidadNuevo}
+      anterior={docente.anterior}
       usados={usados}
       onChange={onElegir}
     />
@@ -311,14 +312,22 @@ function FilaDocenteNuevo({
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <div className="flex min-w-0 items-center gap-2">
         <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
-        <NombreDocente docente={docente} />
+        <div>
+          <NombreDocente docente={docente} />
+          {docente.anterior && (
+            <p className="text-sm text-stone-500">
+              Vínculo anterior: {docente.anterior.nombre} ({docente.anterior.codigoMateria})
+            </p>
+          )}
+        </div>
       </div>
       <span className="ml-auto flex items-center gap-2">
         {docente.candidatos.length > 0 && (
           <Dialog.Root>
             <Dialog.Trigger
               className="boton text-fiuba transition-colors hover:text-fiuba-oscuro data-popup-open:text-fiuba-oscuro motion-reduce:transition-none"
-              aria-label={`Contexto de los candidatos para ${docente.nombreSiu}${tieneMenciones ? " (hay comentarios que lo nombran)" : ""}`}
+              title="Ver desglose del ranking y comentarios"
+              aria-label={`Ranking y contexto de los candidatos para ${docente.nombreSiu}${tieneMenciones ? " (hay comentarios que lo nombran)" : ""}`}
             >
               <IconoMensaje size={16} aria-hidden="true" />
             </Dialog.Trigger>
@@ -347,7 +356,11 @@ function FilaDocenteNuevo({
                   </span>
                 </header>
                 <div className="min-h-0 overflow-y-auto p-4">
-                  <ContextoDocentes nombreSiu={docente.nombreSiu} candidatos={docente.candidatos} />
+                  <ContextoDocentes
+                    nombreSiu={docente.nombreSiu}
+                    candidatos={docente.candidatos}
+                    anterior={docente.anterior}
+                  />
                 </div>
               </Dialog.Popup>
             </Dialog.Portal>
