@@ -25,7 +25,6 @@ export function MateriaShell({
 }) {
   const shellRef = useRef<HTMLDivElement>(null);
   const barraRef = useRef<HTMLDivElement>(null);
-  const mainRef = useRef<HTMLDivElement>(null);
   const [drawerAbierto, setDrawerAbierto] = useState(false);
 
   useLayoutEffect(() => {
@@ -51,15 +50,14 @@ export function MateriaShell({
 
   function handleNavigate() {
     setDrawerAbierto(false);
-    mainRef.current?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
   }
 
   return (
     <ShellContext value={{ onNavigate: handleNavigate }}>
-      <div className="min-h-[calc(100dvh-var(--header-height))] bg-white md:-mt-(--header-height) md:min-h-0">
-        <div ref={shellRef} data-app-shell className="mx-auto flex max-w-6xl md:h-dvh">
-          <aside className="hidden min-h-0 w-80 shrink-0 flex-col border-r border-stone-300 pt-(--header-height) md:flex">
+      <div className="min-h-[calc(100dvh-var(--header-height))] bg-white">
+        <div ref={shellRef} data-app-shell className="mx-auto flex min-h-[inherit] max-w-6xl">
+          <aside className="sticky top-(--header-height) hidden h-[calc(100dvh-var(--header-height))] w-80 shrink-0 flex-col self-start border-r border-stone-300 md:flex">
             {sidebar}
           </aside>
 
@@ -108,12 +106,7 @@ export function MateriaShell({
               </Drawer.Root>
             </div>
 
-            <div
-              ref={mainRef}
-              className="flex min-w-0 flex-1 flex-col md:mt-(--header-height) md:min-h-0 md:overflow-y-auto"
-            >
-              <main className="min-w-0 flex-1">{children}</main>
-            </div>
+            <main className="min-w-0 flex-1">{children}</main>
           </div>
         </div>
       </div>
