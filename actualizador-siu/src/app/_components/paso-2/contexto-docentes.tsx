@@ -90,7 +90,7 @@ export function ContextoDocentes({
                 {estado.mensaje}
               </p>
             ) : docente ? (
-              <TarjetaContexto docente={docente} nombreSiu={nombreSiu} colegas={c.colegas} />
+              <TarjetaContexto docente={docente} nombreSiu={nombreSiu} />
             ) : (
               <p className="text-sm text-stone-500">
                 {estado.tipo === "cargando" ? "Cargando comentarios…" : "Sin contexto disponible."}
@@ -173,37 +173,12 @@ function Desglose({ candidato, anterior }: { candidato: Candidato; anterior?: Do
   );
 }
 
-function TarjetaContexto({
-  docente,
-  nombreSiu,
-  colegas = []
-}: {
-  docente: ContextoDocente;
-  nombreSiu: string;
-  colegas: string[] | undefined;
-}) {
+function TarjetaContexto({ docente, nombreSiu }: { docente: ContextoDocente; nombreSiu: string }) {
   const restantes = docente.cantidadComentarios - docente.comentarios.length;
   const menciones = docente.comentarios.filter((c) => c.palabras.length > 0);
   const otros = docente.comentarios.filter((c) => c.palabras.length === 0);
   return (
     <article className="space-y-4 border-t border-stone-200 pt-3 text-sm">
-      {colegas.length > 0 && (
-        <section className="space-y-1">
-          <h4 className="rotulo text-stone-500">Sigue en cátedra con</h4>
-          <ul className="flex flex-wrap gap-1.5">
-            {colegas.map((c) => (
-              <li
-                key={c}
-                className="rounded-full border border-fiuba/40 bg-fiuba/10 px-2.5 py-0.5 text-stone-900"
-                title={`Compartía cátedra con ${docente.nombre} en la base y hoy está en la de ${nombreSiu}`}
-              >
-                {c}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       {docente.comentarios.length > 0 ? (
         <>
           {menciones.length > 0 && (
