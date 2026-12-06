@@ -129,13 +129,13 @@ export function DetalleMateria({
       {/* El fondo arranca opaco arriba para que el texto que sube se desvanezca en vez de
           cortarse contra el borde superior del blur. */}
       <header className="sticky top-0 z-10 -mr-5 -ml-1 space-y-3 border-b border-stone-200 bg-linear-to-b from-white to-white/75 pt-5 pr-5 pb-4 pl-1 backdrop-blur-xl md:-ml-6 md:pl-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h2 className="flex min-w-0 items-baseline gap-3 text-2xl/8 font-medium tracking-tight text-stone-900">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="flex min-w-0 flex-1 items-baseline gap-3 text-2xl/8 font-medium tracking-tight text-stone-900">
             <span className="shrink-0 font-mono font-normal text-stone-500">{materia.codigo}</span>
             <span className="min-w-0">{materia.nombre}</span>
           </h2>
           {onResolverConIa && (
-            <span className="flex items-center gap-2">
+            <span className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
                 className="boton-secundario self-stretch disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400"
