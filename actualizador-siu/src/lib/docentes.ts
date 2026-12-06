@@ -281,9 +281,7 @@ export function emparejarDocentes(
 export type MotivoRevision = "recortado" | "nombre-distinto" | "sin-vinculo";
 
 /** Devuelve el motivo por el que el docente queda para revisar. */
-export function motivoRevision(
-  docente: Extract<DocenteEmparejado, { estado: "nuevo" }>
-): MotivoRevision {
+export function motivoRevision(docente: Pendiente): MotivoRevision {
   if (!docente.anterior) return "sin-vinculo";
   return normalizarNombre(docente.anterior.nombreSiu ?? "") === normalizarNombre(docente.nombreSiu)
     ? "nombre-distinto"
@@ -306,14 +304,21 @@ export function cambiosDeRol(docentes: DocenteEmparejado[]): CambioRol[] {
   });
 }
 
+/** Docente del SIU que queda para revisar, con lo justo para explicar por qué. */
+type Pendiente = { nombreSiu: string; anterior?: DocenteRegistrado };
+
 export type Razon = {
-  tipo: "catedra" | "anterior" | "vinculado";
+  tipo: "catedra" | "anterior" | "vinculado" | "revision";
   texto: string;
   detalle?: string;
 };
 
-/** Devuelve las señales del candidato que no se leen en su nombre: cátedra y vínculos con el SIU. */
-export function razonesCandidato(candidato: Candidato, anterior?: DocenteRegistrado): Razon[] {
+/**
+ * Devuelve las señales del candidato que no se leen en su nombre: cátedra, vínculos con el SIU y,
+ * si es el del vínculo anterior, por qué ese vínculo no se dio por bueno.
+ */
+export function razonesCandidato(candidato: Candidato, pendiente?: Pendiente): Razon[] {
+  const anterior = pendiente?.anterior;
   const razones: Razon[] = [];
   const colegas = candidato.colegas ?? [];
   if (colegas.length)
@@ -327,6 +332,20 @@ export function razonesCandidato(candidato: Candidato, anterior?: DocenteRegistr
       candidato.codigo === anterior?.codigo
         ? { tipo: "anterior", texto: `Vinculado antes a "${candidato.nombreSiu}"` }
         : { tipo: "vinculado", texto: `Ya vinculado a "${candidato.nombreSiu}"` }
+    );
+  if (pendiente && candidato.codigo === anterior?.codigo)
+    razones.push(
+      motivoRevision(pendiente) === "recortado"
+        ? {
+            tipo: "revision",
+            texto: "Posible cambio de nombre en el SIU",
+            detalle: `El SIU viejo lo recortaba ("${candidato.nombreSiu}") y ahora es "${pendiente.nombreSiu}". Como no coinciden exacto, el vínculo no se da por bueno.`
+          }
+        : {
+            tipo: "revision",
+            texto: `Posible error: "${candidato.nombre}" no se parece al nombre del SIU`,
+            detalle: `El vínculo con "${pendiente.nombreSiu}" es exacto, pero "${candidato.nombre}" no comparte con él ninguna palabra que no sea una partícula o muy corta.`
+          }
     );
   return razones;
 }

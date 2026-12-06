@@ -1,7 +1,7 @@
 "use client";
 
 import type { ContextoDocente } from "@/lib/contexto";
-import { History, Link, Quote, Users } from "@withicons/react/plush";
+import { AlertTriangle, History, Link, Quote, Users } from "@withicons/react/plush";
 import { useEffect, useState } from "react";
 import {
   razonesCandidato,
@@ -84,7 +84,7 @@ export function ContextoDocentes({
                 <Anillo porcion={c.puntaje} />
               </p>
             </header>
-            <Desglose candidato={c} anterior={anterior} />
+            <Desglose candidato={c} pendiente={{ nombreSiu, anterior }} />
             {estado.tipo === "error" ? (
               <p role="alert" className="text-sm text-yellow-800">
                 {estado.mensaje}
@@ -106,7 +106,8 @@ export function ContextoDocentes({
 const ICONOS_RAZON = {
   catedra: Users,
   anterior: History,
-  vinculado: Link
+  vinculado: Link,
+  revision: AlertTriangle
 } satisfies Record<Razon["tipo"], unknown>;
 
 const porcentaje = (valor: number) => `${Math.round(valor * 100)}%`;
@@ -125,8 +126,14 @@ function Senal({ etiqueta, valor, titulo }: { etiqueta: string; valor: string; t
   );
 }
 
-function Desglose({ candidato, anterior }: { candidato: Candidato; anterior?: DocenteRegistrado }) {
-  const razones = razonesCandidato(candidato, anterior);
+function Desglose({
+  candidato,
+  pendiente
+}: {
+  candidato: Candidato;
+  pendiente: { nombreSiu: string; anterior?: DocenteRegistrado };
+}) {
+  const razones = razonesCandidato(candidato, pendiente);
   const { desglose } = candidato;
   return (
     <div className="space-y-3 text-sm">
@@ -135,7 +142,15 @@ function Desglose({ candidato, anterior }: { candidato: Candidato; anterior?: Do
           {razones.map(({ tipo, texto, detalle }) => {
             const Icono = ICONOS_RAZON[tipo];
             return (
-              <li key={tipo} title={detalle} className={CLASES_PILL}>
+              <li
+                key={tipo}
+                title={detalle}
+                className={
+                  tipo === "revision"
+                    ? "inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-amber-50 px-3 py-1 text-sm text-amber-800"
+                    : CLASES_PILL
+                }
+              >
                 <Icono size={14} aria-hidden="true" className="shrink-0" />
                 {texto}
               </li>

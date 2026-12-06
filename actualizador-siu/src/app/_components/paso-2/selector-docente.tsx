@@ -120,7 +120,7 @@ export function SelectorDocente({
                       disabled={usados.has(c.codigo) && valor !== c.codigo}
                       title={[
                         c.nombreSiu && `SIU viejo: ${c.nombreSiu}`,
-                        ...razonesCandidato(c, anterior).map((r) => r.texto),
+                        ...razonesCandidato(c, { nombreSiu, anterior }).map((r) => r.texto),
                         `Probabilidad: ${Math.round(c.puntaje * 100)}%`,
                         c.probabilidad !== undefined &&
                           `Probabilidad según la IA: ${porcentaje(c.probabilidad)}`

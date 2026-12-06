@@ -262,7 +262,32 @@ describe("razonesCandidato", () => {
 
   it("pone primero la cátedra y después el vínculo anterior", () => {
     const candidato = { ...base, puntaje: 0.9, colegas: ["PEREZ JUAN"], desglose };
-    expect(razonesCandidato(candidato, base).map((r) => r.tipo)).toEqual(["catedra", "anterior"]);
+    expect(
+      razonesCandidato(candidato, { nombreSiu: "GROER F", anterior: base }).map((r) => r.tipo)
+    ).toEqual(["catedra", "anterior", "revision"]);
+  });
+
+  it("explica que el vínculo anterior no se confirma porque el nombre del SIU cambió", () => {
+    const candidato = { ...base, puntaje: 0.5, desglose };
+    expect(
+      razonesCandidato(candidato, { nombreSiu: "GROER FEDERICO", anterior: base }).at(-1)
+    ).toMatchObject({ tipo: "revision", texto: "Posible cambio de nombre en el SIU" });
+  });
+
+  it("explica que el vínculo anterior no se confirma porque el nombre no se parece", () => {
+    const anterior = { ...base, nombre: "Er" };
+    const candidato = { ...anterior, puntaje: 0.5, desglose };
+    expect(razonesCandidato(candidato, { nombreSiu: "GROER F", anterior }).at(-1)).toMatchObject({
+      tipo: "revision",
+      texto: 'Posible error: "Er" no se parece al nombre del SIU'
+    });
+  });
+
+  it("no explica la revisión en un candidato que no es el del vínculo anterior", () => {
+    const candidato = { ...base, codigo: "b", puntaje: 0.5, desglose };
+    expect(
+      razonesCandidato(candidato, { nombreSiu: "GROER F", anterior: base }).map((r) => r.tipo)
+    ).not.toContain("revision");
   });
 
   it("distingue el vínculo anterior de un vínculo con otro nombre del SIU", () => {
