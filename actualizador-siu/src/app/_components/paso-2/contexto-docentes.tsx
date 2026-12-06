@@ -1,7 +1,8 @@
 "use client";
 
 import type { ContextoDocente } from "@/lib/contexto";
-import { AlertTriangle, History, Link, Quote, Users } from "@withicons/react/plush";
+import { AlertTriangle, History, Link, Users } from "@withicons/react/line";
+import { Quote } from "@withicons/react/plush";
 import { useEffect, useState } from "react";
 import {
   razonesCandidato,

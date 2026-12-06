@@ -1,5 +1,5 @@
 import type { Candidato, DocenteRegistrado } from "@/lib/docentes";
-import { AlertTriangle } from "@withicons/react/plush";
+import { AlertTriangle } from "@withicons/react/line";
 import { DOCENTE_NUEVO } from "@/lib/puntuacion";
 
 type Destino = { nombre: string; codigoMateria?: string };

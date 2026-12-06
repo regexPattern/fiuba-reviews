@@ -1,5 +1,6 @@
 import type { Resolucion } from "@/lib/ofertas";
-import { CheckCheck, GitCompare, GitFork, Sprout } from "@withicons/react/plush";
+import { GitCompare, GitFork } from "@withicons/react/line";
+import { CheckCheck, Sprout } from "@withicons/react/plush";
 
 export const ICONOS_RESOLUCION = {
   "oferta-mas-reciente": Sprout,
