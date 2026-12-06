@@ -1,6 +1,6 @@
 import type { MateriaListada } from "./ofertas";
 import type { Docente } from "@fiuba-reviews/parser-siu";
-import { normalizarNombre } from "./nombres";
+import { esRecorte, normalizarNombre } from "./nombres";
 
 /** Roles de `prioridad_rol`, de mayor a menor prioridad. */
 export const ROLES = [
@@ -157,14 +157,6 @@ export function puntuarNombres(nombreSiu: string, nombre: string) {
   return puntaje;
 }
 
-/**
- * Indica si el `nombre_siu` guardado es el comienzo del actual. El SIU viejo recortaba los nombres
- * (`palacios patricia elizabe`) o mostraba solo el primer nombre (`wilk bernardo`).
- */
-function esComienzo(guardado: string, actual: string) {
-  return guardado.includes(" ") && actual.startsWith(guardado);
-}
-
 /** Propone candidatos para revisión, sin confirmar los vínculos anteriores. */
 export function emparejarDocentes(
   codigoMateria: string,
@@ -194,10 +186,10 @@ export function emparejarDocentes(
   const sinEmparejar = [...porNombre.keys()].filter((clave) => !emparejados.has(clave));
   for (const { docente, clave } of propios) {
     if (usados.has(docente.codigo)) continue;
-    const [actual, ...otros] = sinEmparejar.filter((c) => esComienzo(clave, c));
+    const [actual, ...otros] = sinEmparejar.filter((c) => esRecorte(clave, c));
     if (!actual || otros.length) continue;
     const rivales = propios.filter(
-      (p) => p.docente !== docente && !usados.has(p.docente.codigo) && esComienzo(p.clave, actual)
+      (p) => p.docente !== docente && !usados.has(p.docente.codigo) && esRecorte(p.clave, actual)
     );
     if (rivales.length) continue;
     emparejados.set(actual, docente);
@@ -281,7 +273,7 @@ export function emparejarDocentes(
 
 /**
  * Motivo por el que un docente del SIU queda para revisar:
- * - `recortado`: estaba vinculado con un nombre del SIU viejo, recortado o sin el segundo nombre.
+ * - `recortado`: estaba vinculado con un nombre del SIU viejo, recortado al principio o al final.
  * - `nombre-distinto`: el vínculo es exacto, pero el nombre de la base no comparte ninguna palabra
  *   distintiva con el del SIU ("Er" para GROER).
  * - `sin-vinculo`: no estaba vinculado a ningún docente de la materia.

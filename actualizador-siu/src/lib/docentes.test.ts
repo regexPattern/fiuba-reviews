@@ -51,12 +51,15 @@ describe("emparejarDocentes", () => {
     ]);
   });
 
-  it.each(["nunez natal"])("deja pendiente el vínculo anterior recortado %s", (alias) => {
-    const anterior = registrado("d1", "Núñez", alias);
-    expect(emparejarDocentes("CB001", [siu("NUÑEZ NATALIA ELENA")], [anterior])).toMatchObject([
-      { estado: "nuevo", anterior, candidatos: [{ codigo: "d1" }] }
-    ]);
-  });
+  it.each(["nunez natal", "ez natalia elena"])(
+    "deja pendiente el vínculo anterior recortado %s",
+    (alias) => {
+      const anterior = registrado("d1", "Núñez", alias);
+      expect(emparejarDocentes("CB001", [siu("NUÑEZ NATALIA ELENA")], [anterior])).toMatchObject([
+        { estado: "nuevo", anterior, candidatos: [{ codigo: "d1" }] }
+      ]);
+    }
+  );
 
   it("deja para confirmar un nombre_siu recortado que es el comienzo de varios docentes", () => {
     expect(

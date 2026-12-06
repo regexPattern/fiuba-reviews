@@ -1,6 +1,6 @@
 import type { DocenteRegistrado } from "./docentes";
 import { z } from "zod";
-import { normalizarNombre } from "./nombres";
+import { esRecorte, normalizarNombre } from "./nombres";
 
 const texto = z.string().refine((s) => s.trim().length > 0);
 const SchemaDocente = z.object({
@@ -45,7 +45,7 @@ export function planificarReasignacion(
   const titulares = propios.filter((d) => {
     if (!d.nombreSiu) return false;
     const alias = normalizarNombre(d.nombreSiu);
-    return alias === nombre || (alias.includes(" ") && nombre.startsWith(alias));
+    return alias === nombre || esRecorte(alias, nombre);
   });
   if (titulares.length !== 1 || titulares[0]?.codigo !== anterior.codigo) {
     throw new ConflictoReasignacion("No hay un único vínculo anterior para ese nombre del SIU.");

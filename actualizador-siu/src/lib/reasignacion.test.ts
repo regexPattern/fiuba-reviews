@@ -54,8 +54,8 @@ describe("planificarReasignacion", () => {
     });
   });
 
-  it("acepta un vínculo anterior recortado por el SIU viejo", () => {
-    const recortado = docente("4", "Er", "groer fed");
+  it.each(["groer fed", "er federico"])("acepta el vínculo anterior recortado %s", (alias) => {
+    const recortado = docente("4", "Er", alias);
     expect(
       planificarReasignacion(solicitud({ tipo: "existente", docente: groer }, recortado), [
         recortado,
