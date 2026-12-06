@@ -3,9 +3,17 @@ import type { Catedra } from "@/lib/ofertas";
 import type { Docente } from "@fiuba-reviews/parser-siu";
 import type { ReactNode } from "react";
 import { Dialog } from "@base-ui/react/dialog";
-import { AlertTriangle, CalendarDays, ChevronRight, Close, Sparkles } from "@withicons/react/line";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarDays,
+  ChevronRight,
+  Close,
+  Sparkles
+} from "@withicons/react/line";
 import { MessageCircle, MessageSquareDot } from "@withicons/react/plush";
 import {
+  cambiosDeRol,
   mapearRol,
   motivoRevision,
   ROLES,
@@ -104,6 +112,7 @@ export function DetalleMateria({
       .filter((d) => !elegidos[d.nombreSiu])
       .map((d) => [normalizarNombre(d.nombreSiu), motivoRevision(d)])
   );
+  const cambios = cambiosDeRol(materia.docentes, elegidos);
   const IconoResolucion = ICONOS_RESOLUCION[materia.resolucion];
   const describir = RESOLUCIONES[materia.resolucion];
   return (
@@ -154,12 +163,31 @@ export function DetalleMateria({
       </header>
 
       <div className="space-y-10 pt-6">
-        <section>
-          <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
-            Docentes resueltos
-            <Progreso resueltos={resueltos.length} total={materia.docentes.length} />
-          </h3>
-        </section>
+        <Seccion
+          titulo="Docentes resueltos"
+          contador={<Progreso resueltos={resueltos.length} total={materia.docentes.length} />}
+        >
+          {cambios.length > 0 && (
+            <ul className="space-y-3">
+              {cambios.map((cambio) => (
+                <li key={cambio.nombreSiu} className="flex min-h-[31px] items-center gap-2">
+                  <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
+                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+                    <span className="text-base tracking-tight text-stone-900">
+                      {cambio.nombreSiu}
+                    </span>
+                    <span className="flex items-center gap-1.5 text-sm text-stone-500">
+                      <span className="sr-only">Cambia de rol: </span>
+                      {cambio.anterior}
+                      <ArrowRight size={14} aria-label="a" className="shrink-0 text-stone-400" />
+                      <span className="text-stone-900">{cambio.actual}</span>
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Seccion>
 
         {puntuacion?.estado === "error" && (
           <p role="alert" className="text-sm text-yellow-800">

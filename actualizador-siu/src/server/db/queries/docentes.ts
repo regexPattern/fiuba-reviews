@@ -1,12 +1,13 @@
 import "server-only";
-import type { DocenteRegistrado } from "@/lib/docentes";
 import { and, desc, eq, inArray, ne, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { seleccionarComentarios, type ContextoDocente } from "@/lib/contexto";
+import { rolPrincipal, type DocenteRegistrado } from "@/lib/docentes";
 import { formatearCuatrimestre } from "@/lib/ofertas";
 import { db, schema } from "@/server/db";
 
-const { catedraDocente, comentario, cuatrimestre, docente, equivalencia, materia } = schema;
+const { catedra, catedraDocente, comentario, cuatrimestre, docente, equivalencia, materia } =
+  schema;
 
 /**
  * Devuelve, por cada materia, sus docentes y los de las materias del plan anterior que tiene como
@@ -58,6 +59,7 @@ export async function getDocentesRegistrados(
     )
     .where(inArray(equivalencia.codigoMateriaPlanVigente, codigos));
   const copiados = new Set(copias.map((c) => `${c.materia}\n${c.codigo}`));
+  const roles = await getRolesDocentes([...new Set(filas.map((f) => f.codigo))], conexion);
 
   const vistos = new Set<string>();
   for (const { materia, ...registrado } of filas) {
@@ -67,14 +69,33 @@ export async function getDocentesRegistrados(
       const lista = destino ? porMateria.get(destino) : undefined;
       if (!lista || vistos.has(clave)) continue;
       vistos.add(clave);
+      const conRol = { ...registrado, rol: roles.get(registrado.codigo) ?? null };
       lista.push(
         destino === registrado.codigoMateria
-          ? registrado
-          : { ...registrado, estaCopiado: copiados.has(clave) }
+          ? conRol
+          : { ...conRol, estaCopiado: copiados.has(clave) }
       );
     }
   }
   return porMateria;
+}
+
+/** Devuelve el rol de mayor prioridad de cada docente entre sus cátedras activas. */
+async function getRolesDocentes(codigos: string[], conexion: Pick<typeof db, "select">) {
+  const porDocente = new Map<string, (string | null)[]>();
+  if (!codigos.length) return new Map<string, ReturnType<typeof rolPrincipal>>();
+  const filas = await conexion
+    .select({ codigoDocente: catedraDocente.codigoDocente, rol: catedraDocente.rol })
+    .from(catedraDocente)
+    .innerJoin(
+      catedra,
+      and(eq(catedra.codigo, catedraDocente.codigoCatedra), eq(catedra.activa, true))
+    )
+    .where(inArray(catedraDocente.codigoDocente, codigos));
+  for (const { codigoDocente, rol } of filas) {
+    porDocente.set(codigoDocente, [...(porDocente.get(codigoDocente) ?? []), rol]);
+  }
+  return new Map([...porDocente].map(([codigo, roles]) => [codigo, rolPrincipal(roles)]));
 }
 
 /** Devuelve los docentes con los que cada uno compartió alguna cátedra, activa o no. */

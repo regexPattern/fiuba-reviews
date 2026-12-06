@@ -33,12 +33,19 @@ export function mapearRol(rolSiu: string | null): Rol | null {
   return REGLAS_ROL.find(([regla]) => regla.test(rol))?.[1] ?? null;
 }
 
+/** Devuelve el rol de mayor prioridad entre los del SIU o de la base, o `null` si no hay. */
+export function rolPrincipal(roles: (string | null)[]): Rol | null {
+  return ROLES.find((r) => roles.some((s) => mapearRol(s) === r)) ?? null;
+}
+
 /** Docente de la base, de la materia o de una de sus equivalencias del plan anterior. */
 export type DocenteRegistrado = {
   codigo: string;
   nombre: string;
   nombreSiu: string | null;
   codigoMateria: string;
+  /** El de mayor prioridad entre sus cátedras activas, antes de aplicar la oferta. */
+  rol?: Rol | null;
   /**
    * Indica si el docente de una equivalencia ya tiene una copia en la materia, aunque con otro
    * nombre: las copias de los planes anteriores a veces quedaron con un solo apellido.
@@ -197,7 +204,7 @@ export function emparejarDocentes(
     usados.add(docente.codigo);
   }
   const todos = [...porNombre].map<DocenteEmparejado>(([clave, { nombreSiu, rolesSiu }]) => {
-    const rol = ROLES.find((r) => rolesSiu.some((s) => mapearRol(s) === r)) ?? null;
+    const rol = rolPrincipal(rolesSiu);
     const anterior = emparejados.get(clave);
     // Solo se da por bueno un vínculo exacto cuyo nombre comparte con el del SIU alguna palabra que
     // no sea una partícula; los demás ("Er" para GRÖER, "Di" para DI IORIO, recortes del SIU
@@ -289,6 +296,28 @@ export function motivoRevision(
   return normalizarNombre(docente.anterior.nombreSiu ?? "") === normalizarNombre(docente.nombreSiu)
     ? "nombre-distinto"
     : "recortado";
+}
+
+export type CambioRol = { nombreSiu: string; anterior: Rol; actual: Rol };
+
+/**
+ * Devuelve los docentes resueltos cuyo rol en la oferta difiere del que tenía el docente de la base
+ * con el que quedaron vinculados.
+ */
+export function cambiosDeRol(
+  docentes: DocenteEmparejado[],
+  elegidos: Record<string, string>
+): CambioRol[] {
+  return docentes.flatMap((d) => {
+    const vinculado =
+      d.estado === "registrado"
+        ? d.docente
+        : d.candidatos.find((c) => c.codigo === elegidos[d.nombreSiu]);
+    const anterior = vinculado?.rol;
+    return anterior && d.rol && anterior !== d.rol
+      ? [{ nombreSiu: d.nombreSiu, anterior, actual: d.rol }]
+      : [];
+  });
 }
 
 export type Razon = {

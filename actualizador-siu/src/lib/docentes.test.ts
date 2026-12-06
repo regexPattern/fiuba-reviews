@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   buscarColegas,
+  cambiosDeRol,
   emparejarDocentes,
   motivoRevision,
   razonesCandidato,
+  rolPrincipal,
   type DocenteEmparejado,
   type DocenteRegistrado
 } from "./docentes";
@@ -293,5 +295,75 @@ describe("motivoRevision", () => {
 
   it("distingue un docente sin vínculo en la materia", () => {
     expect(motivo("WILK BERNARDO MATIAS", registrado("d1", "Wilk"))).toBe("sin-vinculo");
+  });
+});
+
+describe("rolPrincipal", () => {
+  it("elige el rol de mayor prioridad entre variantes del SIU", () => {
+    expect(rolPrincipal(["Ayudante 1ro", null, "JTP", "Profesor Adjunto"])).toBe(
+      "profesor adjunto"
+    );
+  });
+
+  it("devuelve null si ningún rol se reconoce", () => {
+    expect(rolPrincipal([null, "Coordinador"])).toBeNull();
+  });
+});
+
+describe("cambiosDeRol", () => {
+  const conRol = (d: DocenteRegistrado, rol: DocenteRegistrado["rol"]) => ({ ...d, rol });
+
+  it("informa el cambio de un docente registrado", () => {
+    const docentes: DocenteEmparejado[] = [
+      {
+        nombreSiu: "SASYK ROMAN JORGE",
+        rol: "profesor adjunto",
+        rolesSiu: ["Profesor Adjunto"],
+        estado: "registrado",
+        docente: conRol(registrado("d1", "Sasyk"), "ayudante")
+      }
+    ];
+    expect(cambiosDeRol(docentes, {})).toEqual([
+      { nombreSiu: "SASYK ROMAN JORGE", anterior: "ayudante", actual: "profesor adjunto" }
+    ]);
+  });
+
+  it("compara con el candidato elegido y no con los demás", () => {
+    const docentes: DocenteEmparejado[] = [
+      {
+        nombreSiu: "WILK BERNARDO MATIAS",
+        rol: "ayudante",
+        rolesSiu: ["Ayudante"],
+        estado: "nuevo",
+        candidatos: [
+          { ...conRol(registrado("d1", "Wilk"), "ayudante"), puntaje: 1 },
+          { ...conRol(registrado("d2", "Bernardo"), "profesor titular"), puntaje: 0.5 }
+        ]
+      }
+    ];
+    expect(cambiosDeRol(docentes, { "WILK BERNARDO MATIAS": "d1" })).toEqual([]);
+    expect(cambiosDeRol(docentes, { "WILK BERNARDO MATIAS": "d2" })).toEqual([
+      { nombreSiu: "WILK BERNARDO MATIAS", anterior: "profesor titular", actual: "ayudante" }
+    ]);
+  });
+
+  it("ignora a los docentes sin rol conocido o sin vincular", () => {
+    const docentes: DocenteEmparejado[] = [
+      {
+        nombreSiu: "SOSA MARINA",
+        rol: null,
+        rolesSiu: [],
+        estado: "registrado",
+        docente: conRol(registrado("d1", "Sosa"), "ayudante")
+      },
+      {
+        nombreSiu: "PASTOR VERONICA",
+        rol: "ayudante",
+        rolesSiu: ["Ayudante"],
+        estado: "nuevo",
+        candidatos: [{ ...conRol(registrado("d2", "Pastor"), "profesor adjunto"), puntaje: 1 }]
+      }
+    ];
+    expect(cambiosDeRol(docentes, {})).toEqual([]);
   });
 });
