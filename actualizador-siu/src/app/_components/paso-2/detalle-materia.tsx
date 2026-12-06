@@ -27,6 +27,7 @@ import { normalizarNombre } from "@/lib/nombres";
 import { formatearCuatrimestre, type Resolucion } from "@/lib/ofertas";
 import { ICONOS_RESOLUCION } from "../iconos-resolucion";
 import { Progreso } from "../progreso";
+import { TextoAlternado } from "../texto-alternado";
 import { ContextoDocentes } from "./contexto-docentes";
 import { ReasignarDocente } from "./reasignar-docente";
 import { SelectorDocente } from "./selector-docente";
@@ -153,7 +154,11 @@ export function DetalleMateria({
                 onClick={onResolverConIa}
               >
                 <Sparkles size={16} aria-hidden="true" className="shrink-0 text-fiuba" />
-                {puntuacion?.estado === "cargando" ? "Resolviendo…" : "Resolver con IA"}
+                <TextoAlternado
+                  esAlternativo={puntuacion?.estado === "cargando"}
+                  texto="Resolver con IA"
+                  alternativo="Resolviendo…"
+                />
               </button>
             </span>
           )}

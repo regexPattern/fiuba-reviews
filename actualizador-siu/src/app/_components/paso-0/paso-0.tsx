@@ -1,5 +1,6 @@
 import { AlertCircle, Play } from "@withicons/react/line";
 import { SpinnerCarga } from "../spinner-carga";
+import { TextoAlternado } from "../texto-alternado";
 
 export function Paso0({
   estaPreparando,
@@ -35,7 +36,11 @@ export function Paso0({
         ) : (
           <Play size={16} aria-hidden="true" className="shrink-0" />
         )}
-        {estaPreparando ? "Preparando…" : "Preparar las ofertas"}
+        <TextoAlternado
+          esAlternativo={estaPreparando}
+          texto="Preparar las ofertas"
+          alternativo="Preparando…"
+        />
       </button>
       {error && (
         <p role="alert" className="flex items-start gap-2 text-sm text-red-700">
