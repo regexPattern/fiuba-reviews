@@ -98,11 +98,6 @@ export function SelectorDocente({
         >
           <Select.Popup className="max-h-(--available-height) min-w-(--anchor-width) origin-(--transform-origin) overflow-y-auto relieve bg-white p-1 text-sm transition-[transform,opacity] duration-150 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
             <Select.List>
-              {valor && (
-                <Select.Item value="" className={CLASES_ITEM}>
-                  <Select.ItemText>Dejar pendiente</Select.ItemText>
-                </Select.Item>
-              )}
               <Select.Item value={DOCENTE_NUEVO} className={CLASES_ITEM}>
                 <Plus size={16} aria-hidden="true" className="shrink-0 text-stone-500" />
                 <Select.ItemText>Docente nuevo</Select.ItemText>
