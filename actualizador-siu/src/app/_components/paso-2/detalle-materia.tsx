@@ -9,7 +9,8 @@ import {
   CalendarDays,
   ChevronRight,
   Close,
-  Sparkles
+  Sparkles,
+  Undo
 } from "@withicons/react/line";
 import { MessageCircle, MessageSquareDot } from "@withicons/react/plush";
 import {
@@ -74,6 +75,7 @@ export function DetalleMateria({
   materia,
   puntuacion,
   onResolverConIa,
+  onDeshacerIa,
   elegidos,
   onElegir
 }: {
@@ -81,6 +83,8 @@ export function DetalleMateria({
   puntuacion: Puntuacion | undefined;
   /** No se pasa si no hay docentes nuevos. */
   onResolverConIa: (() => void) | undefined;
+  /** No se pasa si no hay una resolución con IA para deshacer. */
+  onDeshacerIa: (() => void) | undefined;
   /** Docente de la base o `DOCENTE_NUEVO` elegido para cada nombre del SIU sin registrar. */
   elegidos: Record<string, string>;
   onElegir: (nombreSiu: string, valor: string) => void;
@@ -130,16 +134,28 @@ export function DetalleMateria({
             <span className="min-w-0">{materia.nombre}</span>
           </h2>
           {onResolverConIa && (
-            <button
-              type="button"
-              className="boton-ia boton-secundario"
-              aria-busy={puntuacion?.estado === "cargando"}
-              disabled={puntuacion?.estado === "cargando"}
-              onClick={onResolverConIa}
-            >
-              <Sparkles size={16} aria-hidden="true" className="shrink-0 text-fiuba" />
-              {puntuacion?.estado === "cargando" ? "Resolviendo…" : "Resolver con IA"}
-            </button>
+            <span className="flex items-center gap-2">
+              <button
+                type="button"
+                className="boton-secundario self-stretch disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400"
+                disabled={!onDeshacerIa}
+                onClick={onDeshacerIa}
+                title="Deshacer la última resolución con IA"
+                aria-label="Deshacer la última resolución con IA"
+              >
+                <Undo size={16} aria-hidden="true" className="shrink-0" />
+              </button>
+              <button
+                type="button"
+                className="boton-ia boton-secundario"
+                aria-busy={puntuacion?.estado === "cargando"}
+                disabled={puntuacion?.estado === "cargando"}
+                onClick={onResolverConIa}
+              >
+                <Sparkles size={16} aria-hidden="true" className="shrink-0 text-fiuba" />
+                {puntuacion?.estado === "cargando" ? "Resolviendo…" : "Resolver con IA"}
+              </button>
+            </span>
           )}
         </div>
         <p className="flex flex-wrap items-center gap-2">

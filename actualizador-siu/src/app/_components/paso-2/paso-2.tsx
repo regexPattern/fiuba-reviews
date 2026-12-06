@@ -14,11 +14,19 @@ export function Paso2({ materias }: { materias: MateriaEnRevision[] }) {
   const [codigoActivo, setCodigoActivo] = useState<string>();
   const [elegidos, setElegidos] = useState<Record<string, Record<string, string>>>({});
   const [puntuaciones, setPuntuaciones] = useState<Record<string, Puntuacion>>({});
+  /** Estado de cada materia antes de su última resolución con IA, para poder deshacerla. */
+  const [previos, setPrevios] = useState<
+    Record<
+      string,
+      { elegidos: Record<string, string> | undefined; puntuacion: Puntuacion | undefined }
+    >
+  >({});
 
   function resolverConIa(materia: MateriaEnRevision) {
     const { codigo } = materia;
     if (puntuaciones[codigo]?.estado === "cargando") return;
     const pedido = armarPedido(materia);
+    const previo = { elegidos: elegidos[codigo], puntuacion: puntuaciones[codigo] };
     setPuntuaciones((actuales) => ({ ...actuales, [codigo]: { estado: "cargando" } }));
     const respuesta: Promise<Puntuacion> = pedido
       ? puntuar(pedido)
@@ -26,6 +34,7 @@ export function Paso2({ materias }: { materias: MateriaEnRevision[] }) {
     void respuesta.then((puntuacion) => {
       setPuntuaciones((actuales) => ({ ...actuales, [codigo]: puntuacion }));
       if (puntuacion.estado !== "lista") return;
+      setPrevios((actuales) => ({ ...actuales, [codigo]: previo }));
       setElegidos((actuales) => {
         const selecciones = actuales[codigo] ?? {};
         const { preseleccionados } = aplicarProbabilidades(
@@ -37,6 +46,18 @@ export function Paso2({ materias }: { materias: MateriaEnRevision[] }) {
         return { ...actuales, [codigo]: { ...preseleccionados, ...selecciones } };
       });
     });
+  }
+
+  function deshacerResolucion(codigo: string) {
+    const previo = previos[codigo];
+    if (!previo) return;
+    const restaurar = <T,>(actuales: Record<string, T>, valor: T | undefined) => {
+      const { [codigo]: _, ...resto } = actuales;
+      return valor === undefined ? resto : { ...resto, [codigo]: valor };
+    };
+    setElegidos((actuales) => restaurar(actuales, previo.elegidos));
+    setPuntuaciones((actuales) => restaurar(actuales, previo.puntuacion));
+    setPrevios((actuales) => restaurar(actuales, undefined));
   }
 
   const activa = materias.find((m) => m.codigo === codigoActivo) ?? materias[0];
@@ -85,6 +106,11 @@ export function Paso2({ materias }: { materias: MateriaEnRevision[] }) {
               onResolverConIa={
                 activa.docentes.some((d) => d.estado === "nuevo")
                   ? () => resolverConIa(activa)
+                  : undefined
+              }
+              onDeshacerIa={
+                previos[activa.codigo] && puntuacion?.estado !== "cargando"
+                  ? () => deshacerResolucion(activa.codigo)
                   : undefined
               }
               elegidos={elegidos[activa.codigo] ?? {}}
