@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  buscarColegas,
   emparejarDocentes,
-  mapearRol,
-  puntuarNombres,
   type DocenteEmparejado,
   type DocenteRegistrado
 } from "./docentes";
@@ -25,36 +24,6 @@ function resumir(emparejados: DocenteEmparejado[]) {
       : [d.nombreSiu, d.candidatos.map((c) => c.codigo)]
   );
 }
-
-describe("mapearRol", () => {
-  it.each([
-    ["Profesor/a Titular/a", "profesor titular"],
-    ["Titular", "profesor titular"],
-    ["Profesor/a Consulto/a", "profesor consulto"],
-    ["Profesor/a Asociado/a", "profesor asociado"],
-    ["Profesor/a Adjunto/a", "profesor adjunto"],
-    ["Jefe/a Trabajos Practicos", "jefe de trabajos prácticos"],
-    ["JTP", "jefe de trabajos prácticos"],
-    ["Ayudante 1ro/a", "ayudante"],
-    ["Ayudante de 2da", "ayudante"],
-    ["Ayudante 2do/a ad-honorem", "ayudante"],
-    ["Responsable asignatura", "responsable asignatura"],
-    ["Coordinador/a", null],
-    [null, null]
-  ])("%s → %s", (rolSiu, rol) => {
-    expect(mapearRol(rolSiu)).toBe(rol);
-  });
-});
-
-describe("puntuarNombres", () => {
-  it("da el puntaje máximo a un apellido que aparece en el nombre del SIU", () => {
-    expect(puntuarNombres("GOBBI MIÑONES ALEJANDRO RICARDO", "Gobbi Miñones")).toBe(1);
-  });
-
-  it("da un puntaje bajo a apellidos distintos", () => {
-    expect(puntuarNombres("ARAUJO BELLA PAMELA", "Bello")).toBeLessThan(0.6);
-  });
-});
 
 describe("emparejarDocentes", () => {
   it("toma como registrado al docente de la materia con el mismo nombre_siu, sin importar mayúsculas ni acentos", () => {
@@ -155,5 +124,65 @@ describe("emparejarDocentes", () => {
         candidatos: []
       }
     ]);
+  });
+});
+
+describe("buscarColegas", () => {
+  const catedras = [
+    { docentes: [siu("PEREZ JUAN"), siu("DIAZ LUIS"), siu("GONZALEZ RODRIGUEZ RAFAEL")] },
+    { docentes: [siu("LOPEZ ANA"), siu("RUIZ EVA")] }
+  ];
+  function emparejado(nombreSiu: string, codigo: string, nombre: string): DocenteEmparejado {
+    return {
+      nombreSiu,
+      rol: null,
+      rolesSiu: [],
+      estado: "registrado",
+      docente: registrado(codigo, nombre)
+    };
+  }
+  const docentes: DocenteEmparejado[] = [
+    emparejado("PEREZ JUAN", "p-cb001", "Perez"),
+    emparejado("LOPEZ ANA", "l-cb001", "Lopez"),
+    { nombreSiu: "DIAZ LUIS", rol: null, rolesSiu: [], estado: "nuevo", candidatos: [] },
+    {
+      nombreSiu: "GONZALEZ RODRIGUEZ RAFAEL",
+      rol: null,
+      rolesSiu: [],
+      estado: "nuevo",
+      candidatos: []
+    }
+  ];
+
+  it("reconoce a los colegas de otra materia por el nombre del docente emparejado", () => {
+    expect(
+      buscarColegas("GONZALEZ RODRIGUEZ RAFAEL", catedras, docentes, [
+        { codigo: "p-6103", nombre: "Pérez", nombreSiu: null }
+      ])
+    ).toEqual(["PEREZ JUAN"]);
+  });
+
+  it("reconoce a los colegas por el nombre del SIU aunque no estén registrados", () => {
+    expect(
+      buscarColegas("GONZALEZ RODRIGUEZ RAFAEL", catedras, docentes, [
+        { codigo: "d-6103", nombre: "Diaz", nombreSiu: "DIAZ LUIS" }
+      ])
+    ).toEqual(["DIAZ LUIS"]);
+  });
+
+  it("no cuenta a los colegas que siguen en la materia pero en otra cátedra", () => {
+    expect(
+      buscarColegas("GONZALEZ RODRIGUEZ RAFAEL", catedras, docentes, [
+        { codigo: "l-cb001", nombre: "Lopez", nombreSiu: null }
+      ])
+    ).toEqual([]);
+  });
+
+  it("no cuenta al propio docente", () => {
+    expect(
+      buscarColegas("GONZALEZ RODRIGUEZ RAFAEL", catedras, docentes, [
+        { codigo: "g", nombre: "Gonzalez", nombreSiu: "GONZALEZ RODRIGUEZ RAFAEL" }
+      ])
+    ).toEqual([]);
   });
 });

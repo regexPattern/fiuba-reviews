@@ -6,7 +6,6 @@ export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
     LOG_LEVEL: z.enum(NIVELES).default("debug"),
-    /** Sin la clave, los candidatos de docentes se ordenan solo por parecido del nombre. */
     OPENAI_API_KEY: z.string().min(1).optional()
   },
   runtimeEnv: {

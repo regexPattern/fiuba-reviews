@@ -25,6 +25,15 @@ describe("buscarMenciones", () => {
     expect(menciones.map((m) => m.palabras)).toEqual([["EDUARDO"], ["OMAR"], ["EDUARDO"]]);
   });
 
+  it("encuentra los diminutivos solo si están en mayúscula", () => {
+    const menciones = buscarMenciones("LOPEZ FERNANDO MARTIN", "López", [
+      comentario("Un capo Fer, se preocupa"),
+      comentario("No fer nada"),
+      comentario("Fernandito es un genio")
+    ]);
+    expect(menciones.map((m) => m.palabras)).toEqual([["FER"]]);
+  });
+
   it("no cuenta las palabras que forman parte de otra", () => {
     expect(buscarMenciones("RUIZ ANA", "Ruiz", [comentario("Explica la banana")])).toEqual([]);
   });

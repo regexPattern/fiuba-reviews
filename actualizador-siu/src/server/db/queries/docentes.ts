@@ -1,11 +1,12 @@
 import "server-only";
 import type { DocenteRegistrado } from "@/lib/docentes";
-import { desc, eq, inArray, or } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { seleccionarComentarios, type ContextoDocente } from "@/lib/contexto";
 import { formatearCuatrimestre } from "@/lib/ofertas";
 import { db, schema } from "@/server/db";
 
-const { comentario, cuatrimestre, docente, equivalencia, materia } = schema;
+const { catedraDocente, comentario, cuatrimestre, docente, equivalencia, materia } = schema;
 
 /**
  * Devuelve, por cada materia, sus docentes y los de las materias del plan anterior que tiene como
@@ -44,6 +45,40 @@ export async function getDocentesRegistrados(
     }
   }
   return porMateria;
+}
+
+/** Devuelve los docentes con los que cada uno compartió alguna cátedra, activa o no. */
+export async function getColegasDocentes(
+  codigos: string[],
+  conexion: Pick<typeof db, "select"> = db
+) {
+  const porDocente = new Map<string, Omit<DocenteRegistrado, "codigoMateria">[]>();
+  if (!codigos.length) return porDocente;
+  const colega = alias(catedraDocente, "colega");
+  const filas = await conexion
+    .select({
+      codigoDocente: catedraDocente.codigoDocente,
+      codigo: docente.codigo,
+      nombre: docente.nombre,
+      nombreSiu: docente.nombreSiu
+    })
+    .from(catedraDocente)
+    .innerJoin(
+      colega,
+      and(
+        eq(colega.codigoCatedra, catedraDocente.codigoCatedra),
+        ne(colega.codigoDocente, catedraDocente.codigoDocente)
+      )
+    )
+    .innerJoin(docente, eq(docente.codigo, colega.codigoDocente))
+    .where(inArray(catedraDocente.codigoDocente, codigos));
+  for (const { codigoDocente, ...colega } of filas) {
+    const lista = porDocente.get(codigoDocente) ?? [];
+    // Se repite por cada cátedra que compartieron.
+    if (!lista.some((c) => c.codigo === colega.codigo)) lista.push(colega);
+    porDocente.set(codigoDocente, lista);
+  }
+  return porDocente;
 }
 
 /** Devuelve el contenido de los comentarios de cada docente. */

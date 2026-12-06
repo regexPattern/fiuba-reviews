@@ -46,8 +46,13 @@ export type Candidato = DocenteRegistrado & {
   puntaje: number;
   /** Probabilidad de que sea el mismo docente según la Decisions API, si respondió. */
   probabilidad?: number;
-  /** Indica si algún comentario suyo nombra una palabra del SIU que su nombre no tiene. */
-  tieneMenciones?: boolean;
+  /** Comentarios suyos que nombran una palabra del SIU que su nombre no tiene, recortados. */
+  menciones?: string[];
+  /**
+   * Docentes del SIU que están en la misma cátedra que el docente a identificar y que ya habían
+   * compartido cátedra con el candidato en la base.
+   */
+  colegas?: string[];
 };
 
 export type DocenteEmparejado = {
@@ -57,12 +62,17 @@ export type DocenteEmparejado = {
   rolesSiu: string[];
 } & (
   | { estado: "registrado"; docente: DocenteRegistrado }
-  | { estado: "nuevo"; candidatos: Candidato[] }
+  | {
+      estado: "nuevo";
+      candidatos: Candidato[];
+      /** Probabilidad de que no sea ninguno de los candidatos, si la Decisions API respondió. */
+      probabilidadNuevo?: number;
+    }
 );
 
 export type MateriaEnRevision = MateriaListada & { docentes: DocenteEmparejado[] };
 
-/** Bajo, porque la Decisions API descarta después los que no corresponden. */
+/** Bajo, porque la Decisions API ordena después los candidatos por probabilidad. */
 export const MIN_PUNTAJE_CANDIDATO = 0.3;
 export const MAX_CANDIDATOS = 5;
 
@@ -187,5 +197,44 @@ export function emparejarDocentes(
         puntaje
       }));
     return { nombreSiu, rol, rolesSiu, estado: "nuevo", candidatos };
+  });
+}
+
+/**
+ * Devuelve los docentes del SIU que comparten cátedra con `nombreSiu` en la oferta y que ya la
+ * compartían con el candidato en la base. La misma persona tiene un docente distinto en cada
+ * materia, así que no alcanza con el código: también se reconoce por el `nombre_siu` o por el
+ * nombre del docente con el que está emparejado.
+ */
+export function buscarColegas(
+  nombreSiu: string,
+  catedras: { docentes: { nombre: string }[] }[],
+  docentes: DocenteEmparejado[],
+  colegasBase: Omit<DocenteRegistrado, "codigoMateria">[]
+): string[] {
+  const propio = normalizarNombre(nombreSiu);
+  const conocidos = new Set(
+    colegasBase.flatMap((c) => [
+      c.codigo,
+      `nombre:${normalizarNombre(c.nombre)}`,
+      ...(c.nombreSiu ? [`siu:${normalizarNombre(c.nombreSiu)}`] : [])
+    ])
+  );
+  const companeros = new Set(
+    catedras
+      .map((c) => c.docentes.map((d) => normalizarNombre(d.nombre)))
+      .filter((nombres) => nombres.includes(propio))
+      .flat()
+  );
+  companeros.delete(propio);
+  return docentes.flatMap((d) => {
+    const clave = normalizarNombre(d.nombreSiu);
+    if (!companeros.has(clave)) return [];
+    const esColega =
+      conocidos.has(`siu:${clave}`) ||
+      (d.estado === "registrado" &&
+        (conocidos.has(d.docente.codigo) ||
+          conocidos.has(`nombre:${normalizarNombre(d.docente.nombre)}`)));
+    return esColega ? [d.nombreSiu] : [];
   });
 }
