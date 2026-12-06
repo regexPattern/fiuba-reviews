@@ -1,5 +1,3 @@
-"use client";
-
 import type { MateriaEnRevision } from "@/lib/docentes";
 import { useState } from "react";
 import {
@@ -8,27 +6,24 @@ import {
   type PedidoPuntuacion,
   type Probabilidades
 } from "@/lib/puntuacion";
+import { Progreso } from "../progreso";
 import { DetalleMateria } from "./detalle-materia";
-import { IndicadorPreparacion } from "./indicador-preparacion";
 import { ListaMaterias } from "./lista-materias";
-import { usePreparacion } from "./preparacion";
-import { Progreso } from "./progreso";
-import { RevisionPreparacion } from "./revision-preparacion";
-import { SkeletonRevisionPreparacion } from "./skeleton-revision-preparacion";
 
-export function Actualizador() {
-  const estado = usePreparacion();
-  const [materias, setMaterias] = useState<MateriaEnRevision[]>();
+export function Paso2({ materias }: { materias: MateriaEnRevision[] }) {
   const [codigoActivo, setCodigoActivo] = useState<string>();
   const [elegidos, setElegidos] = useState<Record<string, Record<string, string>>>({});
   const [puntuaciones, setPuntuaciones] = useState<Record<string, Puntuacion>>({});
 
   function resolverConIa(materia: MateriaEnRevision) {
     const { codigo } = materia;
+    if (puntuaciones[codigo]?.estado === "cargando") return;
     const pedido = armarPedido(materia);
-    if (!pedido || puntuaciones[codigo]?.estado === "cargando") return;
     setPuntuaciones((actuales) => ({ ...actuales, [codigo]: { estado: "cargando" } }));
-    void puntuar(pedido).then((puntuacion) => {
+    const respuesta: Promise<Puntuacion> = pedido
+      ? puntuar(pedido)
+      : Promise.resolve({ estado: "lista", probabilidades: {} });
+    void respuesta.then((puntuacion) => {
       setPuntuaciones((actuales) => ({ ...actuales, [codigo]: puntuacion }));
       if (puntuacion.estado !== "lista") return;
       const { preseleccionados } = aplicarProbabilidades(
@@ -36,7 +31,6 @@ export function Actualizador() {
         materia.docentes,
         puntuacion.probabilidades
       );
-      // Las elecciones hechas a mano tienen prioridad sobre las de la IA.
       setElegidos((actuales) => ({
         ...actuales,
         [codigo]: { ...preseleccionados, ...actuales[codigo] }
@@ -44,43 +38,6 @@ export function Actualizador() {
     });
   }
 
-  if (!materias) {
-    // `relative` contiene a los `sr-only` (que son `absolute`): sin él se ubican respecto del
-    // documento y le agregan una segunda scrollbar.
-    return (
-      <main className="relative min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto">
-        <div className="mx-auto max-w-6xl space-y-1 px-6 py-8">
-          <p className="rotulo text-fiuba-oscuro">Paso 1 de 2</p>
-          <div className="grid gap-y-6 md:grid-cols-2">
-            <div className="min-w-0 space-y-6 md:pr-6">
-              <header className="space-y-1">
-                <h1 className="text-2xl/8 font-medium tracking-tight">Preparar las ofertas</h1>
-                <p className="text-sm text-stone-600">
-                  Revisá la sincronización de códigos y resolvé los pendientes antes de pasar a las
-                  cátedras.
-                </p>
-              </header>
-              <IndicadorPreparacion estado={estado} />
-            </div>
-            <div className="min-w-0 border-t border-stone-200 pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-6">
-              {estado.tipo === "cargando" && <SkeletonRevisionPreparacion />}
-              {estado.tipo === "error" && (
-                <div role="alert" className="space-y-2 text-sm text-red-700">
-                  <p>{estado.mensaje}</p>
-                  <button className="boton-secundario" onClick={() => window.location.reload()}>
-                    Reintentar preparación
-                  </button>
-                </div>
-              )}
-              {estado.tipo === "revision" && (
-                <RevisionPreparacion resumen={estado.resumen} onConfirm={setMaterias} />
-              )}
-            </div>
-          </div>
-        </div>
-      </main>
-    );
-  }
   const activa = materias.find((m) => m.codigo === codigoActivo) ?? materias[0];
   const revisadas = new Set(
     materias
@@ -124,7 +81,11 @@ export function Actualizador() {
                 ).docentes
               }}
               puntuacion={puntuacion}
-              onResolverConIa={armarPedido(activa) ? () => resolverConIa(activa) : undefined}
+              onResolverConIa={
+                activa.docentes.some((d) => d.estado === "nuevo")
+                  ? () => resolverConIa(activa)
+                  : undefined
+              }
               elegidos={elegidos[activa.codigo] ?? {}}
               onElegir={(nombreSiu, valor) =>
                 setElegidos((actuales) => {

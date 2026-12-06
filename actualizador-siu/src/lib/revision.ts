@@ -1,72 +1,46 @@
-import type { CambioCodigo, MateriaConCodigo, PlanCodigos } from "./codigos";
-import { z } from "zod";
+import type { ResumenCodigos } from "./codigos";
+import type { MateriaEnRevision } from "./docentes";
+import type { MateriaPreparada } from "./preparacion";
 
-const SchemaDecision = z.discriminatedUnion("accion", [
-  z.object({ codigo: z.string(), accion: z.literal("alta") }),
-  z.object({ codigo: z.string(), accion: z.literal("omitir") }),
-  z.object({ codigo: z.string(), accion: z.literal("vincular"), de: z.string() })
-]);
+export type Decision =
+  | { codigo: string; accion: "alta" | "omitir" }
+  | { codigo: string; accion: "vincular"; de: string };
 
-export type Decision = z.infer<typeof SchemaDecision>;
-export const SchemaConfirmacion = z.object({
-  revision: z.string(),
-  decisiones: z.array(SchemaDecision),
-  apartarConflictos: z.boolean()
-});
-export type Confirmacion = z.infer<typeof SchemaConfirmacion>;
+export type Confirmacion = { decisiones: Decision[]; apartarConflictos: boolean };
 
-export class RevisionInvalida extends Error {}
-
-type Escrituras = {
-  darDeAlta: (materia: MateriaConCodigo) => Promise<void>;
-  vincular: (cambio: CambioCodigo) => Promise<boolean>;
-  refrescarVistas: () => Promise<void>;
-};
-
-/** Aplica las decisiones en la misma transacción y devuelve los códigos apartados. */
-export async function resolverRevision(
-  plan: PlanCodigos,
-  confirmacion: Confirmacion,
-  db: Escrituras
-) {
-  const { decisiones, apartarConflictos } = confirmacion;
+/**
+ * Devuelve las materias del paso 2 según las decisiones del paso 1. Las vinculadas siguen con el
+ * código de la no identificada en la base, así que llevan los docentes emparejados con los de esa.
+ * Las omitidas y las que tienen conflictos de código quedan fuera.
+ */
+export function resolverRevision(
+  materias: MateriaPreparada[],
+  codigos: ResumenCodigos,
+  { decisiones, apartarConflictos }: Confirmacion
+): MateriaEnRevision[] {
   const apartados = new Set([
-    ...plan.ambiguos.map((m) => m.codigo),
-    ...plan.cambios.map((c) => c.a)
+    ...codigos.ambiguos.map((m) => m.codigo),
+    ...codigos.fallidos.map((c) => c.a)
   ]);
   if (apartados.size && !apartarConflictos)
-    throw new RevisionInvalida("Falta apartar los conflictos de código.");
-  const sinRegistrar = new Map(plan.sinRegistrar.map((m) => [m.codigo, m]));
-  const provisorias = new Map(plan.pendientes.map((m) => [m.codigo, m]));
-  const altas: MateriaConCodigo[] = [];
-  const vinculos: CambioCodigo[] = [];
+    throw new Error("Falta apartar los conflictos de código.");
+  const sinRegistrar = new Set(codigos.sinRegistrar.map((m) => m.codigo));
+  const noIdentificadas = new Set(codigos.pendientes.map((m) => m.codigo));
+  const vinculos = new Map<string, string>();
   for (const decision of decisiones) {
-    const materia = sinRegistrar.get(decision.codigo);
-    if (!materia) throw new RevisionInvalida("La decisión no corresponde a una materia pendiente.");
-    sinRegistrar.delete(decision.codigo);
-    switch (decision.accion) {
-      case "alta":
-        altas.push(materia);
-        break;
-      case "omitir":
-        apartados.add(materia.codigo);
-        break;
-      case "vincular": {
-        const provisoria = provisorias.get(decision.de);
-        if (!provisoria) throw new RevisionInvalida("La provisoria elegida no está disponible.");
-        provisorias.delete(decision.de);
-        vinculos.push({ de: decision.de, a: materia.codigo, nombre: provisoria.nombre });
-        break;
-      }
+    if (!sinRegistrar.delete(decision.codigo))
+      throw new Error("La decisión no corresponde a una materia pendiente.");
+    if (decision.accion === "omitir") apartados.add(decision.codigo);
+    if (decision.accion === "vincular") {
+      if (!noIdentificadas.delete(decision.de))
+        throw new Error("La materia sin identificar elegida no está disponible.");
+      vinculos.set(decision.codigo, decision.de);
     }
   }
-  if (sinRegistrar.size)
-    throw new RevisionInvalida("Faltan decisiones sobre materias sin registrar.");
-  for (const materia of altas) await db.darDeAlta(materia);
-  for (const cambio of vinculos) {
-    if (!(await db.vincular(cambio)))
-      throw new RevisionInvalida("Los códigos cambiaron. Volvé a preparar las ofertas.");
-  }
-  if (altas.length || vinculos.length) await db.refrescarVistas();
-  return apartados;
+  if (sinRegistrar.size) throw new Error("Faltan decisiones sobre materias sin registrar.");
+  return materias.flatMap(({ docentes, ...materia }) =>
+    apartados.has(materia.codigo)
+      ? []
+      : [{ ...materia, docentes: docentes[vinculos.get(materia.codigo) ?? materia.codigo] ?? [] }]
+  );
 }

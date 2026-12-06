@@ -226,6 +226,9 @@ importers:
       '@tabler/icons-react':
         specifier: ^3.53.0
         version: 3.53.0(react@19.3.0)
+      '@withicons/loaders':
+        specifier: ^0.6.0
+        version: 0.6.0(react@19.3.0)
       '@withicons/react':
         specifier: ^0.6.0
         version: 0.6.0(react@19.3.0)

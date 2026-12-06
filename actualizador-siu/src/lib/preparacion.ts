@@ -1,36 +1,32 @@
-import type { ResumenCodigos } from "./codigos";
-import type { Resolucion } from "./ofertas";
+import type { MateriaConCodigo, ResumenCodigos } from "./codigos";
+import type { DocenteEmparejado } from "./docentes";
+import type { MateriaListada, Resolucion } from "./ofertas";
 
-export type Etapa =
-  | "lectura"
-  | "parseo"
-  | "unificacion"
-  | "provisorias"
-  | "sin-registrar"
-  | "codigos";
-export type PasoPreparacion = {
-  etapa: Etapa;
-  estado: "en-curso" | "completo";
-  mensaje: string;
-  estrategias?: { resolucion: Resolucion; materias: number; catedras: number }[];
-  desglose?: {
-    titulo?: string;
-    items: string[];
-  }[];
-  ofertas?: (
-    | { carrera: string; cuatrimestre: string }
-    | { carrera: string; materias: number; comisiones: number }
-  )[];
-};
-export type InformarPaso = (paso: PasoPreparacion) => void;
+type OfertaLeida = { carrera: string; cuatrimestre: string };
 
+/** Totales con los que se termina trabajando después de leer las ofertas. */
 export type ResumenPreparacion = {
-  revision: string;
-  codigos: ResumenCodigos;
+  /** Ofertas que aportan alguna materia, con cuántas. */
+  ofertas: (OfertaLeida & { materias: number })[];
+  /** Ofertas que no aportan ninguna materia porque otras más nuevas las cubren. */
+  tapadas: OfertaLeida[];
+  sinPeriodos: OfertaLeida[];
+  estrategias: { resolucion: Resolucion; materias: number; catedras: number }[];
+  catedras: number;
+  docentes: number;
+  sinCatedras: MateriaConCodigo[];
 };
 
-/** Evento de la preparación, que se transmite como una línea de NDJSON. */
-export type EventoPreparacion =
-  | { tipo: "progreso"; pasos: PasoPreparacion[] }
-  | { tipo: "resultado"; resumen: ResumenPreparacion }
-  | { tipo: "error"; mensaje: string };
+/**
+ * Materia de la oferta con sus docentes emparejados, por código con el que se la busca en la base:
+ * el propio y, si está sin registrar, el de cada no identificada con la que se la puede vincular.
+ */
+export type MateriaPreparada = MateriaListada & {
+  docentes: Record<string, DocenteEmparejado[]>;
+};
+
+export type Preparacion = {
+  resumen: ResumenPreparacion;
+  codigos: ResumenCodigos;
+  materias: MateriaPreparada[];
+};

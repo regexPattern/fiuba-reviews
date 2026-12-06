@@ -67,7 +67,7 @@ export function ContextoDocentes({
         return docente
           ? [
               <li key={c.codigo}>
-                <TarjetaContexto docente={docente} nombreSiu={nombreSiu} />
+                <TarjetaContexto docente={docente} nombreSiu={nombreSiu} colegas={c.colegas} />
               </li>
             ]
           : [];
@@ -76,7 +76,15 @@ export function ContextoDocentes({
   );
 }
 
-function TarjetaContexto({ docente, nombreSiu }: { docente: ContextoDocente; nombreSiu: string }) {
+function TarjetaContexto({
+  docente,
+  nombreSiu,
+  colegas = []
+}: {
+  docente: ContextoDocente;
+  nombreSiu: string;
+  colegas: string[] | undefined;
+}) {
   const restantes = docente.cantidadComentarios - docente.comentarios.length;
   const menciones = docente.comentarios.filter((c) => c.palabras.length > 0);
   const otros = docente.comentarios.filter((c) => c.palabras.length === 0);
@@ -97,6 +105,23 @@ function TarjetaContexto({ docente, nombreSiu }: { docente: ContextoDocente; nom
           <span className="border-l border-stone-300 pl-2">{docente.materia.nombre}</span>
         </p>
       </header>
+
+      {colegas.length > 0 && (
+        <section className="space-y-1">
+          <h4 className="rotulo text-stone-500">Sigue en cátedra con</h4>
+          <ul className="flex flex-wrap gap-1.5">
+            {colegas.map((c) => (
+              <li
+                key={c}
+                className="rounded-full border border-fiuba/40 bg-fiuba/10 px-2.5 py-0.5 text-stone-900"
+                title={`Compartía cátedra con ${docente.nombre} en la base y hoy está en la de ${nombreSiu}`}
+              >
+                {c}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {docente.comentarios.length > 0 ? (
         <>

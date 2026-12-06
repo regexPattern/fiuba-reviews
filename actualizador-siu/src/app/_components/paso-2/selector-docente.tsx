@@ -1,23 +1,47 @@
 import type { Candidato } from "@/lib/docentes";
 import { Select } from "@base-ui/react/select";
-import { Check, ChevronDown, Link, Plus } from "@withicons/react/line";
-
-/** Valor del selector para un docente del SIU que no está en la base. */
-export const DOCENTE_NUEVO = "nuevo";
+import { Check, ChevronDown, Link, Plus, Users } from "@withicons/react/line";
+import { DOCENTE_NUEVO, esRespaldado } from "@/lib/puntuacion";
 
 const CLASES_ITEM =
   "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-stone-700 outline-none select-none data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-stone-100 data-highlighted:text-stone-900 data-selected:font-medium data-selected:text-stone-900";
+
+/** Devuelve la probabilidad como porcentaje entero, o `null` si la Decisions API no la dio. */
+function porcentaje(probabilidad: number | undefined) {
+  return probabilidad === undefined ? null : `${Math.round(probabilidad * 100)}%`;
+}
+
+function Porcentaje({ probabilidad }: { probabilidad: number | undefined }) {
+  const texto = porcentaje(probabilidad);
+  return texto ? (
+    <span
+      className="ml-auto shrink-0 pl-2 font-mono text-xs text-stone-500 tabular-nums"
+      title="Probabilidad según la Decisions API"
+    >
+      {texto}
+    </span>
+  ) : null;
+}
+
+function IconoRespaldo({ candidato }: { candidato: Candidato }) {
+  return esRespaldado(candidato) ? (
+    <Users size={14} aria-label="Respaldado por la cátedra" className="shrink-0 text-fiuba" />
+  ) : null;
+}
 
 export function SelectorDocente({
   nombreSiu,
   valor,
   candidatos,
+  probabilidadNuevo,
   usados,
   onChange
 }: {
   nombreSiu: string;
   valor: string;
   candidatos: Candidato[];
+  /** Probabilidad de que no sea ninguno de los candidatos, si la Decisions API respondió. */
+  probabilidadNuevo: number | undefined;
   /** Candidatos ya elegidos para otro docente de la materia. */
   usados: Set<string>;
   onChange: (valor: string) => void;
@@ -33,20 +57,23 @@ export function SelectorDocente({
     <Select.Root value={valor || null} onValueChange={(nuevo) => onChange(nuevo ?? "")}>
       <Select.Trigger
         aria-label={`Docente de la base para ${nombreSiu}`}
-        className={`group boton-secundario w-48 max-w-full justify-between ${valor ? "" : "text-stone-500"}`}
+        className={`group boton-secundario w-56 max-w-full justify-between ${valor ? "" : "text-stone-500"}`}
       >
-        <Select.Value placeholder="Elegir docente…" className="min-w-0 truncate">
+        <Select.Value placeholder="Elegir docente…" className="flex min-w-0 flex-1 truncate">
           {() =>
             valor === DOCENTE_NUEVO ? (
-              <span className="flex min-w-0 items-center gap-1.5">
+              <span className="flex min-w-0 flex-1 items-center gap-1.5">
                 <Plus size={16} aria-hidden="true" className="shrink-0 text-stone-500" />
                 <span className="truncate">Docente nuevo</span>
+                <Porcentaje probabilidad={probabilidadNuevo} />
               </span>
             ) : elegido ? (
-              <span className="flex min-w-0 items-center gap-1.5" title={elegido.nombre}>
+              <span className="flex min-w-0 flex-1 items-center gap-1.5" title={elegido.nombre}>
                 <Link size={16} aria-hidden="true" className="shrink-0 text-stone-500" />
                 <span className="truncate">{elegido.nombre}</span>
                 <span className="shrink-0 font-mono text-stone-500">{elegido.codigoMateria}</span>
+                <IconoRespaldo candidato={elegido} />
+                <Porcentaje probabilidad={elegido.probabilidad} />
               </span>
             ) : (
               "Elegir docente…"
@@ -72,6 +99,11 @@ export function SelectorDocente({
               <Select.Item value={DOCENTE_NUEVO} className={CLASES_ITEM}>
                 <Plus size={16} aria-hidden="true" className="shrink-0 text-stone-500" />
                 <Select.ItemText>Docente nuevo</Select.ItemText>
+                {probabilidadNuevo !== undefined && (
+                  <span className="ml-auto pl-3 font-mono text-xs text-stone-500 tabular-nums">
+                    {porcentaje(probabilidadNuevo)}
+                  </span>
+                )}
                 {indicador}
               </Select.Item>
               {candidatos.length > 0 && (
@@ -86,6 +118,7 @@ export function SelectorDocente({
                       disabled={usados.has(c.codigo) && valor !== c.codigo}
                       title={[
                         c.nombreSiu && `SIU viejo: ${c.nombreSiu}`,
+                        c.colegas?.length && `Sigue en cátedra con ${c.colegas.join(", ")}`,
                         c.probabilidad === undefined
                           ? `Parecido del nombre: ${Math.round(c.puntaje * 100)}%`
                           : `Probabilidad según la Decisions API: ${Math.round(c.probabilidad * 100)}%`
@@ -99,6 +132,7 @@ export function SelectorDocente({
                         {c.nombre}
                         <span className="ml-1.5 font-mono text-stone-500">{c.codigoMateria}</span>
                       </Select.ItemText>
+                      <IconoRespaldo candidato={c} />
                       <span className="ml-auto pl-3 font-mono text-xs text-stone-500 tabular-nums">
                         {Math.round((c.probabilidad ?? c.puntaje) * 100)}%
                       </span>

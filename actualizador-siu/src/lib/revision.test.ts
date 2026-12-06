@@ -1,16 +1,39 @@
-import type { PlanCodigos } from "./codigos";
-import { describe, expect, it, vi } from "vitest";
-import { resolverRevision, RevisionInvalida, type Confirmacion } from "./revision";
+import type { ResumenCodigos } from "./codigos";
+import type { DocenteEmparejado } from "./docentes";
+import type { MateriaPreparada } from "./preparacion";
+import { describe, expect, it } from "vitest";
+import { resolverRevision, type Confirmacion } from "./revision";
 
 const materia = (codigo: string) => ({ codigo, nombre: `Materia ${codigo}` });
-const plan: PlanCodigos = {
+const docente = (nombreSiu: string): DocenteEmparejado => ({
+  nombreSiu,
+  rol: null,
+  rolesSiu: [],
+  estado: "nuevo",
+  candidatos: []
+});
+const preparada = (codigo: string, ...enBase: string[]) =>
+  ({
+    ...materia(codigo),
+    docentes: Object.fromEntries([codigo, ...enBase].map((c) => [c, [docente(`buscado por ${c}`)]]))
+  }) as MateriaPreparada;
+
+const materias = [
+  preparada("TA300"),
+  preparada("TA301", "XX001", "XX002"),
+  preparada("TA302", "XX001", "XX002"),
+  preparada("TA303", "XX001", "XX002"),
+  preparada("TA304"),
+  preparada("TA305")
+];
+const codigos: ResumenCodigos = {
   sinRegistrar: [materia("TA301"), materia("TA302"), materia("TA303")],
   pendientes: [materia("XX001"), materia("XX002")],
   ambiguos: [{ ...materia("TA304"), candidatos: ["XX003", "XX004"] }],
-  cambios: [{ de: "XX005", a: "TA305", nombre: "Otro nombre" }]
+  aplicados: [],
+  fallidos: [{ de: "XX005", a: "TA305", nombre: "Otro nombre", error: "FK" }]
 };
 const confirmacion: Confirmacion = {
-  revision: "revision",
   decisiones: [
     { codigo: "TA301", accion: "alta" },
     { codigo: "TA302", accion: "vincular", de: "XX001" },
@@ -18,23 +41,15 @@ const confirmacion: Confirmacion = {
   ],
   apartarConflictos: true
 };
-const fakes = () => ({
-  darDeAlta: vi.fn(async () => {}),
-  vincular: vi.fn(async () => true),
-  refrescarVistas: vi.fn(async () => {})
-});
 
 describe("resolverRevision", () => {
-  it("aplica las altas y los vínculos; excluye los omitidos y los conflictos de la revisión de cátedras", async () => {
-    const db = fakes();
-    expect(await resolverRevision(plan, confirmacion, db)).toEqual(
-      new Set(["TA303", "TA304", "TA305"])
-    );
-    expect(db.darDeAlta.mock.calls).toEqual([[materia("TA301")]]);
-    expect(db.vincular.mock.calls).toEqual([
-      [{ de: "XX001", a: "TA302", nombre: "Materia XX001" }]
+  it("usa los docentes de la no identificada en las vinculadas y excluye las omitidas y los conflictos", () => {
+    const revision = resolverRevision(materias, codigos, confirmacion);
+    expect(revision.map((m) => [m.codigo, m.docentes.map((d) => d.nombreSiu)])).toEqual([
+      ["TA300", ["buscado por TA300"]],
+      ["TA301", ["buscado por TA301"]],
+      ["TA302", ["buscado por XX001"]]
     ]);
-    expect(db.refrescarVistas).toHaveBeenCalledTimes(1);
   });
   it.each<[string, Partial<Confirmacion>]>([
     ["una decisión faltante", { decisiones: confirmacion.decisiones.slice(0, 2) }],
@@ -47,7 +62,7 @@ describe("resolverRevision", () => {
       { decisiones: [...confirmacion.decisiones, { accion: "alta", codigo: "TA404" }] }
     ],
     [
-      "una provisoria asignada dos veces",
+      "una no identificada asignada dos veces",
       {
         decisiones: [
           ...confirmacion.decisiones.slice(0, 2),
@@ -65,29 +80,15 @@ describe("resolverRevision", () => {
       }
     ],
     ["conflictos sin apartar", { apartarConflictos: false }]
-  ])("bloquea la confirmación sin escribir si hay %s", async (_, cambio) => {
-    const db = fakes();
-    await expect(resolverRevision(plan, { ...confirmacion, ...cambio }, db)).rejects.toThrow(
-      RevisionInvalida
-    );
-    expect(db.darDeAlta).not.toHaveBeenCalled();
-    expect(db.vincular).not.toHaveBeenCalled();
-    expect(db.refrescarVistas).not.toHaveBeenCalled();
+  ])("rechaza las decisiones si hay %s", (_, cambio) => {
+    expect(() => resolverRevision(materias, codigos, { ...confirmacion, ...cambio })).toThrow();
   });
-  it("no exige decisiones cuando no hay pendientes ni refresca vistas si no hubo escrituras", async () => {
-    const db = fakes();
-    const apartados = await resolverRevision(
-      { sinRegistrar: [], cambios: [], ambiguos: [], pendientes: [] },
-      { ...confirmacion, decisiones: [], apartarConflictos: false },
-      db
+  it("no exige decisiones cuando no hay pendientes", () => {
+    const revision = resolverRevision(
+      [preparada("TA300")],
+      { sinRegistrar: [], aplicados: [], fallidos: [], ambiguos: [], pendientes: [] },
+      { decisiones: [], apartarConflictos: false }
     );
-    expect(apartados.size).toBe(0);
-    expect(db.refrescarVistas).not.toHaveBeenCalled();
-  });
-  it("no admite pasar al paso 2 si el vínculo ya no es posible", async () => {
-    const db = fakes();
-    db.vincular.mockResolvedValue(false);
-    await expect(resolverRevision(plan, confirmacion, db)).rejects.toThrow(RevisionInvalida);
-    expect(db.refrescarVistas).not.toHaveBeenCalled();
+    expect(revision.map((m) => m.codigo)).toEqual(["TA300"]);
   });
 });

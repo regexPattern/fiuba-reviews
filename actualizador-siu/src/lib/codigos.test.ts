@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  esCodigoProvisorio,
   planificarCodigos,
   sincronizarCodigos,
   type CambioCodigo,
@@ -12,19 +11,8 @@ function registrada(codigo: string, nombre: string, esVigente = true): MateriaRe
   return { codigo, nombre, esVigente };
 }
 
-describe("esCodigoProvisorio", () => {
-  it("reconoce solo los códigos XX seguidos de tres dígitos", () => {
-    expect(["XX010", "TA052", "XX10", "XX0100"].map(esCodigoProvisorio)).toEqual([
-      true,
-      false,
-      false,
-      false
-    ]);
-  });
-});
-
 describe("planificarCodigos", () => {
-  it("cambia la provisoria que coincide por nombre sin importar mayúsculas, acentos ni espacios", () => {
+  it("cambia la no identificada que coincide por nombre sin importar mayúsculas, acentos ni espacios", () => {
     const plan = planificarCodigos(
       [{ codigo: "TA301", nombre: "TECNOLOGÍA  DE ALIMENTOS I" }],
       [registrada("XX405", "Tecnologia de Alimentos I")]
@@ -46,7 +34,7 @@ describe("planificarCodigos", () => {
     expect(plan.pendientes).toEqual([{ codigo: "XX001", nombre: "Análisis Matemático II" }]);
   });
 
-  it("no ofrece como candidata una provisoria que ya tiene oferta con su propio código", () => {
+  it("no ofrece como candidata una no identificada que ya tiene oferta con su propio código", () => {
     const plan = planificarCodigos(
       [registrada("XX010", "Álgebra"), registrada("CB001", "Álgebra")],
       [registrada("XX010", "Álgebra")]
@@ -56,7 +44,7 @@ describe("planificarCodigos", () => {
     expect(plan.sinRegistrar).toEqual([{ codigo: "CB001", nombre: "Álgebra" }]);
   });
 
-  it("no cambia las provisorias que no están en un plan vigente", () => {
+  it("no cambia las no identificadas que no están en un plan vigente", () => {
     const plan = planificarCodigos(
       [{ codigo: "TA301", nombre: "Tecnología de Alimentos I" }],
       [registrada("XX405", "Tecnología de Alimentos I", false)]
@@ -67,7 +55,7 @@ describe("planificarCodigos", () => {
     expect(plan.pendientes).toEqual([]);
   });
 
-  it("deja para revisar una materia que coincide con varias provisorias", () => {
+  it("deja para revisar una materia que coincide con varias no identificadas", () => {
     const plan = planificarCodigos(
       [{ codigo: "TA301", nombre: "Planta Piloto" }],
       [registrada("XX452", "Planta Piloto"), registrada("XX453", "PLANTA PILOTO")]
@@ -80,7 +68,7 @@ describe("planificarCodigos", () => {
     expect(plan.pendientes).toEqual([]);
   });
 
-  it("deja para revisar una provisoria que reclaman varias materias de la oferta", () => {
+  it("deja para revisar una no identificada que reclaman varias materias de la oferta", () => {
     const plan = planificarCodigos(
       [
         { codigo: "TA301", nombre: "Legislación Alimentaria" },
@@ -96,7 +84,7 @@ describe("planificarCodigos", () => {
     ]);
   });
 
-  it("separa las materias sin registrar de las provisorias sin oferta", () => {
+  it("separa las materias sin registrar de las no identificadas sin oferta", () => {
     const plan = planificarCodigos(
       [{ codigo: "TA052", nombre: "Tesis de Ingeniería Informática" }],
       [registrada("XX010", "Análisis Avanzado de Alimentos")]

@@ -176,41 +176,6 @@
   }
 }
 
-@keyframes entrada-paso {
-  from {
-    opacity: 0;
-    transform: translateY(0.2rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes progreso {
-  from {
-    background-position: 100% center;
-  }
-  to {
-    background-position: -100% center;
-  }
-}
-
-.texto-en-progreso {
-  @media (prefers-reduced-motion: no-preference) {
-    background: linear-gradient(
-        100deg,
-        var(--color-stone-500) 38%,
-        color-mix(in oklab, var(--color-stone-500), white 12%) 50%,
-        var(--color-stone-500) 62%
-      )
-      0 / 200% 100%;
-    background-clip: text;
-    color: transparent;
-    animation: progreso 2s linear infinite;
-  }
-}
-
 @utility rotulo {
   @apply text-xs tracking-widest uppercase;
 }

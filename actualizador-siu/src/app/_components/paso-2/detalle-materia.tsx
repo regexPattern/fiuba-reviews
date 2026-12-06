@@ -1,5 +1,6 @@
-import type { Puntuacion } from "./actualizador";
+import type { Puntuacion } from "./paso-2";
 import type { Catedra } from "@/lib/ofertas";
+import type { Docente } from "@fiuba-reviews/parser-siu";
 import type { ReactNode } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import {
@@ -10,7 +11,6 @@ import {
   MessageSquareText,
   Sparkles
 } from "@withicons/react/line";
-import { useState } from "react";
 import {
   mapearRol,
   ROLES,
@@ -20,9 +20,9 @@ import {
 } from "@/lib/docentes";
 import { normalizarNombre } from "@/lib/nombres";
 import { formatearCuatrimestre, type Resolucion } from "@/lib/ofertas";
+import { ICONOS_RESOLUCION } from "../iconos-resolucion";
+import { Progreso } from "../progreso";
 import { ContextoDocentes } from "./contexto-docentes";
-import { ICONOS_RESOLUCION } from "./iconos-resolucion";
-import { Progreso } from "./progreso";
 import { SelectorDocente } from "./selector-docente";
 
 const CLASES_PILL = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm";
@@ -59,7 +59,7 @@ export function DetalleMateria({
 }: {
   materia: MateriaEnRevision;
   puntuacion: Puntuacion | undefined;
-  /** No se pasa si ningún docente nuevo tiene candidatos. */
+  /** No se pasa si no hay docentes nuevos. */
   onResolverConIa: (() => void) | undefined;
   /** Docente de la base o `DOCENTE_NUEVO` elegido para cada nombre del SIU sin registrar. */
   elegidos: Record<string, string>;
@@ -87,15 +87,15 @@ export function DetalleMateria({
   );
   const IconoResolucion = ICONOS_RESOLUCION[materia.resolucion];
   const describir = RESOLUCIONES[materia.resolucion];
-  // El encabezado reserva el mismo ancho que la barra de scroll del contenido para que el botón
-  // quede alineado con los selectores de abajo.
-  const [anchoScrollbar, setAnchoScrollbar] = useState(0);
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <header
-        className="space-y-3 pb-4"
-        style={{ paddingRight: `calc(${anchoScrollbar}px + var(--spacing) * 3)` }}
-      >
+    // El -mt-5 y el pr-5 dejan lugar dentro del área scrolleable para el resplandor del botón de
+    // IA, que si no se recortaría contra el borde. md:-ml-6 compensa el padding del main para que
+    // el encabezado llegue al divisor. Es relative para contener a los elementos absolutos de
+    // adentro (como los inputs ocultos de los selectores), que si no desbordan hasta el body.
+    <div className="relative -mt-5 -ml-1 min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain pr-5 pb-8 pl-1 md:-ml-6 md:pl-6">
+      {/* El fondo arranca opaco arriba para que el texto que sube se desvanezca en vez de
+          cortarse contra el borde superior del blur. */}
+      <header className="sticky top-0 z-10 -mr-5 -ml-1 space-y-3 border-b border-stone-300 bg-linear-to-b from-white to-white/75 pt-5 pr-5 pb-4 pl-1 backdrop-blur-xl md:-ml-6 md:pl-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h2 className="flex min-w-0 items-baseline gap-3 text-2xl/8 font-medium tracking-tight text-stone-900">
             <span className="shrink-0 font-mono font-normal text-stone-500">{materia.codigo}</span>
@@ -129,23 +129,14 @@ export function DetalleMateria({
               className={`shrink-0 ${materia.resolucion === "discrepancias" ? "" : "text-stone-500"}`}
             />
             {describir(materia.carreras.length)}
-            {materia.carreras.length === 1 && (
-              <span className="font-medium text-stone-900">{materia.carreras[0]}</span>
-            )}
+            {materia.carreras.length === 1 && <span>{materia.carreras[0]}</span>}
           </span>
         </p>
       </header>
 
-      {/* Solo scrollea el contenido: el encabezado queda afuera para que el resplandor del botón de
-          IA no se recorte contra el borde del área scrolleable. */}
-      <div
-        ref={(el) => {
-          if (el) setAnchoScrollbar(el.offsetWidth - el.clientWidth);
-        }}
-        className="relative -ml-1 min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain pr-3 pb-8 pl-1"
-      >
-        <section className="border-b border-stone-200">
-          <h3 className="flex items-center gap-2 py-3 text-xl/8 font-medium tracking-tight text-stone-900">
+      <div className="space-y-10 pt-6">
+        <section>
+          <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
             Docentes resueltos
             <Progreso resueltos={resueltos.length} total={materia.docentes.length} />
           </h3>
@@ -217,12 +208,12 @@ function Seccion({
   children: ReactNode;
 }) {
   return (
-    <section className="border-b border-stone-200 pb-6 last:border-b-0">
-      <h3 className="flex items-center gap-2 py-3 text-xl/8 font-medium tracking-tight text-stone-900">
+    <section className="space-y-3">
+      <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
         {titulo}
         {contador}
       </h3>
-      <div className="pt-1">{children}</div>
+      {children}
     </section>
   );
 }
@@ -234,68 +225,68 @@ function FilaCatedra({
   catedra: Catedra;
   nombresBase: Map<string, string | null>;
 }) {
-  const docentes = catedra.docentes
+  const cursos = [...new Set(catedra.comisiones.map(describirComision))];
+  return (
+    <li>
+      <div className="flex min-h-[31px] items-center gap-2">
+        <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
+          <NombreCatedra docentes={catedra.docentes} nombresBase={nombresBase} />
+          <span className="text-sm text-stone-500" title={catedra.comisiones.join("\n")}>
+            <ConNumerosMono texto={cursos.join(" · ")} />
+          </span>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function NombreCatedra({
+  docentes,
+  nombresBase
+}: {
+  docentes: Docente[];
+  nombresBase: Map<string, string | null>;
+}) {
+  const unicos = docentes
+    .filter(
+      (docente, i) =>
+        docentes.findIndex(
+          (d) => normalizarNombre(d.nombre) === normalizarNombre(docente.nombre)
+        ) === i
+    )
     .map((d) => ({
       ...d,
       rolMapeado: mapearRol(d.rol),
       nombreBase: nombresBase.get(normalizarNombre(d.nombre)) ?? null
     }))
     .sort((a, b) => prioridad(a.rolMapeado) - prioridad(b.rolMapeado));
-  const cursos = [...new Set(catedra.comisiones.map(describirComision))];
-  const variantes = [...new Set(catedra.variantes.map(describirComision))];
-  const IconoUnion = ICONOS_RESOLUCION.union;
-  const etiquetaVariantes = variantes
-    .map((v, i) => (i === 0 ? v : v.replace(/^Curso (?=\d)/, "")))
-    .join(" + ");
-  const etiquetaCursos = variantes.length
-    ? cursos.length > 1
-      ? `${cursos.join(" · ")} (${etiquetaVariantes})`
-      : etiquetaVariantes
-    : cursos.join(" · ");
   return (
-    <li className="flex min-h-[31px] items-center gap-2">
-      <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-          <h4 className="text-base tracking-tight text-stone-900 uppercase">
-            {docentes.map((d, i) => (
-              <span key={d.nombre}>
-                {i > 0 && "-"}
-                {d.nombreBase ?? (
-                  <span className="inline-block rounded border border-dashed border-stone-400 px-1 leading-5 text-stone-500">
-                    <span className="sr-only">Docente pendiente: </span>
-                    {primerApellido(d.nombre)}
-                  </span>
-                )}
-              </span>
-            ))}
-          </h4>
-          <span
-            className="inline-flex items-center gap-1 text-sm text-stone-500"
-            title={[...catedra.comisiones, ...catedra.variantes].join("\n")}
-          >
-            {variantes.length > 0 && (
-              <IconoUnion
-                size={14}
-                aria-label="Unión de variantes de práctica"
-                className="shrink-0"
-              />
-            )}
-            <span>
-              {etiquetaCursos.split(/(\b\d+[A-Z]?\b)/i).map((parte, i) =>
-                i % 2 ? (
-                  <span key={i} className="font-mono">
-                    {parte}
-                  </span>
-                ) : (
-                  parte
-                )
-              )}
+    <h4 className="text-base tracking-tight text-stone-900 uppercase">
+      {unicos.map((d, i) => (
+        <span key={d.nombre}>
+          {i > 0 && "-"}
+          {d.nombreBase ?? (
+            <span className="inline-block rounded border border-dashed border-stone-400 px-1 leading-5 text-stone-500">
+              <span className="sr-only">Docente pendiente: </span>
+              {primerApellido(d.nombre)}
             </span>
-          </span>
-        </div>
-      </div>
-    </li>
+          )}
+        </span>
+      ))}
+    </h4>
+  );
+}
+
+function ConNumerosMono({ texto }: { texto: string }) {
+  return texto.split(/(\b\d+[A-Z]?\b)/i).map((parte, i) =>
+    i % 2 ? (
+      <span key={i} className="font-mono">
+        {parte}
+      </span>
+    ) : (
+      parte
+    )
   );
 }
 
@@ -310,12 +301,13 @@ function FilaDocenteNuevo({
   usados: Set<string>;
   onElegir: (valor: string) => void;
 }) {
-  const tieneMenciones = docente.candidatos.some((c) => c.tieneMenciones);
+  const tieneMenciones = docente.candidatos.some((c) => c.menciones?.length);
   const selector = (
     <SelectorDocente
       nombreSiu={docente.nombreSiu}
       valor={valor}
       candidatos={docente.candidatos}
+      probabilidadNuevo={docente.probabilidadNuevo}
       usados={usados}
       onChange={onElegir}
     />
