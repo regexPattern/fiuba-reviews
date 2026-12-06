@@ -251,18 +251,16 @@ export function DetalleMateria({
           </Seccion>
         )}
 
-        <Seccion
-          titulo="Docentes para vincular"
-          contador={
-            <Progreso
-              resueltos={sinVincular.filter((d) => elegidos[d.nombreSiu]).length}
-              total={sinVincular.length}
-            />
-          }
-        >
-          {sinVincular.length === 0 ? (
-            <p className="text-sm text-stone-500">No hay docentes para vincular.</p>
-          ) : (
+        {sinVincular.length > 0 && (
+          <Seccion
+            titulo="Docentes para vincular"
+            contador={
+              <Progreso
+                resueltos={sinVincular.filter((d) => elegidos[d.nombreSiu]).length}
+                total={sinVincular.length}
+              />
+            }
+          >
             <ListaDocentesNuevos
               docentes={sinVincular}
               elegidos={elegidos}
@@ -271,8 +269,8 @@ export function DetalleMateria({
               reasignados={reasignados}
               onReasignar={onReasignar}
             />
-          )}
-        </Seccion>
+          </Seccion>
+        )}
 
         <Seccion
           titulo="Cátedras activas"
