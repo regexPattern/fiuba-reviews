@@ -51,6 +51,13 @@ export type DocenteRegistrado = {
    * nombre: las copias de los planes anteriores a veces quedaron con un solo apellido.
    */
   estaCopiado?: boolean;
+  /** Lo que recibió desde que se vinculó al nombre del SIU. Solo se carga para el vínculo anterior. */
+  recibidoDesdeVinculo?: {
+    /** Fecha del vínculo, `AAAA-MM-DD` en hora de Buenos Aires. */
+    desde: string;
+    comentarios: number;
+    calificaciones: number;
+  };
 };
 
 export type Candidato = DocenteRegistrado & {

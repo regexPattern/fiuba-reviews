@@ -12,7 +12,12 @@ import {
   Sparkles,
   Undo
 } from "@withicons/react/line";
-import { MessageCircle, MessageSquareDot } from "@withicons/react/plush";
+import {
+  AlertTriangle as AlertTrianglePlush,
+  BellDot,
+  ArrowLeftRight,
+  MessageCircleMore
+} from "@withicons/react/plush";
 import {
   cambiosDeRol,
   mapearRol,
@@ -29,7 +34,7 @@ import { ICONOS_RESOLUCION } from "../iconos-resolucion";
 import { Progreso } from "../progreso";
 import { TextoAlternado } from "../texto-alternado";
 import { ContextoDocentes } from "./contexto-docentes";
-import { ReasignarDocente } from "./reasignar-docente";
+import { describirTransferencia, destinoReasignacion, ReasignarDocente } from "./reasignar-docente";
 import { SelectorDocente } from "./selector-docente";
 
 const CLASES_PILL = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm";
@@ -437,8 +442,10 @@ function FilaDocenteNuevo({
   onReasignar: (esReasignado: boolean) => void;
 }) {
   const tieneMenciones = docente.candidatos.some((c) => c.menciones?.length);
-  const IconoMensaje = tieneMenciones ? MessageSquareDot : MessageCircle;
-  const selector = (
+  const IconoMensaje = tieneMenciones ? BellDot : MessageCircleMore;
+  const destino = destinoReasignacion(docente.anterior, valor, docente.candidatos);
+  const esAlerta = destino !== null && !esReasignado;
+  const selector = (esEnDialogo: boolean) => (
     <SelectorDocente
       nombreSiu={docente.nombreSiu}
       valor={valor}
@@ -446,6 +453,7 @@ function FilaDocenteNuevo({
       probabilidadNuevo={docente.probabilidadNuevo}
       anterior={docente.anterior}
       usados={usados}
+      esAlerta={esAlerta && !esEnDialogo}
       onChange={onElegir}
     />
   );
@@ -456,6 +464,48 @@ function FilaDocenteNuevo({
         <NombreDocente docente={docente} />
       </div>
       <span className="ml-auto flex items-center gap-2">
+        {docente.anterior && destino && (
+          <Dialog.Root>
+            <Dialog.Trigger
+              className={`boton transition-colors motion-reduce:transition-none ${esAlerta ? "text-amber-500 hover:text-amber-600 data-popup-open:text-amber-600" : "text-green-700 hover:text-green-800 data-popup-open:text-green-800"}`}
+              title={describirTransferencia(docente.anterior, destino)}
+              aria-label={`Transferencia del vínculo de ${docente.nombreSiu}${esAlerta ? " (sin confirmar)" : " (resuelta)"}`}
+            >
+              {esAlerta ? (
+                <AlertTrianglePlush size={16} aria-hidden="true" />
+              ) : (
+                <ArrowLeftRight size={16} aria-hidden="true" />
+              )}
+            </Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Backdrop className="fixed inset-0 z-40 bg-stone-900/20 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none" />
+              <Dialog.Popup className="fixed top-1/2 left-1/2 z-40 flex max-h-[85vh] w-[min(36rem,calc(100vw-3rem))] -translate-1/2 flex-col relieve bg-white transition-[scale,opacity] duration-150 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
+                <header className="flex items-center gap-3 border-b border-stone-200 p-4">
+                  <div className="min-w-0">
+                    <p className="rotulo text-stone-500">Transferencia del vínculo</p>
+                    <Dialog.Title>
+                      <NombreDocente docente={docente} />
+                    </Dialog.Title>
+                  </div>
+                  <Dialog.Close
+                    className="ml-auto boton p-1 text-stone-500 hover:text-stone-900"
+                    aria-label="Cerrar"
+                  >
+                    <Close size={18} aria-hidden="true" />
+                  </Dialog.Close>
+                </header>
+                <div className="min-h-0 overflow-y-auto p-4">
+                  <ReasignarDocente
+                    anterior={docente.anterior}
+                    destino={destino}
+                    esReasignado={esReasignado}
+                    onCambiar={onReasignar}
+                  />
+                </div>
+              </Dialog.Popup>
+            </Dialog.Portal>
+          </Dialog.Root>
+        )}
         {docente.candidatos.length > 0 && (
           <Dialog.Root>
             <Dialog.Trigger
@@ -480,7 +530,7 @@ function FilaDocenteNuevo({
                     </Dialog.Title>
                   </div>
                   <span className="ml-auto flex items-center gap-2">
-                    {selector}
+                    {selector(true)}
                     <Dialog.Close
                       className="boton p-1 text-stone-500 hover:text-stone-900"
                       aria-label="Cerrar"
@@ -500,20 +550,8 @@ function FilaDocenteNuevo({
             </Dialog.Portal>
           </Dialog.Root>
         )}
-        {selector}
+        {selector(false)}
       </span>
-      {docente.anterior && (
-        // empty:hidden evita que el contenedor vacío sume el gap cuando no hay nada para reasignar.
-        <div className="basis-full pl-6 empty:hidden">
-          <ReasignarDocente
-            anterior={docente.anterior}
-            valor={valor}
-            candidatos={docente.candidatos}
-            esReasignado={esReasignado}
-            onCambiar={onReasignar}
-          />
-        </div>
-      )}
     </li>
   );
 }

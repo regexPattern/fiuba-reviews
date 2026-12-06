@@ -36,6 +36,7 @@ export function SelectorDocente({
   probabilidadNuevo,
   anterior,
   usados,
+  esAlerta = false,
   onChange
 }: {
   nombreSiu: string;
@@ -46,12 +47,17 @@ export function SelectorDocente({
   anterior?: DocenteRegistrado;
   /** Candidatos ya elegidos para otro docente de la materia. */
   usados: Set<string>;
+  /** Marca el selector en ámbar para que se revise la elección en el diálogo. */
+  esAlerta?: boolean;
   onChange: (valor: string) => void;
 }) {
+  // El ancho fijo mantiene alineadas las columnas de los ítems sin elegir.
   const indicador = (
-    <Select.ItemIndicator className="ml-auto pl-3 text-fiuba">
-      <Check size={14} aria-hidden="true" />
-    </Select.ItemIndicator>
+    <span className="ml-1 flex w-3.5 shrink-0 justify-end">
+      <Select.ItemIndicator className="text-fiuba">
+        <Check size={14} aria-hidden="true" />
+      </Select.ItemIndicator>
+    </span>
   );
   const elegido = candidatos.find((c) => c.codigo === valor);
 
@@ -59,7 +65,7 @@ export function SelectorDocente({
     <Select.Root value={valor || null} onValueChange={(nuevo) => onChange(nuevo ?? "")}>
       <Select.Trigger
         aria-label={`Docente de la base para ${nombreSiu}`}
-        className={`group boton-secundario w-56 max-w-full justify-between ${valor ? "" : "text-stone-500"}`}
+        className={`group boton-secundario w-56 max-w-full justify-between ${valor ? "" : "text-stone-500"} ${esAlerta ? "[--relieve:var(--color-amber-500)]" : ""}`}
       >
         <Select.Value placeholder="Elegir docente…" className="flex min-w-0 flex-1 truncate">
           {() =>

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray, ne, or } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { seleccionarComentarios, type ContextoDocente } from "@/lib/contexto";
 import { rolPrincipal, type DocenteRegistrado } from "@/lib/docentes";
@@ -195,4 +195,38 @@ export async function getContextoDocentes(
       comentarios: seleccionarComentarios(nombreSiu, d.nombre, propios)
     };
   });
+}
+
+/**
+ * Devuelve cuántos comentarios y calificaciones recibió cada docente desde su `fechaVinculo`, que
+ * es lo que `vincularDocente` le pasa al nuevo docente si se reasigna el vínculo.
+ */
+export async function getRecibidoDesdeVinculo(
+  codigos: string[],
+  conexion: Pick<typeof db, "execute"> = db
+) {
+  const porDocente = new Map<string, NonNullable<DocenteRegistrado["recibidoDesdeVinculo"]>>();
+  if (!codigos.length) return porDocente;
+  const filas = await conexion.execute<{
+    codigo: string;
+    desde: string;
+    comentarios: number;
+    calificaciones: number;
+  }>(sql`
+    SELECT d.codigo,
+      to_char(d.fecha_vinculo AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS desde,
+      (SELECT count(*)::int FROM comentario c
+        WHERE c.codigo_docente = d.codigo AND c.fecha_creacion >= d.fecha_vinculo) AS comentarios,
+      (SELECT count(*)::int FROM calificacion_dolly cd
+        WHERE cd.codigo_docente = d.codigo AND cd.fecha_creacion >= d.fecha_vinculo) AS calificaciones
+    FROM docente d
+    WHERE d.codigo IN (${sql.join(
+      codigos.map((c) => sql`${c}`),
+      sql`, `
+    )}) AND d.fecha_vinculo IS NOT NULL
+  `);
+  for (const { codigo, ...recibido } of filas) {
+    porDocente.set(codigo, recibido);
+  }
+  return porDocente;
 }

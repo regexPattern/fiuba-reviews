@@ -9,7 +9,8 @@ import { enTransaccion } from "@/server/db";
 import {
   getColegasDocentes,
   getComentariosDocentes,
-  getDocentesRegistrados
+  getDocentesRegistrados,
+  getRecibidoDesdeVinculo
 } from "@/server/db/queries/docentes";
 import {
   cambiarCodigoMateria,
@@ -84,7 +85,19 @@ async function emparejarMaterias(
       )
     )
   ];
-  const comentarios = await getComentariosDocentes(candidatos);
+  const anteriores = [
+    ...new Set(
+      emparejadas.flatMap((m) =>
+        Object.values(m.docentes).flatMap((docentes) =>
+          docentes.flatMap((d) => (d.estado === "nuevo" && d.anterior ? [d.anterior.codigo] : []))
+        )
+      )
+    )
+  ];
+  const [comentarios, recibidos] = await Promise.all([
+    getComentariosDocentes(candidatos),
+    getRecibidoDesdeVinculo(anteriores)
+  ]);
 
   return emparejadas.map((materia) => ({
     ...materia,
@@ -95,6 +108,10 @@ async function emparejarMaterias(
           d.estado === "nuevo"
             ? {
                 ...d,
+                anterior: d.anterior && {
+                  ...d.anterior,
+                  recibidoDesdeVinculo: recibidos.get(d.anterior.codigo)
+                },
                 candidatos: d.candidatos.map((c) => ({
                   ...c,
                   menciones: resumirMenciones(
