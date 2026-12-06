@@ -1,6 +1,11 @@
 import type { DocenteEmparejado, DocenteRegistrado, MateriaEnRevision } from "./docentes";
 import { describe, expect, it } from "vitest";
-import { planificarMateria, RevisionIncompleta } from "./aplicacion";
+import {
+  ConflictoAplicacion,
+  planificarMateria,
+  RevisionIncompleta,
+  verificarPlan
+} from "./aplicacion";
 import { DOCENTE_NUEVO } from "./puntuacion";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -141,5 +146,31 @@ describe("planificarMateria", () => {
         {}
       )
     ).toThrow(RevisionIncompleta);
+  });
+});
+
+describe("verificarPlan", () => {
+  const anterior = registrado(1, "PEREZ J");
+  const otro = registrado(2, null);
+  const plan = planificarMateria(
+    materia(nuevo("PEREZ JUAN", [anterior, otro], anterior)),
+    undefined,
+    { "PEREZ JUAN": otro.codigo },
+    {},
+    {}
+  );
+
+  it("acepta los docentes que siguen como estaban", () => {
+    expect(() => verificarPlan(plan, [anterior, otro])).not.toThrow();
+  });
+
+  it("falla si el docente del vínculo anterior ya no tiene ese nombre del SIU", () => {
+    expect(() => verificarPlan(plan, [{ ...anterior, nombreSiu: null }, otro])).toThrow(
+      ConflictoAplicacion
+    );
+  });
+
+  it("falla si el elegido ya no está en la materia", () => {
+    expect(() => verificarPlan(plan, [anterior])).toThrow(ConflictoAplicacion);
   });
 });

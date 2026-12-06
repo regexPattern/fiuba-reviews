@@ -28,7 +28,7 @@ function firmar(codigos: Iterable<string>) {
  * `codigos` lleva el código del docente de la base para cada nombre del SIU normalizado.
  */
 export function planificarCatedras(
-  catedras: Catedra[],
+  catedras: Pick<Catedra, "docentes">[],
   codigos: ReadonlyMap<string, string>,
   registradas: CatedraRegistrada[]
 ): PlanCatedras {

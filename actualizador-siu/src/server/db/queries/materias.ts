@@ -4,7 +4,7 @@ import { and, eq, exists, inArray, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "@/server/db";
 
-const { materia, planMateria, plan, carrera } = schema;
+const { materia, planMateria, plan, carrera, cuatrimestre } = schema;
 
 /** Devuelve todas las materias de la base e indica cuáles están en algún plan vigente. */
 export async function getMateriasRegistradas(
@@ -77,4 +77,23 @@ export async function darDeAltaMateria(
 
 export async function refrescarVistas(conexion: Pick<typeof db, "execute"> = db) {
   await conexion.execute(sql`SELECT refresh_materialized_views()`);
+}
+
+/** Anota en la materia el cuatrimestre de la oferta con la que se actualizó. */
+export async function marcarActualizacion(
+  codigoMateria: string,
+  { numero, anio }: { numero: 1 | 2; anio: number },
+  conexion: Pick<typeof db, "insert" | "select" | "update">
+) {
+  await conexion.insert(cuatrimestre).values({ numero, anio }).onConflictDoNothing();
+  const [{ codigo }] = (await conexion
+    .select({ codigo: cuatrimestre.codigo })
+    .from(cuatrimestre)
+    .where(and(eq(cuatrimestre.numero, numero), eq(cuatrimestre.anio, anio)))) as [
+    { codigo: number }
+  ];
+  await conexion
+    .update(materia)
+    .set({ codigoCuatrimestreUltimaActualizacion: codigo })
+    .where(eq(materia.codigo, codigoMateria));
 }

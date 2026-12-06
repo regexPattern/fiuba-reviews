@@ -1,6 +1,7 @@
-import type { MateriaEnRevision } from "./docentes";
+import type { DocenteRegistrado, MateriaEnRevision } from "./docentes";
 import type { Decision } from "./revision";
 import { z } from "zod";
+import { normalizarNombre } from "./nombres";
 import { DOCENTE_NUEVO } from "./puntuacion";
 
 const texto = z.string().refine((s) => s.trim().length > 0);
@@ -135,4 +136,41 @@ export function planificarMateria(
       docentes: c.docentes.map(({ nombre, rol }) => ({ nombre, rol }))
     }))
   };
+}
+
+export class ConflictoAplicacion extends Error {}
+
+/**
+ * Comprueba que los docentes del plan siguen en la base como estaban al revisar. `disponibles` son
+ * los de la materia y sus equivalencias, leídos después de cambiarle el código.
+ */
+export function verificarPlan(plan: PlanMateria, disponibles: DocenteRegistrado[]) {
+  const porCodigo = new Map(disponibles.map((d) => [d.codigo, d]));
+  const propio = (codigo: string, nombreSiu?: string | null) => {
+    const docente = porCodigo.get(codigo);
+    return (
+      docente?.codigoMateria === plan.codigo &&
+      (nombreSiu === undefined ||
+        normalizarNombre(docente.nombreSiu ?? "") === normalizarNombre(nombreSiu ?? ""))
+    );
+  };
+  for (const accion of plan.docentes) {
+    const esValida =
+      accion.tipo === "mantener"
+        ? propio(accion.codigo, accion.nombreSiu)
+        : accion.tipo === "revincular"
+          ? propio(accion.codigo, accion.nombreSiuAnterior)
+          : accion.tipo === "vincular"
+            ? propio(accion.codigo)
+            : accion.tipo === "copiar"
+              ? porCodigo.has(accion.codigo) &&
+                !propio(accion.codigo) &&
+                !porCodigo.get(accion.codigo)!.estaCopiado
+              : true;
+    const desvinculo = "desvinculo" in accion ? accion.desvinculo : undefined;
+    if (!esValida || (desvinculo && !propio(desvinculo.codigo, desvinculo.nombreSiu)))
+      throw new ConflictoAplicacion(
+        `${accion.nombreSiu} en ${plan.codigo}: el docente cambió en la base desde que se preparó la revisión.`
+      );
+  }
 }
