@@ -1,5 +1,6 @@
 import type { MateriaEnRevision } from "@/lib/docentes";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { restaurarElegidos } from "@/lib/progreso";
 import {
   aplicarProbabilidades,
   armarPedido,
@@ -7,13 +8,25 @@ import {
   type Probabilidades
 } from "@/lib/puntuacion";
 import { Progreso } from "../progreso";
+import { cargarProgreso, guardarProgreso } from "../revision-guardada";
 import { DetalleMateria } from "./detalle-materia";
 import { ListaMaterias } from "./lista-materias";
 
 export function Paso2({ materias }: { materias: MateriaEnRevision[] }) {
   const [codigoActivo, setCodigoActivo] = useState<string>();
-  const [elegidos, setElegidos] = useState<Record<string, Record<string, string>>>({});
-  const [puntuaciones, setPuntuaciones] = useState<Record<string, Puntuacion>>({});
+  const [elegidos, setElegidos] = useState<Record<string, Record<string, string>>>(() =>
+    restaurarElegidos(materias, cargarProgreso().elegidos)
+  );
+  const [puntuaciones, setPuntuaciones] = useState<Record<string, Puntuacion>>(() => {
+    const { probabilidades } = cargarProgreso();
+    return Object.fromEntries(
+      materias.flatMap(({ codigo }) =>
+        probabilidades[codigo]
+          ? [[codigo, { estado: "lista", probabilidades: probabilidades[codigo] }]]
+          : []
+      )
+    );
+  });
   /** Estado de cada materia antes de su última resolución con IA, para poder deshacerla. */
   const [previos, setPrevios] = useState<
     Record<
@@ -21,6 +34,17 @@ export function Paso2({ materias }: { materias: MateriaEnRevision[] }) {
       { elegidos: Record<string, string> | undefined; puntuacion: Puntuacion | undefined }
     >
   >({});
+
+  useEffect(() => {
+    guardarProgreso({
+      elegidos,
+      probabilidades: Object.fromEntries(
+        Object.entries(puntuaciones).flatMap(([codigo, p]) =>
+          p.estado === "lista" ? [[codigo, p.probabilidades]] : []
+        )
+      )
+    });
+  }, [elegidos, puntuaciones]);
 
   function resolverConIa(materia: MateriaEnRevision) {
     const { codigo } = materia;
