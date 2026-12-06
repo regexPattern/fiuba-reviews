@@ -4,7 +4,13 @@ import type { Docente } from "@fiuba-reviews/parser-siu";
 import type { ReactNode } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import {
+  AlertTriangle as AlertTriangleDuo,
+  BellDot,
+  MessageCircleMore
+} from "@withicons/react/duo";
+import {
   AlertTriangle,
+  ArrowLeftRight,
   ArrowRight,
   CalendarDays,
   ChevronRight,
@@ -12,12 +18,6 @@ import {
   Sparkles,
   Undo
 } from "@withicons/react/line";
-import {
-  AlertTriangle as AlertTrianglePlush,
-  BellDot,
-  ArrowLeftRight,
-  MessageCircleMore
-} from "@withicons/react/plush";
 import {
   cambiosDeRol,
   mapearRol,
@@ -461,7 +461,7 @@ function FilaDocenteNuevo({
               aria-label={`Transferencia del vínculo de ${docente.nombreSiu}${esAlerta ? " (sin confirmar)" : " (resuelta)"}`}
             >
               {esAlerta ? (
-                <AlertTrianglePlush size={16} aria-hidden="true" />
+                <AlertTriangleDuo size={16} aria-hidden="true" />
               ) : (
                 <ArrowLeftRight size={16} aria-hidden="true" />
               )}
