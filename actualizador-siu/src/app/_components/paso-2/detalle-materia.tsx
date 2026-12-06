@@ -47,19 +47,10 @@ const RESOLUCIONES = {
 } satisfies Record<Resolucion, (carreras: number) => string>;
 
 const MOTIVOS = {
-  recortado: {
-    texto: "Vinculado con un nombre del SIU recortado",
-    clases: "border-amber-400 bg-amber-50 text-amber-800"
-  },
-  "nombre-distinto": {
-    texto: "Vinculado con un nombre que no se parece al del SIU",
-    clases: "border-rose-400 bg-rose-50 text-rose-800"
-  },
-  "sin-vinculo": {
-    texto: "Sin vínculo en la materia",
-    clases: "border-stone-400 text-stone-500"
-  }
-} satisfies Record<MotivoRevision, { texto: string; clases: string }>;
+  recortado: "Vinculado con un nombre del SIU recortado",
+  "nombre-distinto": "Vinculado con un nombre que no se parece al del SIU",
+  "sin-vinculo": "Sin vínculo en la materia"
+} satisfies Record<MotivoRevision, string>;
 
 /** Devuelve "Curso 1A" para las comisiones que siguen el formato habitual, o el nombre tal cual. */
 function describirComision(nombre: string) {
@@ -183,14 +174,10 @@ export function DetalleMateria({
             {formatearCuatrimestre(materia.cuatrimestre)}
           </span>
           <span
-            className={`${CLASES_PILL} ${materia.resolucion === "discrepancias" ? "border-yellow-300 bg-yellow-50 text-yellow-800" : "border-stone-200 bg-stone-50 text-stone-700"}`}
+            className={`${CLASES_PILL} border-stone-200 bg-stone-50 text-stone-700`}
             title={materia.carreras.join("\n")}
           >
-            <IconoResolucion
-              size={14}
-              aria-hidden="true"
-              className={`shrink-0 ${materia.resolucion === "discrepancias" ? "" : "text-stone-500"}`}
-            />
+            <IconoResolucion size={14} aria-hidden="true" className="shrink-0 text-stone-500" />
             {describir(materia.carreras.length)}
             {materia.carreras.length === 1 && <span>{materia.carreras[0]}</span>}
           </span>
@@ -371,10 +358,10 @@ function NombreCatedra({
           {i > 0 && "-"}
           {d.nombreBase ?? (
             <span
-              className={`inline-block rounded border border-dashed px-1 leading-5 ${d.motivo.clases}`}
-              title={d.motivo.texto}
+              className="inline-block rounded border border-dashed border-stone-400 bg-stone-100 px-1 leading-5 text-stone-500"
+              title={d.motivo}
             >
-              <span className="sr-only">Docente pendiente ({d.motivo.texto}): </span>
+              <span className="sr-only">Docente pendiente ({d.motivo}): </span>
               {primerApellido(d.nombre)}
             </span>
           )}
