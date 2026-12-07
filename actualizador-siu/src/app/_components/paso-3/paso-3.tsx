@@ -129,7 +129,7 @@ export function Paso3({
       {nuevos.length === 0 ? (
         <p className="text-sm text-stone-500">No hay docentes nuevos.</p>
       ) : (
-        <section className="space-y-3">
+        <section className="space-y-6">
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
