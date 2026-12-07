@@ -1,13 +1,7 @@
 import type { NombreGenerado } from "@/lib/aplicacion";
 import type { MotivoRevision, NombrePropuesto } from "@/lib/nombres-generados";
-import {
-  AlertTriangle,
-  ChevronRight,
-  HelpCircle,
-  Ruler,
-  Sparkles,
-  SpellCheck
-} from "@withicons/react/line";
+import { HelpCircle, Ruler, SpellCheck } from "@withicons/react/duo";
+import { ChevronRight, Sparkles } from "@withicons/react/line";
 import { TextoAlternado } from "../texto-alternado";
 
 /** Apellido y nombre de un docente nuevo, con lo que dijo la IA al proponerlos. */
@@ -18,23 +12,23 @@ const CLASES_INPUT =
 
 const MOTIVOS: Record<
   MotivoRevision,
-  { Icono: typeof AlertTriangle; color: string; texto: (confianza: number | null) => string }
+  { Icono: typeof HelpCircle; color: string; texto: (confianza: number | null) => string }
 > = {
   dudoso: {
     Icono: HelpCircle,
-    color: "text-yellow-600",
+    color: "text-amber-500",
     texto: (confianza) =>
       `La IA no está segura del apellido y el nombre (${Math.round((confianza ?? 0) * 100)} %).`
   },
   porRegla: {
     Icono: Ruler,
-    color: "text-orange-600",
+    color: "text-orange-500",
     texto: () =>
       "La IA no respondió o se contradijo: se tomó el primer apellido y el resto como nombre."
   },
   sinFormato: {
     Icono: SpellCheck,
-    color: "text-yellow-600",
+    color: "text-amber-500",
     texto: () => "El formato de la IA no llegó o cambió letras: falta revisar los acentos."
   }
 };
@@ -107,6 +101,19 @@ function FilaNombre({
         <span className="text-base tracking-tight text-stone-900">{nombreSiu}</span>
       </div>
       <span className="ml-auto flex items-center gap-2">
+        {valor && valor.motivos.length > 0 && (
+          <span className="flex items-center gap-1">
+            {valor.motivos.map((motivo) => {
+              const { Icono, color, texto } = MOTIVOS[motivo];
+              return (
+                <span key={motivo} title={texto(valor.confianza)} className="cursor-help">
+                  <Icono size={16} aria-hidden="true" className={`shrink-0 ${color}`} />
+                  <span className="sr-only">{texto(valor.confianza)}</span>
+                </span>
+              );
+            })}
+          </span>
+        )}
         <input
           aria-label={`Apellido de ${nombreSiu}`}
           placeholder="Apellido"
@@ -121,18 +128,6 @@ function FilaNombre({
           onChange={(e) => onCambiar({ ...nombre, nombres: e.target.value })}
           className={CLASES_INPUT}
         />
-        {/* Ancho fijo para que las casillas queden alineadas con o sin avisos. */}
-        <span className="flex w-10 items-center gap-1">
-          {valor?.motivos.map((motivo) => {
-            const { Icono, color, texto } = MOTIVOS[motivo];
-            return (
-              <span key={motivo} title={texto(valor.confianza)} className="cursor-help">
-                <Icono size={18} aria-hidden="true" className={`shrink-0 ${color}`} />
-                <span className="sr-only">{texto(valor.confianza)}</span>
-              </span>
-            );
-          })}
-        </span>
       </span>
     </li>
   );
