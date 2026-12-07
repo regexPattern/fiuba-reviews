@@ -118,8 +118,10 @@ export function Paso3({
           <Progreso resueltos={conNombre.length} total={nuevos.length} />
         </h1>
         <p className="text-stone-600">
-          La Decisions API separa apellidos y nombres, y la Responses API les pone mayúsculas y
-          acentos. En el sitio se muestran los apellidos. Se puede corregir cualquiera a mano.
+          Se guarda un nombre representativo: el primer apellido y el primer nombre, con las
+          partículas o compuestos que correspondan. La Decisions API los elige y la Responses API
+          les pone mayúsculas y acentos. En el sitio se muestra el apellido. Se puede corregir
+          cualquiera a mano.
         </p>
       </header>
 
@@ -235,20 +237,19 @@ function FilaNombre({
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
       <div className="min-w-0 flex-1 basis-60">
-        <p className="flex items-center gap-1.5 text-base tracking-tight text-stone-900">
-          {valor?.esRevisable && (
-            <AlertTriangle
-              size={14}
-              className="shrink-0 text-yellow-700"
-              aria-label="Para revisar"
-            />
-          )}
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base tracking-tight text-stone-900">
           {nombreSiu}
+          {valor?.esRevisable && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium tracking-normal text-yellow-800 ring-1 ring-yellow-300 ring-inset">
+              <AlertTriangle size={12} aria-hidden="true" className="shrink-0" />
+              Revisar
+            </span>
+          )}
         </p>
         <p className="font-mono text-sm text-stone-500">{materias.join(" · ")}</p>
       </div>
       <label className="flex flex-col gap-0.5 text-sm text-stone-500">
-        Apellidos
+        Apellido
         <input
           value={nombre.apellidos}
           onChange={(e) => onCambiar({ ...nombre, apellidos: e.target.value })}
@@ -256,7 +257,7 @@ function FilaNombre({
         />
       </label>
       <label className="flex flex-col gap-0.5 text-sm text-stone-500">
-        Nombres
+        Nombre
         <input
           value={nombre.nombres}
           onChange={(e) => onCambiar({ ...nombre, nombres: e.target.value })}
