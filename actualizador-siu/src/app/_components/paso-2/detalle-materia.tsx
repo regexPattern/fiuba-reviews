@@ -171,7 +171,7 @@ export function DetalleMateria({
               </button>
               <button
                 type="button"
-                className="boton-ia boton-secundario"
+                className="boton-ia boton-secundario w-40 justify-center"
                 aria-busy={puntuacion?.estado === "cargando"}
                 disabled={puntuacion?.estado === "cargando"}
                 onClick={onResolverConIa}

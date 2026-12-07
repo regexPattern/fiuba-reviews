@@ -45,7 +45,7 @@ export function BotonGenerarNombres({
   return (
     <button
       type="button"
-      className="boton-ia boton-secundario disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400 disabled:[--relieve:var(--color-stone-300)]"
+      className="boton-ia boton-secundario w-40 justify-center disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400 disabled:[--relieve:var(--color-stone-300)]"
       aria-busy={estaGenerando}
       disabled={estaGenerando || esCompleto}
       onClick={onGenerar}
