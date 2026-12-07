@@ -1,13 +1,20 @@
 import type { NombreGenerado } from "@/lib/aplicacion";
 import type { MotivoRevision, NombrePropuesto } from "@/lib/nombres-generados";
-import { AlertTriangle, HelpCircle, Ruler, Sparkles, SpellCheck } from "@withicons/react/line";
+import {
+  AlertTriangle,
+  ChevronRight,
+  HelpCircle,
+  Ruler,
+  Sparkles,
+  SpellCheck
+} from "@withicons/react/line";
 import { TextoAlternado } from "../texto-alternado";
 
 /** Apellido y nombre de un docente nuevo, con lo que dijo la IA al proponerlos. */
 export type NombreEditable = Pick<NombrePropuesto, "nombre" | "confianza" | "motivos">;
 
-/** Columnas fijas para que las casillas y los avisos queden alineados entre filas. */
-const COLUMNAS = "grid grid-cols-[minmax(0,1fr)_10rem_10rem_2.75rem] items-center gap-x-3";
+const CLASES_INPUT =
+  "w-40 rounded border border-stone-300 px-2 py-0.5 text-base text-stone-900 placeholder:text-stone-400";
 
 const MOTIVOS: Record<
   MotivoRevision,
@@ -70,26 +77,16 @@ export function NombresNuevos({
   onCambiar: (nombreSiu: string, nombre: NombreGenerado) => void;
 }) {
   return (
-    <div>
-      <div
-        aria-hidden="true"
-        className={`${COLUMNAS} border-b border-stone-200 pb-1 text-sm text-stone-500`}
-      >
-        <span>Docente del SIU</span>
-        <span>Apellido</span>
-        <span>Nombre</span>
-      </div>
-      <ul className="divide-y divide-stone-200">
-        {nombresSiu.map((nombreSiu) => (
-          <FilaNombre
-            key={nombreSiu}
-            nombreSiu={nombreSiu}
-            valor={nombres[nombreSiu]}
-            onCambiar={(nombre) => onCambiar(nombreSiu, nombre)}
-          />
-        ))}
-      </ul>
-    </div>
+    <ul className="space-y-3">
+      {nombresSiu.map((nombreSiu) => (
+        <FilaNombre
+          key={nombreSiu}
+          nombreSiu={nombreSiu}
+          valor={nombres[nombreSiu]}
+          onCambiar={(nombre) => onCambiar(nombreSiu, nombre)}
+        />
+      ))}
+    </ul>
   );
 }
 
@@ -104,33 +101,39 @@ function FilaNombre({
 }) {
   const nombre = valor?.nombre ?? { apellidos: "", nombres: "" };
   return (
-    <li className={`${COLUMNAS} py-2`}>
-      <p className="truncate text-base tracking-tight text-stone-900" title={nombreSiu}>
-        {nombreSiu}
-      </p>
-      <input
-        aria-label={`Apellido de ${nombreSiu}`}
-        value={nombre.apellidos}
-        onChange={(e) => onCambiar({ ...nombre, apellidos: e.target.value })}
-        className="w-full rounded border border-stone-300 px-2 py-1 text-base text-stone-900"
-      />
-      <input
-        aria-label={`Nombre de ${nombreSiu}`}
-        value={nombre.nombres}
-        onChange={(e) => onCambiar({ ...nombre, nombres: e.target.value })}
-        className="w-full rounded border border-stone-300 px-2 py-1 text-base text-stone-900"
-      />
-      <div className="flex items-center gap-1.5">
-        {valor?.motivos.map((motivo) => {
-          const { Icono, color, texto } = MOTIVOS[motivo];
-          return (
-            <span key={motivo} title={texto(valor.confianza)} className="cursor-help">
-              <Icono size={18} aria-hidden="true" className={`shrink-0 ${color}`} />
-              <span className="sr-only">{texto(valor.confianza)}</span>
-            </span>
-          );
-        })}
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="flex min-w-0 items-center gap-2">
+        <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
+        <span className="text-base tracking-tight text-stone-900">{nombreSiu}</span>
       </div>
+      <span className="ml-auto flex items-center gap-2">
+        <input
+          aria-label={`Apellido de ${nombreSiu}`}
+          placeholder="Apellido"
+          value={nombre.apellidos}
+          onChange={(e) => onCambiar({ ...nombre, apellidos: e.target.value })}
+          className={CLASES_INPUT}
+        />
+        <input
+          aria-label={`Nombre de ${nombreSiu}`}
+          placeholder="Nombre"
+          value={nombre.nombres}
+          onChange={(e) => onCambiar({ ...nombre, nombres: e.target.value })}
+          className={CLASES_INPUT}
+        />
+        {/* Ancho fijo para que las casillas queden alineadas con o sin avisos. */}
+        <span className="flex w-10 items-center gap-1">
+          {valor?.motivos.map((motivo) => {
+            const { Icono, color, texto } = MOTIVOS[motivo];
+            return (
+              <span key={motivo} title={texto(valor.confianza)} className="cursor-help">
+                <Icono size={18} aria-hidden="true" className={`shrink-0 ${color}`} />
+                <span className="sr-only">{texto(valor.confianza)}</span>
+              </span>
+            );
+          })}
+        </span>
+      </span>
     </li>
   );
 }

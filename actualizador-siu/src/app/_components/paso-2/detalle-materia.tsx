@@ -289,10 +289,6 @@ export function DetalleMateria({
               />
             }
           >
-            <p className="text-sm text-stone-600">
-              Se guarda un nombre representativo: el primer apellido y el primer nombre, con las
-              partículas o compuestos que correspondan. En el sitio se muestra el apellido.
-            </p>
             {generacionNombres.error && (
               <p role="alert" className="text-sm text-yellow-800">
                 {generacionNombres.error}
