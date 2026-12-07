@@ -7,7 +7,10 @@ import {
   ArrowLeft,
   CheckCircle,
   Database,
-  Sparkles
+  HelpCircle,
+  Ruler,
+  Sparkles,
+  SpellCheck
 } from "@withicons/react/line";
 import { useState, useTransition } from "react";
 import { planificarMateria, type NombreGenerado, type PlanMateria } from "@/lib/aplicacion";
@@ -23,6 +26,9 @@ type Nombres = Record<
   { nombre: NombreGenerado } & Pick<NombrePropuesto, "confianza" | "motivos">
 >;
 type Resultado = Awaited<ReturnType<typeof aplicarRevision>>;
+
+/** Columnas fijas para que las casillas y los avisos queden alineados entre filas. */
+const COLUMNAS = "grid grid-cols-[minmax(0,1fr)_11rem_11rem_3rem] items-center gap-x-3";
 
 const CLASES_DESHABILITADO =
   "disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400 disabled:[--relieve:var(--color-stone-300)]";
@@ -146,22 +152,32 @@ export function Paso3({
               </p>
             )}
           </div>
-          <ul className="divide-y divide-stone-200">
-            {nuevos.map(({ nombreSiu, materias: codigos }) => (
-              <FilaNombre
-                key={nombreSiu}
-                nombreSiu={nombreSiu}
-                materias={codigos}
-                valor={nombres[nombreSiu]}
-                onCambiar={(nombre) =>
-                  setNombres((actuales) => ({
-                    ...actuales,
-                    [nombreSiu]: { nombre, confianza: null, motivos: [] }
-                  }))
-                }
-              />
-            ))}
-          </ul>
+          <div>
+            <div
+              aria-hidden="true"
+              className={`${COLUMNAS} border-b border-stone-200 pb-1 text-sm text-stone-500`}
+            >
+              <span>Docente del SIU</span>
+              <span>Apellido</span>
+              <span>Nombre</span>
+            </div>
+            <ul className="divide-y divide-stone-200">
+              {nuevos.map(({ nombreSiu, materias: codigos }) => (
+                <FilaNombre
+                  key={nombreSiu}
+                  nombreSiu={nombreSiu}
+                  materias={codigos}
+                  valor={nombres[nombreSiu]}
+                  onCambiar={(nombre) =>
+                    setNombres((actuales) => ({
+                      ...actuales,
+                      [nombreSiu]: { nombre, confianza: null, motivos: [] }
+                    }))
+                  }
+                />
+              ))}
+            </ul>
+          </div>
         </section>
       )}
 
@@ -217,16 +233,28 @@ function docentesNuevos(
     .toSorted((a, b) => a.nombreSiu.localeCompare(b.nombreSiu, "es"));
 }
 
-function textoMotivo(motivo: MotivoRevision, confianza: number | null) {
-  switch (motivo) {
-    case "dudoso":
-      return `IA poco segura (${Math.round((confianza ?? 0) * 100)} %)`;
-    case "porRegla":
-      return "Elegido por regla, sin IA";
-    case "sinFormato":
-      return "Sin acentos de la IA";
+const MOTIVOS: Record<
+  MotivoRevision,
+  { Icono: typeof AlertTriangle; color: string; texto: (confianza: number | null) => string }
+> = {
+  dudoso: {
+    Icono: HelpCircle,
+    color: "text-yellow-600",
+    texto: (confianza) =>
+      `La IA no está segura del apellido y el nombre (${Math.round((confianza ?? 0) * 100)} %).`
+  },
+  porRegla: {
+    Icono: Ruler,
+    color: "text-orange-600",
+    texto: () =>
+      "La IA no respondió o se contradijo: se tomó el primer apellido y el resto como nombre."
+  },
+  sinFormato: {
+    Icono: SpellCheck,
+    color: "text-yellow-600",
+    texto: () => "El formato de la IA no llegó o cambió letras: falta revisar los acentos."
   }
-}
+};
 
 function FilaNombre({
   nombreSiu,
@@ -241,38 +269,33 @@ function FilaNombre({
 }) {
   const nombre = valor?.nombre ?? { apellidos: "", nombres: "" };
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-      <div className="min-w-0 flex-1 basis-60">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base tracking-tight text-stone-900">
-          {nombreSiu}
-          {valor?.motivos.map((motivo) => (
-            <span
-              key={motivo}
-              className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium tracking-normal text-yellow-800 ring-1 ring-yellow-300 ring-inset"
-            >
-              <AlertTriangle size={12} aria-hidden="true" className="shrink-0" />
-              {textoMotivo(motivo, valor.confianza)}
+    <li className={`${COLUMNAS} py-2`}>
+      <p className="truncate text-base text-stone-900" title={`${materias.join(" ")} ${nombreSiu}`}>
+        <span className="font-mono text-stone-600">{materias.join(" ")}</span> {nombreSiu}
+      </p>
+      <input
+        aria-label={`Apellido de ${nombreSiu}`}
+        value={nombre.apellidos}
+        onChange={(e) => onCambiar({ ...nombre, apellidos: e.target.value })}
+        className="w-full rounded border border-stone-300 px-2 py-1 text-base text-stone-900"
+      />
+      <input
+        aria-label={`Nombre de ${nombreSiu}`}
+        value={nombre.nombres}
+        onChange={(e) => onCambiar({ ...nombre, nombres: e.target.value })}
+        className="w-full rounded border border-stone-300 px-2 py-1 text-base text-stone-900"
+      />
+      <div className="flex items-center gap-1.5">
+        {valor?.motivos.map((motivo) => {
+          const { Icono, color, texto } = MOTIVOS[motivo];
+          return (
+            <span key={motivo} title={texto(valor.confianza)} className="cursor-help">
+              <Icono size={18} aria-hidden="true" className={`shrink-0 ${color}`} />
+              <span className="sr-only">{texto(valor.confianza)}</span>
             </span>
-          ))}
-        </p>
-        <p className="font-mono text-sm text-stone-500">{materias.join(" · ")}</p>
+          );
+        })}
       </div>
-      <label className="flex flex-col gap-0.5 text-sm text-stone-500">
-        Apellido
-        <input
-          value={nombre.apellidos}
-          onChange={(e) => onCambiar({ ...nombre, apellidos: e.target.value })}
-          className="w-48 rounded border border-stone-300 px-2 py-1 text-base text-stone-900"
-        />
-      </label>
-      <label className="flex flex-col gap-0.5 text-sm text-stone-500">
-        Nombre
-        <input
-          value={nombre.nombres}
-          onChange={(e) => onCambiar({ ...nombre, nombres: e.target.value })}
-          className="w-56 rounded border border-stone-300 px-2 py-1 text-base text-stone-900"
-        />
-      </label>
     </li>
   );
 }
