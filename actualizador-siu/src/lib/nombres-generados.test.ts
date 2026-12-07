@@ -75,7 +75,7 @@ describe("generarNombres", () => {
     });
     expect(nombres["PEREZ GOMEZ MARIA LAURA"]).toMatchObject({
       nombre: { apellidos: "Pérez", nombres: "María" },
-      esRevisable: false
+      motivos: []
     });
   });
 
@@ -86,7 +86,7 @@ describe("generarNombres", () => {
     });
     expect(nombres["PEREZ MARIA LAURA"]).toMatchObject({
       nombre: { apellidos: "Pérez", nombres: "María" },
-      esRevisable: true
+      motivos: ["dudoso"]
     });
   });
 
@@ -98,7 +98,7 @@ describe("generarNombres", () => {
     expect(nombres["DI IORIO MARIA"]).toEqual({
       nombre: { apellidos: "Di Iorio", nombres: "María" },
       confianza: null,
-      esRevisable: true
+      motivos: ["porRegla"]
     });
   });
 
@@ -110,7 +110,7 @@ describe("generarNombres", () => {
     expect(nombres["PEREZ JUAN"]).toEqual({
       nombre: { apellidos: "Perez", nombres: "Juan" },
       confianza: 1,
-      esRevisable: true
+      motivos: ["sinFormato"]
     });
   });
 
@@ -124,7 +124,7 @@ describe("generarNombres", () => {
     expect(nombres["DI IORIO MARIA"]).toEqual({
       nombre: { apellidos: "Di Iorio", nombres: "María" },
       confianza: null,
-      esRevisable: true
+      motivos: ["porRegla"]
     });
   });
 
@@ -139,6 +139,6 @@ describe("generarNombres", () => {
     });
     expect(consultas).toBe(0);
     expect(nombres.ZOPPI).toMatchObject({ nombre: { apellidos: "Zoppi", nombres: "" } });
-    expect(nombres["PEREZ JUAN"]).toMatchObject({ esRevisable: false });
+    expect(nombres["PEREZ JUAN"]).toMatchObject({ motivos: [] });
   });
 });

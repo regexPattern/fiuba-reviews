@@ -1,5 +1,5 @@
 import type { MateriaEnRevision } from "@/lib/docentes";
-import type { NombrePropuesto } from "@/lib/nombres-generados";
+import type { MotivoRevision, NombrePropuesto } from "@/lib/nombres-generados";
 import type { Confirmacion } from "@/lib/revision";
 import {
   AlertCircle,
@@ -18,7 +18,10 @@ import { SpinnerCarga } from "../spinner-carga";
 import { TextoAlternado } from "../texto-alternado";
 
 /** Apellidos y nombres de los docentes nuevos, por nombre del SIU. */
-type Nombres = Record<string, { nombre: NombreGenerado; esRevisable: boolean }>;
+type Nombres = Record<
+  string,
+  { nombre: NombreGenerado } & Pick<NombrePropuesto, "confianza" | "motivos">
+>;
 type Resultado = Awaited<ReturnType<typeof aplicarRevision>>;
 
 const CLASES_DESHABILITADO =
@@ -47,7 +50,7 @@ export function Paso3({
   if (resultado?.ok) return <Aplicada resultado={resultado} />;
 
   const conNombre = nuevos.filter(({ nombreSiu }) => nombres[nombreSiu]?.nombre.apellidos.trim());
-  const revisables = nuevos.filter(({ nombreSiu }) => nombres[nombreSiu]?.esRevisable).length;
+  const revisables = nuevos.filter(({ nombreSiu }) => nombres[nombreSiu]?.motivos.length).length;
 
   function generar() {
     const pendientes = nuevos.map((n) => n.nombreSiu).filter((n) => !nombres[n]);
@@ -63,15 +66,7 @@ export function Paso3({
         const datos = await respuesta.json();
         if (!respuesta.ok) throw new Error(datos.mensaje ?? `HTTP ${respuesta.status}`);
         const generados = datos.nombres as Record<string, NombrePropuesto>;
-        setNombres((actuales) => ({
-          ...Object.fromEntries(
-            Object.entries(generados).map(([n, { nombre, esRevisable }]) => [
-              n,
-              { nombre, esRevisable }
-            ])
-          ),
-          ...actuales
-        }));
+        setNombres((actuales) => ({ ...generados, ...actuales }));
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
       }
@@ -161,7 +156,7 @@ export function Paso3({
                 onCambiar={(nombre) =>
                   setNombres((actuales) => ({
                     ...actuales,
-                    [nombreSiu]: { nombre, esRevisable: false }
+                    [nombreSiu]: { nombre, confianza: null, motivos: [] }
                   }))
                 }
               />
@@ -222,6 +217,17 @@ function docentesNuevos(
     .toSorted((a, b) => a.nombreSiu.localeCompare(b.nombreSiu, "es"));
 }
 
+function textoMotivo(motivo: MotivoRevision, confianza: number | null) {
+  switch (motivo) {
+    case "dudoso":
+      return `IA poco segura (${Math.round((confianza ?? 0) * 100)} %)`;
+    case "porRegla":
+      return "Elegido por regla, sin IA";
+    case "sinFormato":
+      return "Sin acentos de la IA";
+  }
+}
+
 function FilaNombre({
   nombreSiu,
   materias,
@@ -239,12 +245,15 @@ function FilaNombre({
       <div className="min-w-0 flex-1 basis-60">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base tracking-tight text-stone-900">
           {nombreSiu}
-          {valor?.esRevisable && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium tracking-normal text-yellow-800 ring-1 ring-yellow-300 ring-inset">
+          {valor?.motivos.map((motivo) => (
+            <span
+              key={motivo}
+              className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium tracking-normal text-yellow-800 ring-1 ring-yellow-300 ring-inset"
+            >
               <AlertTriangle size={12} aria-hidden="true" className="shrink-0" />
-              Revisar
+              {textoMotivo(motivo, valor.confianza)}
             </span>
-          )}
+          ))}
         </p>
         <p className="font-mono text-sm text-stone-500">{materias.join(" · ")}</p>
       </div>

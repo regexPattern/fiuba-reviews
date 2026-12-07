@@ -22,9 +22,16 @@ export type NombrePropuesto = {
   nombre: NombreGenerado;
   /** Probabilidad conjunta del apellido y el nombre, o `null` si no los eligió la Decisions API. */
   confianza: number | null;
-  /** Indica si conviene revisarlo: la elección es dudosa o el formato no salió del modelo. */
-  esRevisable: boolean;
+  /** Por qué conviene revisarlo, o vacío si no hace falta. */
+  motivos: MotivoRevision[];
 };
+
+/**
+ * - `dudoso`: la Decisions API eligió con poca confianza.
+ * - `porRegla`: la Decisions API no respondió o se contradijo, y se eligió con una regla.
+ * - `sinFormato`: el formateador no respondió o cambió algo más que mayúsculas y acentos.
+ */
+export type MotivoRevision = "dudoso" | "porRegla" | "sinFormato";
 
 export const MIN_CONFIANZA = 0.8;
 
@@ -184,8 +191,11 @@ export async function generarNombres(
       const nombre = esFiel
         ? { apellidos: formateado.apellidos.trim(), nombres: formateado.nombres.trim() }
         : { apellidos: capitalizar(partes.apellidos), nombres: capitalizar(partes.nombres) };
-      const esRevisable = !esFiel || confianza === null || confianza < MIN_CONFIANZA;
-      return [nombreSiu, { nombre, confianza, esRevisable }];
+      const motivos: MotivoRevision[] = [];
+      if (confianza === null) motivos.push("porRegla");
+      else if (confianza < MIN_CONFIANZA) motivos.push("dudoso");
+      if (!esFiel) motivos.push("sinFormato");
+      return [nombreSiu, { nombre, confianza, motivos }];
     })
   );
 }
