@@ -1,4 +1,5 @@
 import type { Puntuacion } from "./paso-2";
+import type { NombreGenerado } from "@/lib/aplicacion";
 import type { Catedra } from "@/lib/ofertas";
 import type { Docente } from "@fiuba-reviews/parser-siu";
 import type { ReactNode } from "react";
@@ -30,10 +31,12 @@ import {
 } from "@/lib/docentes";
 import { normalizarNombre } from "@/lib/nombres";
 import { formatearCuatrimestre, type Resolucion } from "@/lib/ofertas";
+import { DOCENTE_NUEVO } from "@/lib/puntuacion";
 import { ICONOS_RESOLUCION } from "../iconos-resolucion";
 import { Progreso } from "../progreso";
 import { TextoAlternado } from "../texto-alternado";
 import { ContextoDocentes } from "./contexto-docentes";
+import { BotonGenerarNombres, NombresNuevos, type NombreEditable } from "./nombres-nuevos";
 import { describirTransferencia, destinoReasignacion, ReasignarDocente } from "./reasignar-docente";
 import { SelectorDocente } from "./selector-docente";
 
@@ -76,7 +79,11 @@ export function DetalleMateria({
   elegidos,
   onElegir,
   reasignados,
-  onReasignar
+  onReasignar,
+  nombres,
+  generacionNombres,
+  onGenerarNombres,
+  onCambiarNombre
 }: {
   materia: MateriaEnRevision;
   puntuacion: Puntuacion | undefined;
@@ -90,11 +97,20 @@ export function DetalleMateria({
   /** Nombres del SIU cuyo docente elegido recibe lo del vínculo anterior. */
   reasignados: Set<string>;
   onReasignar: (nombreSiu: string, esReasignado: boolean) => void;
+  /** Apellido y nombre de los docentes nuevos, por nombre del SIU. */
+  nombres: Record<string, NombreEditable>;
+  generacionNombres: { estaGenerando: boolean; error?: string };
+  onGenerarNombres: (nombresSiu: string[]) => void;
+  onCambiarNombre: (nombreSiu: string, nombre: NombreGenerado) => void;
 }) {
   const nuevos = materia.docentes.filter((d) => d.estado === "nuevo");
   const vinculados = nuevos.filter((d) => d.anterior);
   const sinVincular = nuevos.filter((d) => !d.anterior);
   const usados = new Set(Object.values(elegidos));
+  const altas = nuevos
+    .filter((d) => elegidos[d.nombreSiu] === DOCENTE_NUEVO)
+    .map((d) => d.nombreSiu);
+  const altasConNombre = altas.filter((n) => nombres[n]?.nombre.apellidos.trim());
   const resueltos = materia.docentes.filter(
     (d) => d.estado === "registrado" || elegidos[d.nombreSiu]
   );
@@ -110,7 +126,9 @@ export function DetalleMateria({
       d.estado === "registrado"
         ? d.docente.nombre
         : (d.candidatos.find((c) => c.codigo === elegidos[d.nombreSiu])?.nombre ??
-          (elegidos[d.nombreSiu] ? primerApellido(d.nombreSiu) : null))
+          (elegidos[d.nombreSiu]
+            ? nombres[d.nombreSiu]?.nombre.apellidos.trim() || primerApellido(d.nombreSiu)
+            : null))
     ])
   );
   const motivos = new Map(
@@ -259,6 +277,31 @@ export function DetalleMateria({
           </Seccion>
         )}
 
+        {altas.length > 0 && (
+          <Seccion
+            titulo="Docentes nuevos"
+            contador={<Progreso resueltos={altasConNombre.length} total={altas.length} />}
+            accion={
+              <BotonGenerarNombres
+                estaGenerando={generacionNombres.estaGenerando}
+                esCompleto={altas.every((n) => nombres[n])}
+                onGenerar={() => onGenerarNombres(altas.filter((n) => !nombres[n]))}
+              />
+            }
+          >
+            <p className="text-sm text-stone-600">
+              Se guarda un nombre representativo: el primer apellido y el primer nombre, con las
+              partículas o compuestos que correspondan. En el sitio se muestra el apellido.
+            </p>
+            {generacionNombres.error && (
+              <p role="alert" className="text-sm text-yellow-800">
+                {generacionNombres.error}
+              </p>
+            )}
+            <NombresNuevos nombresSiu={altas} nombres={nombres} onCambiar={onCambiarNombre} />
+          </Seccion>
+        )}
+
         <Seccion
           titulo="Cátedras activas"
           contador={<Progreso resueltos={catedrasResueltas.size} total={materia.catedras.length} />}
@@ -286,18 +329,23 @@ export function DetalleMateria({
 function Seccion({
   titulo,
   contador,
+  accion,
   children
 }: {
   titulo: string;
   contador: ReactNode;
+  accion?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section className="space-y-3">
-      <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
-        {titulo}
-        {contador}
-      </h3>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
+          {titulo}
+          {contador}
+        </h3>
+        {accion}
+      </div>
       {children}
     </section>
   );

@@ -1,31 +1,35 @@
+import type { NombreEditable } from "./nombres-nuevos";
 import type { MateriaEnRevision } from "@/lib/docentes";
-import { ArrowRight } from "@withicons/react/line";
-import { useState } from "react";
+import type { NombrePropuesto } from "@/lib/nombres-generados";
+import type { Confirmacion } from "@/lib/revision";
+import { AlertCircle, Database } from "@withicons/react/line";
+import { useState, useTransition } from "react";
+import { planificarMateria, type PlanMateria } from "@/lib/aplicacion";
 import {
   aplicarProbabilidades,
   armarPedido,
+  DOCENTE_NUEVO,
   type PedidoPuntuacion,
   type Probabilidades
 } from "@/lib/puntuacion";
 import { filtrarReasignaciones } from "@/lib/reasignacion";
+import { aplicarRevision } from "@/server/aplicacion";
 import { Progreso } from "../progreso";
+import { SpinnerCarga } from "../spinner-carga";
+import { TextoAlternado } from "../texto-alternado";
 import { DetalleMateria } from "./detalle-materia";
 import { ListaMaterias } from "./lista-materias";
 
-/** Lo resuelto en el paso 2 que se aplica en el paso 3. */
-export type Revision = {
-  /** Materias con todos sus docentes resueltos; las demás no se aplican. */
-  codigos: string[];
-  elegidos: Record<string, Record<string, string>>;
-  reasignaciones: Record<string, Record<string, string>>;
-};
+export type Resultado = Extract<Awaited<ReturnType<typeof aplicarRevision>>, { ok: true }>;
 
 export function Paso2({
   materias,
-  onContinuar
+  confirmacion,
+  onAplicada
 }: {
   materias: MateriaEnRevision[];
-  onContinuar: (revision: Revision) => void;
+  confirmacion: Confirmacion;
+  onAplicada: (resultado: Resultado) => void;
 }) {
   const [codigoActivo, setCodigoActivo] = useState<string>();
   const [elegidos, setElegidos] = useState<Record<string, Record<string, string>>>({});
@@ -41,6 +45,63 @@ export function Paso2({
       { elegidos: Record<string, string> | undefined; puntuacion: Puntuacion | undefined }
     >
   >({});
+
+  /** Apellido y nombre de los docentes nuevos, por materia y nombre del SIU. */
+  const [nombres, setNombres] = useState<Record<string, Record<string, NombreEditable>>>({});
+  const [generaciones, setGeneraciones] = useState<
+    Record<string, { estaGenerando: boolean; error?: string }>
+  >({});
+  const [error, setError] = useState<string>();
+  const [estaAplicando, iniciarAplicacion] = useTransition();
+
+  function generarNombres(codigo: string, nombresSiu: string[]) {
+    if (!nombresSiu.length || generaciones[codigo]?.estaGenerando) return;
+    setGeneraciones((actuales) => ({ ...actuales, [codigo]: { estaGenerando: true } }));
+    void pedirNombres(nombresSiu).then((respuesta) => {
+      setGeneraciones((actuales) => ({
+        ...actuales,
+        [codigo]: { estaGenerando: false, error: respuesta.error }
+      }));
+      if (!respuesta.nombres) return;
+      // Lo que se editó mientras tanto tiene prioridad.
+      setNombres((actuales) => ({
+        ...actuales,
+        [codigo]: { ...respuesta.nombres, ...actuales[codigo] }
+      }));
+    });
+  }
+
+  function aplicar() {
+    setError(undefined);
+    let planes: PlanMateria[];
+    try {
+      planes = materias
+        .filter((m) => revisadas.has(m.codigo))
+        .map((materia) =>
+          planificarMateria(
+            materia,
+            confirmacion.decisiones.find((d) => d.codigo === materia.codigo),
+            elegidos[materia.codigo] ?? {},
+            reasignaciones[materia.codigo] ?? {},
+            Object.fromEntries(
+              Object.entries(nombres[materia.codigo] ?? {}).map(([n, { nombre }]) => [n, nombre])
+            )
+          )
+        );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      return;
+    }
+    iniciarAplicacion(async () => {
+      try {
+        const respuesta = await aplicarRevision(planes);
+        if (respuesta.ok) onAplicada(respuesta);
+        else setError(respuesta.error);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    });
+  }
 
   function resolverConIa(materia: MateriaEnRevision) {
     const { codigo } = materia;
@@ -84,14 +145,19 @@ export function Paso2({
   const revisadas = new Set(
     materias
       .filter((m) =>
-        m.docentes.every((d) => d.estado === "registrado" || elegidos[m.codigo]?.[d.nombreSiu])
+        m.docentes.every((d) => {
+          if (d.estado === "registrado") return true;
+          const valor = elegidos[m.codigo]?.[d.nombreSiu];
+          if (valor !== DOCENTE_NUEVO) return !!valor;
+          return !!nombres[m.codigo]?.[d.nombreSiu]?.nombre.apellidos.trim();
+        })
       )
       .map((m) => m.codigo)
   );
   const puntuacion = activa ? puntuaciones[activa.codigo] : undefined;
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col space-y-1 px-6 pt-8">
-      <p className="rotulo text-fiuba-oscuro">Paso 2 de 3</p>
+      <p className="rotulo text-fiuba-oscuro">Paso 2 de 2</p>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <aside className="flex max-h-[45%] min-h-0 shrink-0 flex-col border-b border-stone-200 md:max-h-none md:w-80 md:border-r md:border-b-0">
           <header className="space-y-1 pr-6 pb-4">
@@ -115,14 +181,28 @@ export function Paso2({
                 Solo se aplican las materias resueltas; las demás quedan como están.
               </p>
             )}
+            {error && (
+              <p role="alert" className="flex items-start gap-2 text-sm text-red-700">
+                <AlertCircle size={18} aria-hidden="true" className="mt-px shrink-0" />
+                <span className="min-w-0">{error}</span>
+              </p>
+            )}
             <button
               type="button"
-              disabled={revisadas.size === 0}
+              disabled={revisadas.size === 0 || estaAplicando}
               className="boton-primario w-full justify-center disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400 disabled:[--relieve:var(--color-stone-300)]"
-              onClick={() => onContinuar({ codigos: [...revisadas], elegidos, reasignaciones })}
+              onClick={aplicar}
             >
-              Pasar al paso 3
-              <ArrowRight size={16} aria-hidden="true" className="shrink-0" />
+              {estaAplicando ? (
+                <SpinnerCarga />
+              ) : (
+                <Database size={16} aria-hidden="true" className="shrink-0" />
+              )}
+              <TextoAlternado
+                esAlternativo={estaAplicando}
+                texto={`Aplicar ${revisadas.size} ${revisadas.size === 1 ? "materia" : "materias"}`}
+                alternativo="Aplicando…"
+              />
             </button>
           </footer>
         </aside>
@@ -172,6 +252,18 @@ export function Paso2({
                   };
                 })
               }
+              nombres={nombres[activa.codigo] ?? {}}
+              generacionNombres={generaciones[activa.codigo] ?? { estaGenerando: false }}
+              onGenerarNombres={(nombresSiu) => generarNombres(activa.codigo, nombresSiu)}
+              onCambiarNombre={(nombreSiu, nombre) =>
+                setNombres((actuales) => ({
+                  ...actuales,
+                  [activa.codigo]: {
+                    ...actuales[activa.codigo],
+                    [nombreSiu]: { nombre, confianza: null, motivos: [] }
+                  }
+                }))
+              }
             />
           ) : (
             <p className="text-sm text-stone-600">
@@ -202,5 +294,22 @@ async function puntuar(pedido: PedidoPuntuacion): Promise<Puntuacion> {
     return { estado: "lista", probabilidades: datos.probabilidades };
   } catch (err) {
     return { estado: "error", mensaje: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+async function pedirNombres(
+  nombresSiu: string[]
+): Promise<{ nombres?: Record<string, NombreEditable>; error?: string }> {
+  try {
+    const respuesta = await fetch("/api/docentes/nombres", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nombresSiu })
+    });
+    const datos = await respuesta.json();
+    if (!respuesta.ok) return { error: datos.mensaje ?? `HTTP ${respuesta.status}` };
+    return { nombres: datos.nombres as Record<string, NombrePropuesto> };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
   }
 }
