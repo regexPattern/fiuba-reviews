@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { generarNombres } from "@/lib/nombres-generados";
-import { crearDecisorCortes, crearFormateador } from "@/server/asistente";
+import { crearDecisorPartes, crearFormateador } from "@/server/asistente";
 import { logger } from "@/server/logger";
 
-const servicios = { decidirCorte: crearDecisorCortes(), formatear: crearFormateador() };
+const servicios = { decidirPartes: crearDecisorPartes(), formatear: crearFormateador() };
 const SchemaPedido = z.object({ nombresSiu: z.array(z.string().min(1)).min(1) });
 
 export async function POST(request: Request) {

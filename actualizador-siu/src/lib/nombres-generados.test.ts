@@ -1,42 +1,61 @@
 import { describe, expect, it } from "vitest";
 import {
   capitalizar,
-  cortePorDefecto,
-  cortesPosibles,
   generarNombres,
-  type DecisorCortes,
+  opcionesApellido,
+  opcionesNombre,
+  partesPorDefecto,
+  type DecisorPartes,
   type Formateador
 } from "./nombres-generados";
 
-const conAcentos: Formateador = async (cortes) =>
-  cortes.map(({ apellidos, nombres }) => ({
+const conAcentos: Formateador = async (partes) =>
+  partes.map(({ apellidos, nombres }) => ({
     apellidos: capitalizar(apellidos).replace("Perez", "Pérez"),
     nombres: capitalizar(nombres).replace("Maria", "María")
   }));
-/** Elige siempre el corte en la posición dada, con la probabilidad dada. */
-const eligiendo =
-  (posicion: number, probabilidad: number): DecisorCortes =>
-  async (pedidos) =>
-    pedidos.map(({ cortes }) =>
-      cortes.map((_, i) =>
-        i === posicion ? probabilidad : (1 - probabilidad) / (cortes.length - 1)
-      )
-    );
 
-describe("cortesPosibles", () => {
-  it("devuelve un corte por cada lugar entre dos palabras", () => {
-    expect(cortesPosibles("DI IORIO MARIA")).toEqual([
-      { apellidos: "DI", nombres: "IORIO MARIA" },
-      { apellidos: "DI IORIO", nombres: "MARIA" }
-    ]);
-    expect(cortesPosibles("ZOPPI")).toEqual([{ apellidos: "ZOPPI", nombres: "" }]);
+/** Reparte la probabilidad dada a la opción con ese texto y el resto entre las demás. */
+function probabilidades(opciones: string[], elegida: string, probabilidad: number) {
+  return opciones.map((o) =>
+    o === elegida ? probabilidad : (1 - probabilidad) / (opciones.length - 1)
+  );
+}
+
+/** Elige siempre el apellido y el nombre dados, con la probabilidad dada para cada uno. */
+const eligiendo =
+  (apellido: string, nombre: string, probabilidad: number): DecisorPartes =>
+  async (pedidos) =>
+    pedidos.map(({ apellidos, nombres }) => ({
+      apellidos: probabilidades(apellidos, apellido, probabilidad),
+      nombres: probabilidades(nombres, nombre, probabilidad)
+    }));
+
+describe("opcionesApellido", () => {
+  it("devuelve cada comienzo que deja al menos una palabra para el nombre", () => {
+    expect(opcionesApellido("DI IORIO MARIA").map((t) => t.texto)).toEqual(["DI", "DI IORIO"]);
+    expect(opcionesApellido("ZOPPI").map((t) => t.texto)).toEqual(["ZOPPI"]);
   });
 });
 
-describe("cortePorDefecto", () => {
+describe("opcionesNombre", () => {
+  it("devuelve cada tramo después de la primera palabra, sin repetir textos", () => {
+    expect(opcionesNombre("PEREZ GOMEZ ANA").map((t) => t.texto)).toEqual([
+      "GOMEZ",
+      "GOMEZ ANA",
+      "ANA"
+    ]);
+    expect(opcionesNombre("PEREZ ANA ANA").map((t) => t.texto)).toEqual(["ANA", "ANA ANA"]);
+  });
+});
+
+describe("partesPorDefecto", () => {
   it("toma el primer apellido junto con las partículas que lo preceden", () => {
-    expect(cortePorDefecto("PEREZ JUAN CARLOS").apellidos).toBe("PEREZ");
-    expect(cortePorDefecto("DE LA FUENTE ANA").apellidos).toBe("DE LA FUENTE");
+    expect(partesPorDefecto("PEREZ JUAN CARLOS")).toEqual({
+      apellidos: "PEREZ",
+      nombres: "JUAN CARLOS"
+    });
+    expect(partesPorDefecto("DE LA FUENTE ANA").apellidos).toBe("DE LA FUENTE");
   });
 });
 
@@ -49,32 +68,43 @@ describe("capitalizar", () => {
 });
 
 describe("generarNombres", () => {
-  it("usa el corte de la Decisions API y el formato del modelo", async () => {
-    const nombres = await generarNombres(["PEREZ MARIA LAURA"], {
-      decidirCorte: eligiendo(0, 0.9),
+  it("usa el apellido y el nombre de la Decisions API y el formato del modelo", async () => {
+    const nombres = await generarNombres(["PEREZ GOMEZ MARIA LAURA"], {
+      decidirPartes: eligiendo("PEREZ", "MARIA", 0.95),
       formatear: conAcentos
     });
-    expect(nombres["PEREZ MARIA LAURA"]).toEqual({
-      nombre: { apellidos: "Pérez", nombres: "María Laura" },
-      confianza: 0.9,
+    expect(nombres["PEREZ GOMEZ MARIA LAURA"]).toMatchObject({
+      nombre: { apellidos: "Pérez", nombres: "María" },
       esRevisable: false
     });
   });
 
-  it("deja para revisar los cortes con poca confianza", async () => {
+  it("deja para revisar las elecciones con poca confianza", async () => {
     const nombres = await generarNombres(["PEREZ MARIA LAURA"], {
-      decidirCorte: eligiendo(1, 0.6),
+      decidirPartes: eligiendo("PEREZ", "MARIA", 0.7),
       formatear: conAcentos
     });
     expect(nombres["PEREZ MARIA LAURA"]).toMatchObject({
-      nombre: { apellidos: "Pérez Maria", nombres: "Laura" },
+      nombre: { apellidos: "Pérez", nombres: "María" },
+      esRevisable: true
+    });
+  });
+
+  it("usa la regla si el nombre elegido se superpone con el apellido", async () => {
+    const nombres = await generarNombres(["DI IORIO MARIA"], {
+      decidirPartes: eligiendo("DI IORIO", "IORIO MARIA", 0.95),
+      formatear: conAcentos
+    });
+    expect(nombres["DI IORIO MARIA"]).toEqual({
+      nombre: { apellidos: "Di Iorio", nombres: "María" },
+      confianza: null,
       esRevisable: true
     });
   });
 
   it("descarta el formato que cambia algo más que mayúsculas y acentos", async () => {
     const nombres = await generarNombres(["PEREZ JUAN"], {
-      decidirCorte: eligiendo(0, 0.95),
+      decidirPartes: eligiendo("PEREZ", "JUAN", 0.95),
       formatear: async () => [{ apellidos: "Pérez", nombres: "Juan Carlos" }]
     });
     expect(nombres["PEREZ JUAN"]).toEqual({
@@ -86,7 +116,7 @@ describe("generarNombres", () => {
 
   it("usa la regla si la Decisions API falla, sin dejar de formatear", async () => {
     const nombres = await generarNombres(["DI IORIO MARIA"], {
-      decidirCorte: async () => {
+      decidirPartes: async () => {
         throw new Error("sin conexión");
       },
       formatear: conAcentos
@@ -98,10 +128,10 @@ describe("generarNombres", () => {
     });
   });
 
-  it("no consulta la Decisions API por los nombres de una sola palabra", async () => {
+  it("no consulta la Decisions API por los nombres de una o dos palabras", async () => {
     let consultas = 0;
-    const nombres = await generarNombres(["ZOPPI"], {
-      decidirCorte: async (pedidos) => {
+    const nombres = await generarNombres(["ZOPPI", "PEREZ JUAN"], {
+      decidirPartes: async (pedidos) => {
         consultas++;
         return pedidos.map(() => null);
       },
@@ -109,5 +139,6 @@ describe("generarNombres", () => {
     });
     expect(consultas).toBe(0);
     expect(nombres.ZOPPI).toMatchObject({ nombre: { apellidos: "Zoppi", nombres: "" } });
+    expect(nombres["PEREZ JUAN"]).toMatchObject({ esRevisable: false });
   });
 });
