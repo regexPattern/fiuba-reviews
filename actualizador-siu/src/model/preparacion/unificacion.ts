@@ -9,6 +9,7 @@ import {
   compararCuatrimestres
 } from "@/model/ofertas";
 
+// oxfmt-ignore
 const CODIGOS_MATERIAS_EXCLUIDAS = new Set([
   "TA018", // Tesis de Ingeniería Industrial
   "TA019", // Trabajo Profesional de Ingeniería Industrial
@@ -20,7 +21,7 @@ const CODIGOS_MATERIAS_EXCLUIDAS = new Set([
   "TA170", // Trabajo Profesional de Ingeniería Química
   "TA207", // Trabajo Profesional de Ingeniería Mecánica
   "TA208", // Tesis de Ingeniería Mecánica
-  "TC002" // Legislación y Ejercicio Profesional
+  "TC002"  // Legislación y Ejercicio Profesional
 ]);
 
 export type OfertaCuatrimestral = Oferta & { cuatrimestre: Cuatrimestre };
