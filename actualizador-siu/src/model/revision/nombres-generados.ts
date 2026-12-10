@@ -1,5 +1,5 @@
 import type { NombreGenerado } from "@/model/aplicacion/aplicacion";
-import { normalizarNombre } from "@/model/nombres";
+import { CONECTORES_APELLIDOS, normalizarNombre } from "@/model/nombres";
 
 export type Partes = { apellidos: string; nombres: string };
 
@@ -20,22 +20,6 @@ export type NombrePropuesto = {
 export type MotivoRevision = "dudoso" | "por-regla" | "sin-formato";
 
 export const MIN_CONFIANZA = 0.8;
-
-const CONECTORES_APELLIDOS = new Set([
-  "DA",
-  "DE",
-  "DEL",
-  "DELLA",
-  "DI",
-  "DOS",
-  "DU",
-  "LA",
-  "LAS",
-  "LOS",
-  "VAN",
-  "VON",
-  "Y"
-]);
 
 function palabrasOriginales(nombreSiu: string) {
   return nombreSiu.trim().split(/\s+/).filter(Boolean);

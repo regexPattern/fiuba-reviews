@@ -44,12 +44,18 @@ describe("emparejarDocentes", () => {
     ]);
   });
 
-  it("deja pendiente un vínculo exacto que solo comparte un conector de apellidos", () => {
-    const anterior = registrado("d1", "Di", "di iorio ana");
-    expect(emparejarDocentes("CB001", [siu("DI IORIO ANA")], [anterior])).toMatchObject([
-      { estado: "nuevo", anterior }
-    ]);
-  });
+  it.each([
+    ["Di", "DI IORIO ANA"],
+    ["Del", "DEL VALLE ANA"]
+  ])(
+    "deja pendiente un vínculo exacto que solo comparte un conector de apellidos (%s)",
+    (nombre, nombreSiu) => {
+      const anterior = registrado("d1", nombre, nombreSiu.toLowerCase());
+      expect(emparejarDocentes("CB001", [siu(nombreSiu)], [anterior])).toMatchObject([
+        { estado: "nuevo", anterior }
+      ]);
+    }
+  );
 
   it.each(["nunez natal", "ez natalia elena"])(
     "deja pendiente el vínculo anterior recortado %s",

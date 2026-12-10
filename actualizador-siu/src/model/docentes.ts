@@ -1,6 +1,6 @@
 import type { MateriaListada } from "./ofertas";
 import type { Docente } from "@fiuba-reviews/parser-siu";
-import { esRecorte, normalizarNombre } from "./nombres";
+import { CONECTORES_APELLIDOS, esRecorte, normalizarNombre } from "./nombres";
 
 export const ROLES = [
   "profesor consulto",
@@ -81,24 +81,6 @@ export type MateriaEnRevision = MateriaListada & { docentes: DocenteEmparejado[]
 const BONO_COLEGAS = 0.15;
 export const MIN_PUNTAJE_CANDIDATO = 0.3;
 export const MAX_CANDIDATOS = 5;
-
-const CONECTORES_APELLIDOS = new Set([
-  "da",
-  "de",
-  "del",
-  "della",
-  "di",
-  "dos",
-  "du",
-  "la",
-  "las",
-  "le",
-  "lo",
-  "los",
-  "van",
-  "von",
-  "y"
-]);
 
 function esPalabraDistintiva(palabra: string) {
   return palabra.length >= 3 && !CONECTORES_APELLIDOS.has(palabra);

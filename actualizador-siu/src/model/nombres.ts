@@ -1,3 +1,21 @@
+export const CONECTORES_APELLIDOS = new Set([
+  "DA",
+  "DE",
+  "DEL",
+  "DELLA",
+  "DI",
+  "DOS",
+  "DU",
+  "LA",
+  "LAS",
+  "LE",
+  "LO",
+  "LOS",
+  "VAN",
+  "VON",
+  "Y"
+]);
+
 export function normalizarNombre(nombre: string) {
   return nombre
     .normalize("NFD")
