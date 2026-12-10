@@ -1,19 +1,10 @@
 "use server";
 
-import {
-  sincronizarCodigos,
-  type MateriaConCodigo,
-  type SincronizacionCodigos
-} from "@/model/codigos";
-import { emparejarDocentes } from "@/model/docentes";
-import { type MateriaOfertada, formatearCuatrimestre } from "@/model/ofertas";
+import { sincronizarCodigos, type MateriaConCodigo } from "@/model/codigos";
+import { formatearCuatrimestre } from "@/model/ofertas";
+import { emparejarMaterias } from "@/model/preparacion/emparejamiento";
 import { calcularEstadisticasConsolidacion } from "@/model/preparacion/estadisticas";
-import {
-  type MateriaPreparada,
-  type Preparacion,
-  consolidarOfertas
-} from "@/model/preparacion/preparacion";
-import { resumirMenciones } from "@/model/revision/contexto";
+import { type Preparacion, consolidarOfertas } from "@/model/preparacion/preparacion";
 import {
   getColegasDocentes,
   getComentariosDocentes,
@@ -107,7 +98,12 @@ async function prepararOfertas(): Promise<Preparacion> {
     );
   }
 
-  const preparadas = await emparejarMaterias(materias, sincronizacionCodigos);
+  const preparadas = await emparejarMaterias(materias, sincronizacionCodigos, {
+    getDocentesRegistrados,
+    getColegasDocentes,
+    getComentariosDocentes,
+    getRecibidoDesdeVinculo
+  });
 
   log.info(
     {
@@ -142,96 +138,8 @@ function sincronizarCodigosOfertados(materias: MateriaConCodigo[], tx: Transacci
   return sincronizarCodigos(materias, {
     getMateriasRegistradas: () => getMateriasRegistradas(tx),
     cambiarCodigo: (cambio) => {
-      // Un cambio que falla aborta toda la transacción en Postgres; el savepoint
-      // lo aísla para que se registre como fallido y se sigan aplicando los demás.
       return tx.transaction((savepoint) => cambiarCodigoMateria(cambio, savepoint));
     },
     refrescarVistas: () => refrescarVistas(tx)
   });
-}
-
-async function emparejarMaterias(
-  materias: MateriaOfertada[],
-  sincronizacionCodigos: SincronizacionCodigos
-): Promise<MateriaPreparada[]> {
-  const sinRegistrar = new Set(sincronizacionCodigos.sinRegistrar.map((m) => m.codigo));
-  const noIdentificadas = sincronizacionCodigos.pendientes.map((m) => m.codigo);
-  const buscados = (codigo: string) =>
-    sinRegistrar.has(codigo) ? [codigo, ...noIdentificadas] : [codigo];
-  const registrados = await getDocentesRegistrados([
-    ...new Set(materias.flatMap((m) => buscados(m.codigo)))
-  ]);
-
-  const colegas = await getColegasDocentes([
-    ...new Set([...registrados.values()].flat().map((d) => d.codigo))
-  ]);
-  const emparejadas = materias.map((materia) => {
-    const { codigo, nombre, cuatrimestre, carreras, catedras, resolucion } = materia;
-    const docentesSiu = catedras.flatMap((c) => c.docentes);
-    return {
-      codigo,
-      nombre,
-      cuatrimestre,
-      carreras,
-      catedras,
-      resolucion,
-      docentes: Object.fromEntries(
-        buscados(materia.codigo).map((codigo) => [
-          codigo,
-          emparejarDocentes(codigo, docentesSiu, registrados.get(codigo) ?? [], catedras, colegas)
-        ])
-      )
-    };
-  });
-
-  const candidatos = [
-    ...new Set(
-      emparejadas.flatMap((m) =>
-        Object.values(m.docentes).flatMap((docentes) =>
-          docentes.flatMap((d) => (d.estado === "nuevo" ? d.candidatos.map((c) => c.codigo) : []))
-        )
-      )
-    )
-  ];
-  const anteriores = [
-    ...new Set(
-      emparejadas.flatMap((m) =>
-        Object.values(m.docentes).flatMap((docentes) =>
-          docentes.flatMap((d) => (d.estado === "nuevo" && d.anterior ? [d.anterior.codigo] : []))
-        )
-      )
-    )
-  ];
-  const [comentarios, recibidos] = await Promise.all([
-    getComentariosDocentes(candidatos),
-    getRecibidoDesdeVinculo(anteriores)
-  ]);
-
-  return emparejadas.map((materia) => ({
-    ...materia,
-    docentes: Object.fromEntries(
-      Object.entries(materia.docentes).map(([codigo, docentes]) => [
-        codigo,
-        docentes.map((d) =>
-          d.estado === "nuevo"
-            ? {
-                ...d,
-                anterior: d.anterior && {
-                  ...d.anterior,
-                  recibidoDesdeVinculo: recibidos.get(d.anterior.codigo)
-                },
-                candidatos: d.candidatos.map((c) => ({
-                  ...c,
-                  menciones: resumirMenciones(
-                    d.nombreSiu,
-                    c.nombre,
-                    comentarios.get(c.codigo) ?? []
-                  )
-                }))
-              }
-            : d
-        )
-      ])
-    )
-  }));
 }
