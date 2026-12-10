@@ -20,35 +20,6 @@ function oferta(
 }
 
 describe("consolidarOfertas", () => {
-  it("se queda con la oferta más reciente de cada materia e informa cuántas aporta cada oferta", () => {
-    const { materias, ofertas } = consolidarOfertas([
-      oferta("Ingeniería en Informática", { numero: 2, anio: 2026 }, ["CB001", "CB002"]),
-      oferta("Ingeniería Civil", { numero: 1, anio: 2026 }, ["CB003"])
-    ]);
-
-    expect(materias.map((m) => m.codigo)).toEqual(["CB001", "CB002", "CB003"]);
-    expect(ofertas).toEqual([
-      {
-        carrera: "Ingeniería en Informática",
-        cuatrimestre: { numero: 2, anio: 2026 },
-        materias: 2
-      },
-      { carrera: "Ingeniería Civil", cuatrimestre: { numero: 1, anio: 2026 }, materias: 1 }
-    ]);
-  });
-
-  it("no le cuenta materias a las ofertas que tienen todas una oferta más nueva", () => {
-    const { ofertas } = consolidarOfertas([
-      oferta("Ingeniería en Informática", { numero: 2, anio: 2026 }, ["CB002"]),
-      oferta("Ingeniería Civil", { numero: 1, anio: 2026 }, ["CB002"])
-    ]);
-
-    expect(ofertas.map((o) => [o.carrera, o.materias])).toEqual([
-      ["Ingeniería en Informática", 1],
-      ["Ingeniería Civil", 0]
-    ]);
-  });
-
   it("descarta los cursos de verano", () => {
     const { materias, ofertas } = consolidarOfertas([
       oferta("Ingeniería en Informática", { numero: 2, anio: 2026 }, ["CB002"]),
@@ -57,6 +28,48 @@ describe("consolidarOfertas", () => {
 
     expect(materias.map((m) => m.codigo)).toEqual(["CB002"]);
     expect(ofertas.map((o) => o.cuatrimestre)).toEqual([{ numero: 2, anio: 2026 }]);
+  });
+
+  it("le cuenta a cada oferta las materias que aporta", () => {
+    const { ofertas } = consolidarOfertas([
+      oferta("Ingeniería Química", { numero: 2, anio: 2026 }, ["CB001", "CB002"]),
+      oferta("Ingeniería en Informática", { numero: 2, anio: 2026 }, ["CB003"]),
+      oferta("Ingeniería Industrial", { numero: 1, anio: 2026 }, ["CB004"])
+    ]);
+
+    expect(ofertas).toEqual([
+      { carrera: "Ingeniería Química", cuatrimestre: { numero: 2, anio: 2026 }, materias: 2 },
+      {
+        carrera: "Ingeniería en Informática",
+        cuatrimestre: { numero: 2, anio: 2026 },
+        materias: 1
+      },
+      { carrera: "Ingeniería Industrial", cuatrimestre: { numero: 1, anio: 2026 }, materias: 1 }
+    ]);
+  });
+
+  it("le cuenta la materia a todas las ofertas del cuatrimestre que la comparten", () => {
+    const { ofertas } = consolidarOfertas([
+      oferta("Ingeniería en Informática", { numero: 2, anio: 2026 }, ["CB002"]),
+      oferta("Ingeniería Civil", { numero: 2, anio: 2026 }, ["CB002"])
+    ]);
+
+    expect(ofertas.map((o) => [o.carrera, o.materias])).toEqual([
+      ["Ingeniería en Informática", 1],
+      ["Ingeniería Civil", 1]
+    ]);
+  });
+
+  it("no le cuenta a una oferta las materias que se toman de una oferta más reciente", () => {
+    const { ofertas } = consolidarOfertas([
+      oferta("Ingeniería en Informática", { numero: 2, anio: 2026 }, ["CB002"]),
+      oferta("Ingeniería Civil", { numero: 1, anio: 2026 }, ["CB002", "CB003"])
+    ]);
+
+    expect(ofertas.map((o) => [o.carrera, o.materias])).toEqual([
+      ["Ingeniería en Informática", 1],
+      ["Ingeniería Civil", 1]
+    ]);
   });
 });
 
