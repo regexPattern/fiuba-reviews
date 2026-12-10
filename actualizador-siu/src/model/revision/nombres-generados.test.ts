@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   capitalizar,
+  elegirPartes,
   generarNombres,
+  MIN_CONFIANZA,
   opcionesApellido,
   opcionesNombre,
   partesPorDefecto,
+  proponerNombre,
   type DecisorPartes,
   type Formateador
 } from "./nombres-generados";
@@ -21,13 +24,13 @@ function probabilidades(opciones: string[], elegida: string, probabilidad: numbe
   );
 }
 
-const eligiendo =
-  (apellido: string, nombre: string, probabilidad: number): DecisorPartes =>
-  async (pedidos) =>
+function eligiendo(apellido: string, nombre: string, probabilidad: number): DecisorPartes {
+  return async (pedidos) =>
     pedidos.map(({ apellidos, nombres }) => ({
       apellidos: probabilidades(apellidos, apellido, probabilidad),
       nombres: probabilidades(nombres, nombre, probabilidad)
     }));
+}
 
 describe("opcionesApellido", () => {
   it("devuelve cada comienzo que deja al menos una palabra para el nombre", () => {
@@ -65,50 +68,93 @@ describe("capitalizar", () => {
   });
 });
 
-describe("generarNombres", () => {
-  it("usa el apellido y el nombre de la Decisions API y el formato del modelo", async () => {
-    const nombres = await generarNombres(["PEREZ GOMEZ MARIA LAURA"], {
-      decidirPartes: eligiendo("PEREZ", "MARIA", 0.95),
-      formatear: conAcentos
+describe("elegirPartes", () => {
+  const opciones = (nombreSiu: string) => ({
+    apellidos: opcionesApellido(nombreSiu).map((t) => t.texto),
+    nombres: opcionesNombre(nombreSiu).map((t) => t.texto)
+  });
+
+  function elegirConProbabilidad(
+    nombreSiu: string,
+    apellido: string,
+    nombre: string,
+    probabilidad: number
+  ) {
+    const { apellidos, nombres } = opciones(nombreSiu);
+    return elegirPartes(nombreSiu, {
+      apellidos: probabilidades(apellidos, apellido, probabilidad),
+      nombres: probabilidades(nombres, nombre, probabilidad)
     });
-    expect(nombres["PEREZ GOMEZ MARIA LAURA"]).toMatchObject({
-      nombre: { apellidos: "Pérez", nombres: "María" },
+  }
+
+  it("elige el apellido y el nombre más probables, con el producto como confianza", () => {
+    const elegidas = elegirConProbabilidad("PEREZ GOMEZ MARIA LAURA", "PEREZ", "MARIA", 0.9);
+
+    expect(elegidas.partes).toEqual({ apellidos: "PEREZ", nombres: "MARIA" });
+    expect(elegidas.confianza).toBeCloseTo(0.81);
+  });
+
+  it("no necesita probabilidades si el nombre tiene una o dos palabras", () => {
+    expect(elegirPartes("PEREZ JUAN", null)).toEqual({
+      partes: { apellidos: "PEREZ", nombres: "JUAN" },
+      confianza: 1
+    });
+  });
+
+  it("usa la regla si no hay probabilidades", () => {
+    expect(elegirPartes("DI IORIO MARIA", null)).toEqual({
+      partes: { apellidos: "DI IORIO", nombres: "MARIA" },
+      confianza: null
+    });
+  });
+
+  it("usa la regla si el nombre elegido se superpone con el apellido", () => {
+    expect(elegirConProbabilidad("DI IORIO MARIA", "DI IORIO", "IORIO MARIA", 0.95)).toEqual({
+      partes: { apellidos: "DI IORIO", nombres: "MARIA" },
+      confianza: null
+    });
+  });
+});
+
+describe("proponerNombre", () => {
+  const partes = { apellidos: "PEREZ", nombres: "MARIA" };
+  const formateado = { apellidos: "Pérez", nombres: "María" };
+
+  it("usa el formato del modelo si solo cambia mayúsculas y acentos", () => {
+    expect(proponerNombre(partes, 0.95, formateado)).toEqual({
+      nombre: formateado,
+      confianza: 0.95,
       motivos: []
     });
   });
 
-  it("deja para revisar las elecciones con poca confianza", async () => {
-    const nombres = await generarNombres(["PEREZ MARIA LAURA"], {
-      decidirPartes: eligiendo("PEREZ", "MARIA", 0.7),
-      formatear: conAcentos
-    });
-    expect(nombres["PEREZ MARIA LAURA"]).toMatchObject({
-      nombre: { apellidos: "Pérez", nombres: "María" },
-      motivos: ["dudoso"]
-    });
-  });
+  it("capitaliza las partes si el formato cambia algo más o no llegó", () => {
+    const capitalizado = { apellidos: "Perez", nombres: "Maria" };
 
-  it("usa la regla si el nombre elegido se superpone con el apellido", async () => {
-    const nombres = await generarNombres(["DI IORIO MARIA"], {
-      decidirPartes: eligiendo("DI IORIO", "IORIO MARIA", 0.95),
-      formatear: conAcentos
-    });
-    expect(nombres["DI IORIO MARIA"]).toEqual({
-      nombre: { apellidos: "Di Iorio", nombres: "María" },
-      confianza: null,
-      motivos: ["por-regla"]
-    });
-  });
-
-  it("descarta el formato que cambia algo más que mayúsculas y acentos", async () => {
-    const nombres = await generarNombres(["PEREZ JUAN"], {
-      decidirPartes: eligiendo("PEREZ", "JUAN", 0.95),
-      formatear: async () => [{ apellidos: "Pérez", nombres: "Juan Carlos" }]
-    });
-    expect(nombres["PEREZ JUAN"]).toEqual({
-      nombre: { apellidos: "Perez", nombres: "Juan" },
+    expect(proponerNombre(partes, 1, { apellidos: "Pérez", nombres: "María Laura" })).toEqual({
+      nombre: capitalizado,
       confianza: 1,
       motivos: ["sin-formato"]
+    });
+    expect(proponerNombre(partes, 1, null).nombre).toEqual(capitalizado);
+  });
+
+  it("deja para revisar los nombres por regla o con poca confianza", () => {
+    expect(proponerNombre(partes, null, formateado).motivos).toEqual(["por-regla"]);
+    expect(proponerNombre(partes, MIN_CONFIANZA - 0.1, formateado).motivos).toEqual(["dudoso"]);
+  });
+});
+
+describe("generarNombres", () => {
+  it("usa las partes que elige la Decisions API y el formato del modelo", async () => {
+    const nombres = await generarNombres(["PEREZ GOMEZ MARIA LAURA"], {
+      decidirPartes: eligiendo("PEREZ", "MARIA", 0.95),
+      formatear: conAcentos
+    });
+
+    expect(nombres["PEREZ GOMEZ MARIA LAURA"]).toMatchObject({
+      nombre: { apellidos: "Pérez", nombres: "María" },
+      motivos: []
     });
   });
 
@@ -119,10 +165,26 @@ describe("generarNombres", () => {
       },
       formatear: conAcentos
     });
+
     expect(nombres["DI IORIO MARIA"]).toEqual({
       nombre: { apellidos: "Di Iorio", nombres: "María" },
       confianza: null,
       motivos: ["por-regla"]
+    });
+  });
+
+  it("capitaliza las partes si el formateador falla", async () => {
+    const nombres = await generarNombres(["PEREZ JUAN"], {
+      decidirPartes: eligiendo("PEREZ", "JUAN", 0.95),
+      formatear: async () => {
+        throw new Error("sin conexión");
+      }
+    });
+
+    expect(nombres["PEREZ JUAN"]).toEqual({
+      nombre: { apellidos: "Perez", nombres: "Juan" },
+      confianza: 1,
+      motivos: ["sin-formato"]
     });
   });
 
@@ -135,6 +197,7 @@ describe("generarNombres", () => {
       },
       formatear: conAcentos
     });
+
     expect(consultas).toBe(0);
     expect(nombres.ZOPPI).toMatchObject({ nombre: { apellidos: "Zoppi", nombres: "" } });
     expect(nombres["PEREZ JUAN"]).toMatchObject({ motivos: [] });

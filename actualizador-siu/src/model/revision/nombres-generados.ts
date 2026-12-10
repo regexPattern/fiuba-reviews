@@ -7,7 +7,7 @@ export type Tramo = { texto: string; desde: number; hasta: number };
 
 export type DecisorPartes = (
   pedidos: { nombreSiu: string; apellidos: string[]; nombres: string[] }[]
-) => Promise<({ apellidos: number[]; nombres: number[] } | null)[]>;
+) => Promise<(ProbabilidadesPartes | null)[]>;
 
 export type Formateador = (partes: Partes[]) => Promise<(NombreGenerado | null)[]>;
 
@@ -21,7 +21,6 @@ export type MotivoRevision = "dudoso" | "por-regla" | "sin-formato";
 
 export const MIN_CONFIANZA = 0.8;
 
-/** Palabras que forman parte de un apellido sin ser el apellido, como en "De la Fuente". */
 const CONECTORES_APELLIDOS = new Set([
   "DA",
   "DE",
@@ -113,48 +112,65 @@ function masProbable<T>(opciones: T[], probabilidades: number[] | undefined) {
   return { opcion: opciones[mejor]!, probabilidad: probabilidades[mejor]! };
 }
 
+export type ProbabilidadesPartes = { apellidos: number[]; nombres: number[] };
+
+export function elegirPartes(
+  nombreSiu: string,
+  probabilidades: ProbabilidadesPartes | null | undefined
+): { partes: Partes; confianza: number | null } {
+  const apellidos = opcionesApellido(nombreSiu);
+  if (apellidos.length <= 1) {
+    return { partes: partesPorDefecto(nombreSiu), confianza: 1 };
+  }
+  const apellido = masProbable(apellidos, probabilidades?.apellidos);
+  const nombre = masProbable(opcionesNombre(nombreSiu), probabilidades?.nombres);
+  if (!apellido || !nombre || nombre.opcion.desde < apellido.opcion.hasta) {
+    return { partes: partesPorDefecto(nombreSiu), confianza: null };
+  }
+  return {
+    partes: { apellidos: apellido.opcion.texto, nombres: nombre.opcion.texto },
+    confianza: apellido.probabilidad * nombre.probabilidad
+  };
+}
+
+export function proponerNombre(
+  partes: Partes,
+  confianza: number | null,
+  formateado: NombreGenerado | null | undefined
+): NombrePropuesto {
+  const esFiel = !!formateado && esFormatoFiel(partes, formateado);
+  const nombre = esFiel
+    ? { apellidos: formateado.apellidos.trim(), nombres: formateado.nombres.trim() }
+    : { apellidos: capitalizar(partes.apellidos), nombres: capitalizar(partes.nombres) };
+  const motivos: MotivoRevision[] = [];
+  if (confianza === null) {
+    motivos.push("por-regla");
+  } else if (confianza < MIN_CONFIANZA) {
+    motivos.push("dudoso");
+  }
+  if (!esFiel) {
+    motivos.push("sin-formato");
+  }
+  return { nombre, confianza, motivos };
+}
+
 export async function generarNombres(
   nombresSiu: string[],
   { decidirPartes, formatear }: { decidirPartes: DecisorPartes; formatear: Formateador }
 ): Promise<Record<string, NombrePropuesto>> {
-  const ambiguos = nombresSiu
-    .map((nombreSiu) => ({
-      nombreSiu,
-      apellidos: opcionesApellido(nombreSiu),
-      nombres: opcionesNombre(nombreSiu)
-    }))
-    .filter((p) => p.apellidos.length > 1);
-  const pedidos = ambiguos.map(({ nombreSiu, apellidos, nombres }) => ({
-    nombreSiu,
-    apellidos: apellidos.map((t) => t.texto),
-    nombres: nombres.map((t) => t.texto)
-  }));
+  const ambiguos = nombresSiu.filter((n) => opcionesApellido(n).length > 1);
   const probabilidades = ambiguos.length
-    ? await decidirPartes(pedidos).catch(() => ambiguos.map(() => null))
+    ? await decidirPartes(
+        ambiguos.map((nombreSiu) => ({
+          nombreSiu,
+          apellidos: opcionesApellido(nombreSiu).map((t) => t.texto),
+          nombres: opcionesNombre(nombreSiu).map((t) => t.texto)
+        }))
+      ).catch(() => ambiguos.map(() => null))
     : [];
-  const decididos = new Map(
-    ambiguos.map(({ nombreSiu, apellidos, nombres }, i) => {
-      const apellido = masProbable(apellidos, probabilidades[i]?.apellidos);
-      const nombre = masProbable(nombres, probabilidades[i]?.nombres);
-      if (!apellido || !nombre || nombre.opcion.desde < apellido.opcion.hasta) {
-        return [nombreSiu, null];
-      }
-      return [
-        nombreSiu,
-        {
-          partes: { apellidos: apellido.opcion.texto, nombres: nombre.opcion.texto },
-          confianza: apellido.probabilidad * nombre.probabilidad
-        }
-      ];
-    })
-  );
+  const probabilidadesPorNombre = new Map(ambiguos.map((n, i) => [n, probabilidades[i]]));
 
-  const elegidos = nombresSiu.map((nombreSiu) => {
-    if (opcionesApellido(nombreSiu).length <= 1) {
-      return { partes: partesPorDefecto(nombreSiu), confianza: 1 };
-    }
-    return decididos.get(nombreSiu) ?? { partes: partesPorDefecto(nombreSiu), confianza: null };
-  });
+  const elegidos = nombresSiu.map((n) => elegirPartes(n, probabilidadesPorNombre.get(n)));
   const formateados = await formatear(elegidos.map((e) => e.partes)).catch(() =>
     elegidos.map(() => null)
   );
@@ -162,21 +178,7 @@ export async function generarNombres(
   return Object.fromEntries(
     nombresSiu.map((nombreSiu, i) => {
       const { partes, confianza } = elegidos[i]!;
-      const formateado = formateados[i];
-      const esFiel = !!formateado && esFormatoFiel(partes, formateado);
-      const nombre = esFiel
-        ? { apellidos: formateado.apellidos.trim(), nombres: formateado.nombres.trim() }
-        : { apellidos: capitalizar(partes.apellidos), nombres: capitalizar(partes.nombres) };
-      const motivos: MotivoRevision[] = [];
-      if (confianza === null) {
-        motivos.push("por-regla");
-      } else if (confianza < MIN_CONFIANZA) {
-        motivos.push("dudoso");
-      }
-      if (!esFiel) {
-        motivos.push("sin-formato");
-      }
-      return [nombreSiu, { nombre, confianza, motivos }];
+      return [nombreSiu, proponerNombre(partes, confianza, formateados[i])];
     })
   );
 }
