@@ -51,7 +51,7 @@ async function prepararOfertas(): Promise<Preparacion> {
 
       log.info({ ofertas: recibidas.length }, "ofertas recibidas encontradas");
 
-      /* Con flatMap directamente filtramos las ofertas sin períodos. */
+      // Con flatMap se descartan las ofertas sin períodos, que se parsean a una lista vacía.
       const consolidadas = consolidarOfertas(recibidas.flatMap(parsearRecibida));
 
       return {
