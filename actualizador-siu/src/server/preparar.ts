@@ -142,7 +142,9 @@ function sincronizarCodigosOfertados(materias: MateriaConCodigo[], tx: Transacci
   return sincronizarCodigos(materias, {
     getMateriasRegistradas: () => getMateriasRegistradas(tx),
     cambiarCodigo: (cambio) => {
-      return tx.transaction((punto) => cambiarCodigoMateria(cambio, punto));
+      // Un cambio que falla aborta toda la transacción en Postgres; el savepoint
+      // lo aísla para que se registre como fallido y se sigan aplicando los demás.
+      return tx.transaction((savepoint) => cambiarCodigoMateria(cambio, savepoint));
     },
     refrescarVistas: () => refrescarVistas(tx)
   });
