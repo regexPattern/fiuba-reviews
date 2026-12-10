@@ -1,15 +1,36 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { seleccionarComentarios } from "./contexto";
 
-const comentario = (contenido: string) => ({ contenido, cuatrimestre: "1C2024" });
+function comentario(codigo: number, contenido: string) {
+  return { codigo, contenido, cuatrimestre: "1C2024" };
+}
 
-it("prioriza todas las menciones y completa con los tres más recientes sin repetirlos", () => {
-  const comentarios = Array.from({ length: 10 }, (_, codigo) => ({
-    ...comentario(codigo % 2 === 0 || codigo === 9 ? "Verónica" : "Buena cursada"),
-    codigo
-  }));
-  const lista = seleccionarComentarios("Pastor Verónica", "Pastor", comentarios);
-  expect(lista.map((c) => c.codigo)).toEqual([0, 2, 4, 6, 8, 9, 1, 3, 5]);
-  expect(lista[0]?.palabras).toEqual(["VERONICA"]);
-  expect(lista.at(-1)?.palabras).toEqual([]);
+describe("seleccionarComentarios", () => {
+  it("pone primero los comentarios que mencionan al docente, con las palabras encontradas", () => {
+    const seleccionados = seleccionarComentarios("PASTOR VERONICA", "Pastor", [
+      comentario(1, "Buena cursada"),
+      comentario(2, "Verónica explica bien")
+    ]);
+
+    expect(seleccionados).toEqual([
+      { ...comentario(2, "Verónica explica bien"), palabras: ["VERONICA"] },
+      { ...comentario(1, "Buena cursada"), palabras: [] }
+    ]);
+  });
+
+  it("completa con los tres comentarios más recientes que no mencionan al docente", () => {
+    const comentarios = [1, 2, 3, 4, 5].map((codigo) => comentario(codigo, "Buena cursada"));
+
+    const seleccionados = seleccionarComentarios("PASTOR VERONICA", "Pastor", comentarios);
+
+    expect(seleccionados.map((c) => c.codigo)).toEqual([1, 2, 3]);
+  });
+
+  it("incluye todas las menciones aunque sean más de tres", () => {
+    const comentarios = [1, 2, 3, 4, 5].map((codigo) => comentario(codigo, "Verónica"));
+
+    const seleccionados = seleccionarComentarios("PASTOR VERONICA", "Pastor", comentarios);
+
+    expect(seleccionados.map((c) => c.codigo)).toEqual([1, 2, 3, 4, 5]);
+  });
 });
