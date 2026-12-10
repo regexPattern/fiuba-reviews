@@ -9,18 +9,18 @@ import {
   compararCuatrimestres
 } from "@/model/ofertas";
 
-const CODIGOS_EXCLUIDOS = new Set([
-  "TA018",
-  "TA019",
-  "TA052",
-  "TA053",
-  "TA076",
-  "TA122",
-  "TA125",
-  "TA170",
-  "TA207",
-  "TA208",
-  "TC002"
+const CODIGOS_MATERIAS_EXCLUIDAS = new Set([
+  "TA018", // Tesis de Ingeniería Industrial
+  "TA019", // Trabajo Profesional de Ingeniería Industrial
+  "TA052", // Tesis de Ingeniería Informática
+  "TA053", // Trabajo Profesional de Ingeniería Informática
+  "TA076", // Trabajo Profesional de Ingeniería Civil
+  "TA122", // Trabajo Integrador Final de Ingeniería en Petróleo I
+  "TA125", // Trabajo Integrador Final de Ingeniería en Petróleo II
+  "TA170", // Trabajo Profesional de Ingeniería Química
+  "TA207", // Trabajo Profesional de Ingeniería Mecánica
+  "TA208", // Tesis de Ingeniería Mecánica
+  "TC002" // Legislación y Ejercicio Profesional
 ]);
 
 export type OfertaCuatrimestral = Oferta & { cuatrimestre: Cuatrimestre };
@@ -37,7 +37,7 @@ export function unificarOfertas(ofertas: OfertaCuatrimestral[]): OfertaMateria[]
     const cuatrimestre = { numero, anio };
 
     for (const materia of oferta.materias) {
-      if (CODIGOS_EXCLUIDOS.has(materia.codigo)) continue;
+      if (CODIGOS_MATERIAS_EXCLUIDAS.has(materia.codigo)) continue;
       const actual = materias.get(materia.codigo);
       const orden = actual ? compararCuatrimestres(cuatrimestre, actual.cuatrimestre) : 1;
       if (orden < 0) continue;
