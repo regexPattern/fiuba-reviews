@@ -3,12 +3,12 @@
 import { sincronizarCodigos, type MateriaConCodigo, type ResumenCodigos } from "@/model/codigos";
 import { emparejarDocentes } from "@/model/docentes";
 import { type MateriaOfertada, formatearCuatrimestre } from "@/model/ofertas";
+import { calcularEstadisticasConsolidacion } from "@/model/preparacion/estadisticas";
 import {
   type MateriaPreparada,
   type Preparacion,
   consolidarOfertas
 } from "@/model/preparacion/preparacion";
-import { resumirMaterias } from "@/model/preparacion/resumen";
 import { resumirMenciones } from "@/model/revision/contexto";
 import {
   getColegasDocentes,
@@ -62,21 +62,21 @@ async function prepararOfertas(): Promise<Preparacion> {
     { isolationLevel: "serializable" }
   );
 
-  const resumen = resumirMaterias(materias);
-  if (resumen.sinCatedras.length > 0) {
+  const estadisticas = calcularEstadisticasConsolidacion({ ofertas, materias });
+  if (estadisticas.sinCatedras.length > 0) {
     log.warn(
-      { materias: resumen.sinCatedras.map((m) => m.codigo) },
+      { materias: estadisticas.sinCatedras.map((m) => m.codigo) },
       "hay materias sin comisiones de cursada con docentes"
     );
   }
 
   log.info(
     {
-      ofertas: ofertas.filter((o) => o.materias > 0).length,
-      tapadas: ofertas.filter((o) => o.materias === 0).length,
+      ofertas: estadisticas.ofertasEnUso.length,
+      sinMateriasEnUso: estadisticas.ofertasSinUso.length,
       materias: materias.length,
-      catedras: resumen.catedras,
-      docentes: resumen.docentes
+      catedras: estadisticas.catedras,
+      docentes: estadisticas.docentes
     },
     "ofertas leídas"
   );

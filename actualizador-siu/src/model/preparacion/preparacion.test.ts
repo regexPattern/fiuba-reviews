@@ -1,7 +1,7 @@
 import type { Metadata, Oferta } from "@fiuba-reviews/parser-siu";
 import { describe, expect, it } from "vitest";
+import { calcularEstadisticasConsolidacion } from "./estadisticas";
 import { consolidarOfertas } from "./preparacion";
-import { resumirMaterias } from "./resumen";
 
 function oferta(
   carrera: string,
@@ -74,13 +74,13 @@ describe("consolidarOfertas", () => {
   });
 });
 
-describe("resumirMaterias", () => {
+describe("calcularEstadisticasConsolidacion", () => {
   it("informa las materias sin comisiones de cursada con docentes", () => {
-    const { materias } = consolidarOfertas([
+    const consolidadas = consolidarOfertas([
       oferta("Ingeniería en Informática", { numero: 1, anio: 2026 }, ["CB002"], [])
     ]);
 
-    expect(resumirMaterias(materias).sinCatedras).toEqual([
+    expect(calcularEstadisticasConsolidacion(consolidadas).sinCatedras).toEqual([
       { codigo: "CB002", nombre: "MATERIA CB002" }
     ]);
   });

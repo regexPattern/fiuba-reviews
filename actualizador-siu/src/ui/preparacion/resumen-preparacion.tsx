@@ -12,7 +12,7 @@ import {
 } from "@withicons/react/plush";
 import { createElement, type ReactNode } from "react";
 import { type MateriaListada, type Resolucion, formatearCuatrimestre } from "@/model/ofertas";
-import { resumirMaterias } from "@/model/preparacion/resumen";
+import { calcularEstadisticasConsolidacion } from "@/model/preparacion/estadisticas";
 import { ICONOS_RESOLUCION } from "@/ui/shared/iconos-resolucion";
 
 const CLASES_CHIP =
@@ -49,24 +49,27 @@ export function ResumenPreparacion({
   ofertas: AporteOferta[];
   materias: MateriaListada[];
 }) {
-  const enUso = ofertas.filter((o) => o.materias > 0);
-  const tapadas = ofertas.filter((o) => o.materias === 0);
-  const { estrategias, catedras, docentes, sinCatedras } = resumirMaterias(materias);
+  const { ofertasEnUso, ofertasSinUso, estrategias, catedras, docentes, sinCatedras } =
+    calcularEstadisticasConsolidacion({ ofertas, materias });
   return (
     <div className="space-y-4 text-sm text-stone-600">
       <Grupo
-        titulo={contar(enUso.length, "oferta en uso", "ofertas en uso")}
+        titulo={contar(ofertasEnUso.length, "oferta en uso", "ofertas en uso")}
         descripcion="Ofertas de las que sale al menos una materia. De cada materia se toma la oferta del cuatrimestre más reciente."
       >
-        <Ofertas ofertas={enUso} />
+        <Ofertas ofertas={ofertasEnUso} />
       </Grupo>
-      {tapadas.length > 0 && (
+      {ofertasSinUso.length > 0 && (
         <Grupo
-          titulo="Tapadas por ofertas más nuevas"
-          descripcion="Todas sus materias tienen una oferta más reciente, así que no aportan nada."
+          titulo={contar(
+            ofertasSinUso.length,
+            "oferta sin materias en uso",
+            "ofertas sin materias en uso"
+          )}
+          descripcion="Cada una de sus materias se toma de la oferta de un cuatrimestre más reciente."
         >
           <ul className="flex list-none flex-wrap gap-2">
-            {tapadas.map((oferta) => (
+            {ofertasSinUso.map((oferta) => (
               <ChipCarrera
                 key={`${oferta.carrera} ${formatearCuatrimestre(oferta.cuatrimestre)}`}
                 carrera={oferta.carrera}
