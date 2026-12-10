@@ -44,9 +44,9 @@ const CLASES_PILL = "inline-flex items-center gap-1.5 rounded-full border px-3 p
 
 const RESOLUCIONES = {
   unica: () => "Oferta más reciente de",
-  iguales: (n: number) => `Coinciden ${n} carreras`,
+  iguales: (n: number) => `Iguales en ${n} carreras`,
   union: (n: number) => `Unión de ${n} carreras`,
-  conflicto: (n: number) => `Unión de ${n} carreras con discrepancias`
+  conflicto: (n: number) => `Unión de ${n} carreras con conflictos`
 } satisfies Record<Resolucion, (carreras: number) => string>;
 
 const MOTIVOS = {

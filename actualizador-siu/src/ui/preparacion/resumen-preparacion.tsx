@@ -37,9 +37,9 @@ const ICONOS_POR_CARRERA = new Map([
 
 const ESTRATEGIAS = {
   unica: "Oferta más reciente única",
-  iguales: "Ofertas más recientes coincidentes",
+  iguales: "Ofertas más recientes iguales",
   union: "Unión de ofertas",
-  conflicto: "Unión con discrepancias"
+  conflicto: "Unión con conflictos"
 } satisfies Record<Resolucion, string>;
 
 export function ResumenPreparacion({
