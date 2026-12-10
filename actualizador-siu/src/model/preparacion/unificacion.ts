@@ -60,7 +60,7 @@ export function unificarOfertas(ofertas: OfertaCuatrimestral[]): OfertaMateria[]
       materias.set(materia.codigo, unificada);
 
       agregarSinRepetir(unificada.carreras, oferta.carrera);
-      for (const comision of materia.comisiones.map(juntarSubcomisiones)) {
+      for (const comision of materia.comisiones.map(unificarSubcomisiones)) {
         unificada.comisiones.push({ ...quitarCoordinadores(comision), carrera: oferta.carrera });
       }
     }
@@ -75,7 +75,7 @@ function agregarSinRepetir(lista: string[], valor: string) {
   }
 }
 
-export function juntarSubcomisiones(comision: Comision): Comision {
+export function unificarSubcomisiones(comision: Comision): Comision {
   return {
     nombre: comision.nombre,
     docentes: [...comision.docentes, ...comision.subcomisiones.flatMap((s) => s.docentes)],

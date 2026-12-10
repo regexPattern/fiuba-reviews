@@ -5,7 +5,7 @@ import {
   agruparCatedras,
   determinarResolucion,
   esCuatrimestral,
-  juntarSubcomisiones,
+  unificarSubcomisiones,
   quitarCoordinadores,
   unificarOfertas,
   type OfertaCuatrimestral
@@ -61,19 +61,19 @@ describe("esCuatrimestral", () => {
   });
 });
 
-describe("juntarSubcomisiones", () => {
+describe("unificarSubcomisiones", () => {
   it("suma a la comisión los docentes y las clases de sus subcomisiones", () => {
-    const juntada = juntarSubcomisiones(
+    const unificada = unificarSubcomisiones(
       comision("CURSO 01", ["A"], [subcomision("CURSO 01A", ["B"], ["Lunes"])])
     );
 
-    expect(juntada.docentes.map((d) => d.nombre)).toEqual(["A", "B"]);
-    expect(juntada.clases.map((c) => c.dia)).toEqual(["Lunes"]);
-    expect(juntada.subcomisiones).toEqual([]);
+    expect(unificada.docentes.map((d) => d.nombre)).toEqual(["A", "B"]);
+    expect(unificada.clases.map((c) => c.dia)).toEqual(["Lunes"]);
+    expect(unificada.subcomisiones).toEqual([]);
   });
 
   it("junta en una comisión las subcomisiones de teórica y de práctica aunque se dicten otros días", () => {
-    const juntada = juntarSubcomisiones(
+    const unificada = unificarSubcomisiones(
       comision(
         "CURSO 01",
         [],
@@ -85,15 +85,15 @@ describe("juntarSubcomisiones", () => {
       )
     );
 
-    expect(juntada.nombre).toBe("CURSO 01");
-    expect(juntada.docentes.map((d) => d.nombre)).toEqual([
+    expect(unificada.nombre).toBe("CURSO 01");
+    expect(unificada.docentes.map((d) => d.nombre)).toEqual([
       "ALVAREZ HAMELIN",
       "LOPEZ PECORA",
       "ALVAREZ HAMELIN",
       "BALBIANO",
       "ALVAREZ HAMELIN"
     ]);
-    expect(juntada.clases.map((c) => c.dia)).toEqual(["Martes", "Jueves", "Viernes"]);
+    expect(unificada.clases.map((c) => c.dia)).toEqual(["Martes", "Jueves", "Viernes"]);
   });
 });
 
