@@ -1,9 +1,9 @@
 import "server-only";
 import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { seleccionarComentarios, type ContextoDocente } from "@/lib/contexto";
-import { rolPrincipal, type DocenteRegistrado } from "@/lib/docentes";
-import { formatearCuatrimestre } from "@/lib/ofertas";
+import { rolPrincipal, type DocenteRegistrado } from "@/model/docentes";
+import { formatearCuatrimestre } from "@/model/ofertas";
+import { seleccionarComentarios, type ContextoDocente } from "@/model/revision/contexto";
 import { db, schema } from "@/server/db";
 
 const { catedra, catedraDocente, comentario, cuatrimestre, docente, equivalencia, materia } =

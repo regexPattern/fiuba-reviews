@@ -1,4 +1,4 @@
-import { puntuarPares, SchemaPedidoPuntuacion } from "@/lib/puntuacion";
+import { puntuarPares, SchemaPedidoPuntuacion } from "@/model/revision/puntuacion";
 import { crearAsistente } from "@/server/asistente";
 import { logger } from "@/server/logger";
 

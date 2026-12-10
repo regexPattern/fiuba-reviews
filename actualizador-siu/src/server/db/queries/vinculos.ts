@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
-import { ConflictoReasignacion } from "@/lib/reasignacion";
+import { ConflictoReasignacion } from "@/model/revision/reasignacion";
 import { db, schema } from "@/server/db";
 
 const { calificacionDolly, comentario, docente } = schema;

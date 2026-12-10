@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { generarNombres } from "@/lib/nombres-generados";
+import { generarNombres } from "@/model/revision/nombres-generados";
 import { crearDecisorPartes, crearFormateador } from "@/server/asistente";
 import { logger } from "@/server/logger";
 

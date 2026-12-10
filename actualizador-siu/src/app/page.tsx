@@ -1,4 +1,4 @@
-import { Actualizador } from "./_components/actualizador";
+import { Actualizador } from "@/ui/actualizador";
 
 export default function Page() {
   return <Actualizador />;

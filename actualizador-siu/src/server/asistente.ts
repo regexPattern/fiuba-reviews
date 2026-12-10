@@ -1,12 +1,12 @@
 import "server-only";
-import type { NombreGenerado } from "@/lib/aplicacion";
-import type { DecisorPartes, Formateador } from "@/lib/nombres-generados";
+import type { NombreGenerado } from "@/model/aplicacion/aplicacion";
+import type { DecisorPartes, Formateador } from "@/model/revision/nombres-generados";
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import { env } from "@/env";
-import { MAX_PREGUNTAS, type Asistente } from "@/lib/puntuacion";
-import { logger } from "@/server/logger";
+import { MAX_PREGUNTAS, type Asistente } from "@/model/revision/puntuacion";
+import { logger } from "./logger";
 
 const log = logger.child({ scope: "asistente" });
 

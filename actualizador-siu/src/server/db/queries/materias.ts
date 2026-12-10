@@ -1,5 +1,5 @@
 import "server-only";
-import type { CambioCodigo, MateriaConCodigo, MateriaRegistrada } from "@/lib/codigos";
+import type { CambioCodigo, MateriaConCodigo, MateriaRegistrada } from "@/model/codigos";
 import { and, eq, exists, inArray, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "@/server/db";

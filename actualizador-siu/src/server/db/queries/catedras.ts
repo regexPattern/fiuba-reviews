@@ -1,5 +1,5 @@
 import "server-only";
-import type { CatedraRegistrada, PlanCatedras } from "@/lib/catedras";
+import type { CatedraRegistrada, PlanCatedras } from "@/model/aplicacion/catedras";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 

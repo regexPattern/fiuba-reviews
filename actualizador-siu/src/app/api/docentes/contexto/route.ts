@@ -1,4 +1,4 @@
-import { SchemaPedidoContexto } from "@/lib/contexto";
+import { SchemaPedidoContexto } from "@/model/revision/contexto";
 import { getContextoDocentes } from "@/server/db/queries/docentes";
 import { logger } from "@/server/logger";
 
