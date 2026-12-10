@@ -1,9 +1,13 @@
 "use server";
 
 import type { MateriaOfertada } from "@/model/ofertas";
-import type { MateriaPreparada, Preparacion } from "@/model/preparacion/preparacion";
 import { sincronizarCodigos, type MateriaConCodigo, type ResumenCodigos } from "@/model/codigos";
 import { emparejarDocentes } from "@/model/docentes";
+import {
+  type MateriaPreparada,
+  type Preparacion,
+  consolidarOfertas
+} from "@/model/preparacion/preparacion";
 import { resumirMenciones } from "@/model/revision/contexto";
 import {
   getColegasDocentes,
@@ -17,13 +21,101 @@ import {
   refrescarVistas
 } from "@/server/db/queries/materias";
 import { getOfertasRecibidas } from "@/server/db/queries/ofertas";
-import { enTransaccion } from "./db";
-import { leerOfertas } from "./leer-ofertas";
+import { db, type Transaccion } from "./db";
 import { logger } from "./logger";
 
 const log = logger.child({ scope: "preparacion" });
 
-type Transaccion = Parameters<Parameters<typeof enTransaccion>[0]>[0];
+export async function preparar() {
+  try {
+    return { ok: true, preparacion: await prepararOfertas() } as const;
+  } catch (err) {
+    log.error({ err }, "no se pudieron preparar las ofertas");
+    return {
+      ok: false,
+      error: "no se pudieron preparar las ofertas (mirá los logs para obtener más detalles)"
+    } as const;
+  }
+}
+
+async function prepararOfertas(): Promise<Preparacion> {
+  const inicio = performance.now();
+
+  log.info("preparando las ofertas");
+
+  const { materias, resumen, codigos } = await db.transaction(
+    async (tx) => {
+      const recibidas = await getOfertasRecibidas(tx);
+      log.info({ ofertas: recibidas.length }, "ofertas recibidas encontradas");
+
+      const consolidadas = consolidarOfertas(recibidas);
+      return {
+        ...consolidadas,
+        codigos: await sincronizarCodigosOfertados(consolidadas.materias, tx)
+      };
+    },
+    { isolationLevel: "serializable" }
+  );
+
+  if (resumen.sinPeriodos.length > 0) {
+    log.warn({ ofertas: resumen.sinPeriodos }, "hay ofertas sin ningún período reconocible");
+  }
+
+  if (resumen.sinCatedras.length > 0) {
+    log.warn(
+      { materias: resumen.sinCatedras.map((m) => m.codigo) },
+      "hay materias sin comisiones de cursada con docentes"
+    );
+  }
+
+  log.info(
+    {
+      ofertas: resumen.ofertas.length,
+      tapadas: resumen.tapadas.length,
+      materias: materias.length,
+      catedras: resumen.catedras,
+      docentes: resumen.docentes
+    },
+    "ofertas leídas"
+  );
+
+  for (const cambio of codigos.aplicados) {
+    log.info(cambio, "código de materia cambiado");
+  }
+
+  for (const fallido of codigos.fallidos) {
+    log.error(fallido, "no se pudo cambiar el código de la materia");
+  }
+
+  if (codigos.ambiguos.length > 0) {
+    log.warn(
+      { materias: codigos.ambiguos },
+      "hay materias de la oferta que coinciden con más de una materia no identificada"
+    );
+  }
+
+  if (codigos.sinRegistrar.length > 0) {
+    log.warn(
+      { materias: codigos.sinRegistrar.map((m) => m.codigo) },
+      "hay materias de la oferta que no están en la base"
+    );
+  }
+
+  const preparadas = await emparejarMaterias(materias, codigos);
+
+  log.info(
+    {
+      codigosSincronizados: codigos.aplicados.length,
+      sinRegistrar: codigos.sinRegistrar.length,
+      conflictos: codigos.ambiguos.length + codigos.fallidos.length,
+      noIdentificadasSinOferta: codigos.pendientes.length,
+      duracionMs: Math.round(performance.now() - inicio)
+    },
+    "ofertas preparadas"
+  );
+
+  return { resumen, codigos, materias: preparadas };
+}
 
 /** Identifica las materias cuyo código del SIU se resuelve sin intervención. */
 function sincronizarCodigosOfertados(materias: MateriaConCodigo[], tx: Transaccion) {
@@ -126,48 +218,4 @@ async function emparejarMaterias(
       ])
     )
   }));
-}
-
-/**
- * Lee las ofertas, aplica los cambios de código que no necesitan revisión y devuelve todo lo que
- * usan los pasos 1 y 2.
- */
-export async function preparar(): Promise<Preparacion> {
-  const inicio = performance.now();
-  log.info("Preparando las ofertas…");
-  const { materias, resumen, codigos } = await enTransaccion(async (tx) => {
-    const oferta = await leerOfertas(() => getOfertasRecibidas(tx));
-    return { ...oferta, codigos: await sincronizarCodigosOfertados(oferta.materias, tx) };
-  });
-  for (const cambio of codigos.aplicados) log.info(cambio, "Código de materia cambiado.");
-  for (const fallido of codigos.fallidos) {
-    log.error(fallido, "No se pudo cambiar el código de la materia.");
-  }
-  if (codigos.ambiguos.length > 0) {
-    log.warn(
-      { materias: codigos.ambiguos },
-      "Hay materias de la oferta que coinciden con más de una materia no identificada."
-    );
-  }
-  if (codigos.sinRegistrar.length > 0) {
-    log.warn(
-      { materias: codigos.sinRegistrar.map((m) => m.codigo) },
-      "Hay materias de la oferta que no están en la base."
-    );
-  }
-
-  const preparadas = await emparejarMaterias(materias, codigos);
-
-  log.info(
-    {
-      codigosSincronizados: codigos.aplicados.length,
-      sinRegistrar: codigos.sinRegistrar.length,
-      conflictos: codigos.ambiguos.length + codigos.fallidos.length,
-      noIdentificadasSinOferta: codigos.pendientes.length,
-      duracionMs: Math.round(performance.now() - inicio)
-    },
-    "Ofertas preparadas."
-  );
-
-  return { resumen, codigos, materias: preparadas };
 }

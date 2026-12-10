@@ -12,11 +12,8 @@ import { RevisionMaterias, type Resultado } from "@/ui/revision/revision-materia
 type Estado = { preparacion?: Preparacion; error?: string };
 
 async function prepararOfertas(): Promise<Estado> {
-  try {
-    return { preparacion: await preparar() };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : String(err) };
-  }
+  const respuesta = await preparar();
+  return respuesta.ok ? { preparacion: respuesta.preparacion } : { error: respuesta.error };
 }
 
 export function Actualizador() {
@@ -36,9 +33,15 @@ export function Actualizador() {
       />
     );
   }
-  if (!confirmacion)
+
+  if (!confirmacion) {
     return <RevisionCodigos preparacion={preparacion} onConfirm={setConfirmacion} />;
-  if (resultado) return <Aplicada resultado={resultado} />;
+  }
+
+  if (resultado) {
+    return <Aplicada resultado={resultado} />;
+  }
+
   return (
     <RevisionMaterias
       materias={resolverRevision(preparacion.materias, preparacion.codigos, confirmacion)}
