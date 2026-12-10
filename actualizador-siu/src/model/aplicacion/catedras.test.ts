@@ -1,22 +1,40 @@
 import type { Catedra } from "@/model/ofertas";
 import { describe, expect, it } from "vitest";
-import { planificarCatedras, type CatedraRegistrada } from "./catedras";
+import { agruparPorDocentes, planificarCatedras, type CatedraRegistrada } from "./catedras";
 
-const catedra = (...docentes: [string, string?][]): Catedra => ({
-  docentes: docentes.map(([nombre, rol]) => ({ nombre, rol: rol ?? null })),
-  comisiones: ["CURSO 01"],
-  carreras: ["Ingeniería en Informática"]
-});
-const registrada = (codigo: string, activa: boolean, ...docentes: string[]): CatedraRegistrada => ({
-  codigo,
-  activa,
-  docentes
-});
+function catedra(...docentes: [string, string?][]): Catedra {
+  return {
+    docentes: docentes.map(([nombre, rol]) => ({ nombre, rol: rol ?? null })),
+    comisiones: ["CURSO 01"],
+    carreras: ["Ingeniería en Informática"]
+  };
+}
+
+function registrada(codigo: string, activa: boolean, ...docentes: string[]): CatedraRegistrada {
+  return { codigo, activa, docentes };
+}
+
 const codigos = new Map([
   ["PEREZ JUAN", "d1"],
   ["GOMEZ ANA", "d2"],
   ["LOPEZ LUIS", "d3"]
 ]);
+
+describe("agruparPorDocentes", () => {
+  it("junta las cátedras que resultan iguales y se queda con el rol de mayor prioridad", () => {
+    const grupos = agruparPorDocentes(
+      [catedra(["PEREZ JUAN", "Ayudante"]), catedra(["PEREZ J", "JTP"])],
+      new Map([...codigos, ["PEREZ J", "d1"]])
+    );
+    expect([...grupos.values()]).toEqual([[{ codigo: "d1", rol: "jefe de trabajos prácticos" }]]);
+  });
+
+  it("falla si queda un docente sin resolver", () => {
+    expect(() => agruparPorDocentes([catedra(["NUEVO DOCENTE"])], codigos)).toThrow(
+      "NUEVO DOCENTE"
+    );
+  });
+});
 
 describe("planificarCatedras", () => {
   it("reutiliza la cátedra con los mismos docentes aunque cambien los nombres o el orden", () => {
@@ -71,22 +89,5 @@ describe("planificarCatedras", () => {
     ]);
     expect(plan.activar.map((c) => c.codigo)).toEqual(["c2"]);
     expect(plan.desactivar).toEqual([]);
-  });
-
-  it("junta las cátedras que resultan iguales y se queda con el rol de mayor prioridad", () => {
-    const plan = planificarCatedras(
-      [catedra(["PEREZ JUAN", "Ayudante"]), catedra(["PEREZ J", "JTP"])],
-      new Map([...codigos, ["PEREZ J", "d1"]]),
-      []
-    );
-    expect(plan.crear).toEqual([
-      { docentes: [{ codigo: "d1", rol: "jefe de trabajos prácticos" }] }
-    ]);
-  });
-
-  it("falla si queda un docente sin resolver", () => {
-    expect(() => planificarCatedras([catedra(["NUEVO DOCENTE"])], codigos, [])).toThrow(
-      "NUEVO DOCENTE"
-    );
   });
 });

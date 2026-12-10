@@ -16,12 +16,11 @@ function firmar(codigos: Iterable<string>) {
   return [...new Set(codigos)].toSorted().join("\n");
 }
 
-export function planificarCatedras(
+export function agruparPorDocentes(
   catedras: Pick<Catedra, "docentes">[],
-  codigos: ReadonlyMap<string, string>,
-  registradas: CatedraRegistrada[]
-): PlanCatedras {
-  const ofertadas = new Map<string, Map<string, (string | null)[]>>();
+  codigos: ReadonlyMap<string, string>
+): Map<string, DocenteEnCatedra[]> {
+  const rolesPorFirma = new Map<string, Map<string, (string | null)[]>>();
   for (const catedra of catedras) {
     const roles = new Map<string, (string | null)[]>();
     for (const { nombre, rol } of catedra.docentes) {
@@ -32,28 +31,39 @@ export function planificarCatedras(
       roles.set(codigo, [...(roles.get(codigo) ?? []), rol]);
     }
     const firma = firmar(roles.keys());
-    const previa = ofertadas.get(firma);
+    const previa = rolesPorFirma.get(firma);
     if (previa) {
       for (const [codigo, r] of roles) {
         previa.get(codigo)!.push(...r);
       }
     } else {
-      ofertadas.set(firma, roles);
+      rolesPorFirma.set(firma, roles);
     }
   }
+  return new Map(
+    [...rolesPorFirma].map(([firma, roles]) => [
+      firma,
+      [...roles].map(([codigo, r]) => ({ codigo, rol: rolPrincipal(r) }))
+    ])
+  );
+}
 
-  const porFirma = new Map<string, CatedraRegistrada>();
+export function planificarCatedras(
+  catedras: Pick<Catedra, "docentes">[],
+  codigos: ReadonlyMap<string, string>,
+  registradas: CatedraRegistrada[]
+): PlanCatedras {
+  const registradasPorFirma = new Map<string, CatedraRegistrada>();
   for (const registrada of registradas.toSorted((a, b) => Number(b.activa) - Number(a.activa))) {
     const firma = firmar(registrada.docentes);
-    if (!porFirma.has(firma)) {
-      porFirma.set(firma, registrada);
+    if (!registradasPorFirma.has(firma)) {
+      registradasPorFirma.set(firma, registrada);
     }
   }
 
   const plan: PlanCatedras = { activar: [], crear: [], desactivar: [] };
-  for (const [firma, roles] of ofertadas) {
-    const docentes = [...roles].map(([codigo, r]) => ({ codigo, rol: rolPrincipal(r) }));
-    const registrada = porFirma.get(firma);
+  for (const [firma, docentes] of agruparPorDocentes(catedras, codigos)) {
+    const registrada = registradasPorFirma.get(firma);
     if (registrada) {
       plan.activar.push({ codigo: registrada.codigo, docentes });
     } else {
