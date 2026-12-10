@@ -21,7 +21,8 @@ export type MotivoRevision = "dudoso" | "por-regla" | "sin-formato";
 
 export const MIN_CONFIANZA = 0.8;
 
-const PARTICULAS = new Set([
+/** Palabras que forman parte de un apellido sin ser el apellido, como en "De la Fuente". */
+const CONECTORES_APELLIDOS = new Set([
   "DA",
   "DE",
   "DEL",
@@ -71,7 +72,7 @@ export function partesPorDefecto(nombreSiu: string): Partes {
   const palabras = palabrasOriginales(nombreSiu);
   const normalizadas = palabras.map(normalizarNombre);
   let largo = 1;
-  while (largo < palabras.length - 1 && PARTICULAS.has(normalizadas[largo - 1]!)) {
+  while (largo < palabras.length - 1 && CONECTORES_APELLIDOS.has(normalizadas[largo - 1]!)) {
     largo++;
   }
   return {
@@ -86,7 +87,7 @@ export function capitalizar(texto: string) {
     .split(/\s+/)
     .map((palabra, i) => {
       const minuscula = palabra.toLocaleLowerCase("es");
-      if (i > 0 && PARTICULAS.has(normalizarNombre(palabra))) {
+      if (i > 0 && CONECTORES_APELLIDOS.has(normalizarNombre(palabra))) {
         return minuscula;
       }
       return minuscula.replace(

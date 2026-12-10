@@ -48,7 +48,7 @@ describe("opcionesNombre", () => {
 });
 
 describe("partesPorDefecto", () => {
-  it("toma el primer apellido junto con las partículas que lo preceden", () => {
+  it("toma el primer apellido junto con los conectores que lo preceden (de, la, van…)", () => {
     expect(partesPorDefecto("PEREZ JUAN CARLOS")).toEqual({
       apellidos: "PEREZ",
       nombres: "JUAN CARLOS"
@@ -58,7 +58,7 @@ describe("partesPorDefecto", () => {
 });
 
 describe("capitalizar", () => {
-  it("deja en minúscula las partículas que no abren el texto", () => {
+  it("deja en minúscula los conectores de apellidos que no abren el texto", () => {
     expect(capitalizar("DI IORIO")).toBe("Di Iorio");
     expect(capitalizar("FERNANDEZ DE LA FUENTE")).toBe("Fernandez de la Fuente");
     expect(capitalizar("O'BRIEN GARCIA-LOPEZ")).toBe("O'Brien Garcia-Lopez");

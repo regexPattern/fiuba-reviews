@@ -44,7 +44,7 @@ describe("emparejarDocentes", () => {
     ]);
   });
 
-  it("deja pendiente un vínculo exacto que solo comparte una partícula", () => {
+  it("deja pendiente un vínculo exacto que solo comparte un conector de apellidos", () => {
     const anterior = registrado("d1", "Di", "di iorio ana");
     expect(emparejarDocentes("CB001", [siu("DI IORIO ANA")], [anterior])).toMatchObject([
       { estado: "nuevo", anterior }

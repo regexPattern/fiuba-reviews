@@ -82,7 +82,8 @@ const BONO_COLEGAS = 0.15;
 export const MIN_PUNTAJE_CANDIDATO = 0.3;
 export const MAX_CANDIDATOS = 5;
 
-const PARTICULAS = new Set([
+/** Palabras que forman parte de un apellido sin ser el apellido, como en "De la Fuente". */
+const CONECTORES_APELLIDOS = new Set([
   "da",
   "de",
   "del",
@@ -101,7 +102,7 @@ const PARTICULAS = new Set([
 ]);
 
 function esPalabraDistintiva(palabra: string) {
-  return palabra.length >= 3 && !PARTICULAS.has(palabra);
+  return palabra.length >= 3 && !CONECTORES_APELLIDOS.has(palabra);
 }
 
 function palabrasNombre(texto: string) {
@@ -333,7 +334,7 @@ export function razonesCandidato(candidato: Candidato, pendiente?: Pendiente): R
         : {
             tipo: "revision",
             texto: `Posible error: "${candidato.nombre}" no se parece al nombre del SIU`,
-            detalle: `El vínculo con "${pendiente.nombreSiu}" es exacto, pero "${candidato.nombre}" no comparte con él ninguna palabra que no sea una partícula o muy corta.`
+            detalle: `El vínculo con "${pendiente.nombreSiu}" es exacto, pero "${candidato.nombre}" no comparte con él ninguna palabra que no sea un conector (de, la, van…) o muy corta.`
           }
     );
   }
