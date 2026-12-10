@@ -1,13 +1,16 @@
 import type { Candidato, DocenteEmparejado } from "@/model/docentes";
 import { describe, expect, it, vi } from "vitest";
 import {
+  anotarProbabilidades,
   aplicarProbabilidades,
   clavePar,
   DOCENTE_NUEVO,
   MAX_PREGUNTAS,
+  preseleccionar,
   puntuarPares,
   type Asistente,
-  type PedidoPuntuacion
+  type PedidoPuntuacion,
+  type Probabilidades
 } from "./puntuacion";
 
 function candidato(codigo: string, puntaje = 1, codigoMateria = "CB001"): Candidato {
@@ -53,7 +56,47 @@ describe("puntuarPares", () => {
   });
 });
 
-describe("aplicarProbabilidades", () => {
+describe("anotarProbabilidades", () => {
+  it("anota la probabilidad de cada candidato y la de que el docente sea nuevo", () => {
+    const [anotado] = anotarProbabilidades(
+      [nuevo("RUIZ MARIA", [candidato("d1"), candidato("d2")])],
+      {
+        [clavePar("RUIZ MARIA", "d1")]: 0.8,
+        [clavePar("RUIZ MARIA", "d2")]: 0.1
+      }
+    );
+
+    expect(anotado).toMatchObject({
+      candidatos: [{ probabilidad: 0.8 }, { probabilidad: 0.1 }],
+      probabilidadNuevo: expect.closeTo(0.2)
+    });
+  });
+
+  it("no calcula la probabilidad de nuevo si falta o es inválida la de algún candidato", () => {
+    const [anotado] = anotarProbabilidades(
+      [nuevo("RUIZ MARIA", [candidato("d1"), candidato("d2")])],
+      {
+        [clavePar("RUIZ MARIA", "d1")]: 1.5,
+        [clavePar("RUIZ MARIA", "d2")]: null
+      }
+    );
+
+    expect(anotado).toMatchObject({
+      candidatos: [{ probabilidad: undefined }, { probabilidad: undefined }],
+      probabilidadNuevo: undefined
+    });
+  });
+
+  it("conserva los candidatos en su orden", () => {
+    const docentes = [nuevo("RUIZ MARIA", [candidato("d1", 0.4), candidato("d2")])];
+
+    expect(
+      codigos(anotarProbabilidades(docentes, { [clavePar("RUIZ MARIA", "d2")]: 0.9 }))
+    ).toEqual([["d1", "d2"]]);
+  });
+});
+
+describe("preseleccionar", () => {
   const docentes = [
     nuevo("RUIZ MARIA", [candidato("d1", 0.4), candidato("d2")]),
     nuevo("RUIZ JUAN", [candidato("d1")]),
@@ -65,44 +108,45 @@ describe("aplicarProbabilidades", () => {
     [clavePar("RUIZ JUAN", "d1")]: 0.9
   };
 
-  it("en modo manual conserva todos los candidatos en orden y deja todo pendiente", () => {
-    const manual = aplicarProbabilidades("CB001", docentes, null);
-    expect(codigos(manual.docentes)).toEqual([["d1", "d2"], ["d1"], []]);
-    expect(manual.preseleccionados).toEqual({});
-  });
+  function preseleccionarCon(probabilidades: Probabilidades, selecciones?: Record<string, string>) {
+    return preseleccionar("CB001", anotarProbabilidades(docentes, probabilidades), selecciones);
+  }
 
-  it("elige sin repetir candidatos ni reordenarlos y propone nuevo cuando no hay candidatos", () => {
-    const resultado = aplicarProbabilidades("CB001", docentes, respuestas);
-    expect(codigos(resultado.docentes)).toEqual(codigos(docentes));
-    expect(resultado.preseleccionados).toEqual({
+  it("elige el candidato más probable sin repetirlo y propone nuevo cuando no hay candidatos", () => {
+    expect(preseleccionarCon(respuestas)).toEqual({
       "RUIZ MARIA": "d2",
       "RUIZ JUAN": "d1",
       "PEREZ ANA": DOCENTE_NUEVO
     });
   });
 
-  it("elige nuevo si ningún candidato es probable, sin ocultarlos", () => {
-    const resultado = aplicarProbabilidades("CB001", docentes, {
-      ...respuestas,
-      [clavePar("RUIZ MARIA", "d1")]: 0.01,
-      [clavePar("RUIZ JUAN", "d1")]: 0.2
-    });
-    expect(resultado.preseleccionados["RUIZ JUAN"]).toBe(DOCENTE_NUEVO);
-    expect(codigos(resultado.docentes)).toEqual(codigos(docentes));
+  it("propone nuevo si ningún candidato es probable", () => {
+    expect(
+      preseleccionarCon({ ...respuestas, [clavePar("RUIZ JUAN", "d1")]: 0.2 })["RUIZ JUAN"]
+    ).toBe(DOCENTE_NUEVO);
   });
 
   it.each([{}, { ...respuestas, [clavePar("RUIZ MARIA", "d2")]: null }])(
-    "una respuesta parcial no genera selecciones, ni siquiera para los que no tienen candidatos",
+    "no preselecciona nada con una respuesta parcial, ni siquiera a los que no tienen candidatos",
     (parcial) => {
-      expect(aplicarProbabilidades("CB001", docentes, parcial).preseleccionados).toEqual({});
+      expect(preseleccionarCon(parcial)).toEqual({});
     }
   );
 
-  it("respeta asignaciones manuales y no propone nuevo solo por un conflicto", () => {
-    expect(
-      aplicarProbabilidades("CB001", docentes, respuestas, {
-        "RUIZ MARIA": "d1"
-      }).preseleccionados
-    ).toEqual({ "PEREZ ANA": DOCENTE_NUEVO });
+  it("respeta las selecciones manuales y no propone nuevo solo por un conflicto", () => {
+    expect(preseleccionarCon(respuestas, { "RUIZ MARIA": "d1" })).toEqual({
+      "PEREZ ANA": DOCENTE_NUEVO
+    });
+  });
+});
+
+describe("aplicarProbabilidades", () => {
+  it("sin probabilidades conserva los candidatos y deja todo pendiente", () => {
+    const docentes = [nuevo("RUIZ MARIA", [candidato("d1")]), nuevo("PEREZ ANA", [])];
+
+    const manual = aplicarProbabilidades("CB001", docentes, null);
+
+    expect(codigos(manual.docentes)).toEqual([["d1"], []]);
+    expect(manual.preseleccionados).toEqual({});
   });
 });

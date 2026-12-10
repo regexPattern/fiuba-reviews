@@ -86,26 +86,17 @@ export async function puntuarPares(
   return probabilidades;
 }
 
-export function aplicarProbabilidades(
-  codigoMateria: string,
+export function anotarProbabilidades(
   docentes: DocenteEmparejado[],
-  probabilidades: Probabilidades | null,
-  selecciones: Record<string, string> = {}
-): { docentes: DocenteEmparejado[]; preseleccionados: Record<string, string> } {
-  const preseleccionados: Record<string, string> = {};
-  const ocupados = new Set(Object.values(selecciones));
-  const opciones: { nombreSiu: string; candidato: Candidato; probabilidad: number }[] = [];
-  const anotados = docentes.map((docente) => {
+  probabilidades: Probabilidades | null
+): DocenteEmparejado[] {
+  return docentes.map((docente) => {
     if (docente.estado === "registrado") {
-      ocupados.add(docente.docente.codigo);
       return docente;
     }
     const candidatos = docente.candidatos.map((c) => {
       const valor = probabilidades?.[clavePar(docente.nombreSiu, c.codigo)];
       const probabilidad = valor != null && valor >= 0 && valor <= 1 ? valor : undefined;
-      if (probabilidad !== undefined && probabilidad >= 0.5) {
-        opciones.push({ nombreSiu: docente.nombreSiu, candidato: c, probabilidad });
-      }
       return { ...c, probabilidad };
     });
     const probabilidadNuevo =
@@ -114,12 +105,34 @@ export function aplicarProbabilidades(
         : undefined;
     return { ...docente, candidatos, probabilidadNuevo };
   });
+}
 
-  if (
-    probabilidades &&
-    anotados.every((d) => d.estado === "registrado" || d.probabilidadNuevo !== undefined)
-  ) {
-    opciones.sort(
+export function preseleccionar(
+  codigoMateria: string,
+  anotados: DocenteEmparejado[],
+  selecciones: Record<string, string> = {}
+): Record<string, string> {
+  const preseleccionados: Record<string, string> = {};
+  if (anotados.some((d) => d.estado === "nuevo" && d.probabilidadNuevo === undefined)) {
+    return preseleccionados;
+  }
+
+  const ocupados = new Set([
+    ...Object.values(selecciones),
+    ...anotados.flatMap((d) => (d.estado === "registrado" ? [d.docente.codigo] : []))
+  ]);
+  const opciones = anotados
+    .flatMap((d) =>
+      d.estado === "nuevo"
+        ? d.candidatos.map((candidato) => ({
+            nombreSiu: d.nombreSiu,
+            candidato,
+            probabilidad: candidato.probabilidad ?? 0
+          }))
+        : []
+    )
+    .filter((o) => o.probabilidad >= 0.5)
+    .sort(
       (a, b) =>
         b.probabilidad - a.probabilidad ||
         puntuarNombres(b.nombreSiu, b.candidato.nombre) -
@@ -127,22 +140,34 @@ export function aplicarProbabilidades(
         Number(b.candidato.codigoMateria === codigoMateria) -
           Number(a.candidato.codigoMateria === codigoMateria)
     );
-    for (const { nombreSiu, candidato } of opciones) {
-      if (selecciones[nombreSiu] || preseleccionados[nombreSiu] || ocupados.has(candidato.codigo)) {
-        continue;
-      }
-      preseleccionados[nombreSiu] = candidato.codigo;
-      ocupados.add(candidato.codigo);
+  for (const { nombreSiu, candidato } of opciones) {
+    if (selecciones[nombreSiu] || preseleccionados[nombreSiu] || ocupados.has(candidato.codigo)) {
+      continue;
     }
-    for (const docente of anotados) {
-      if (
-        docente.estado === "nuevo" &&
-        !selecciones[docente.nombreSiu] &&
-        (docente.probabilidadNuevo ?? 0) > 0.5
-      ) {
-        preseleccionados[docente.nombreSiu] = DOCENTE_NUEVO;
-      }
+    preseleccionados[nombreSiu] = candidato.codigo;
+    ocupados.add(candidato.codigo);
+  }
+  for (const docente of anotados) {
+    if (
+      docente.estado === "nuevo" &&
+      !selecciones[docente.nombreSiu] &&
+      (docente.probabilidadNuevo ?? 0) > 0.5
+    ) {
+      preseleccionados[docente.nombreSiu] = DOCENTE_NUEVO;
     }
   }
-  return { docentes: anotados, preseleccionados };
+  return preseleccionados;
+}
+
+export function aplicarProbabilidades(
+  codigoMateria: string,
+  docentes: DocenteEmparejado[],
+  probabilidades: Probabilidades | null,
+  selecciones: Record<string, string> = {}
+): { docentes: DocenteEmparejado[]; preseleccionados: Record<string, string> } {
+  const anotados = anotarProbabilidades(docentes, probabilidades);
+  return {
+    docentes: anotados,
+    preseleccionados: probabilidades ? preseleccionar(codigoMateria, anotados, selecciones) : {}
+  };
 }
