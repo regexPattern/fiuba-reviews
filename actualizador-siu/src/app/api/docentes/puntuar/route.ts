@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   try {
     return Response.json({ probabilidades: await puntuarPares(pedido.data, asistente) });
   } catch (err) {
-    logger.error({ err, materia: pedido.data.materia.codigo }, "No se pudieron puntuar los pares.");
+    logger.error({ err, materia: pedido.data.materia.codigo }, "no se pudieron puntuar los pares");
     return Response.json(
       { mensaje: "La Decisions API no respondió. Se muestran los candidatos por parecido." },
       { status: 502 }

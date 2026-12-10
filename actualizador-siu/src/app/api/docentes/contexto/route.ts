@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     const { nombreSiu, codigos } = pedido.data;
     return Response.json({ docentes: await getContextoDocentes(nombreSiu, codigos) });
   } catch (err) {
-    logger.error({ err }, "No se pudo leer el contexto de los docentes.");
+    logger.error({ err }, "no se pudo leer el contexto de los docentes");
     return Response.json({ mensaje: "No se pudo leer el contexto." }, { status: 500 });
   }
 }

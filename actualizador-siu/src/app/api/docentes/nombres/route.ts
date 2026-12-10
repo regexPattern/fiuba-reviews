@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   try {
     return Response.json({ nombres: await generarNombres(pedido.data.nombresSiu, servicios) });
   } catch (err) {
-    logger.error({ err }, "No se pudieron generar los nombres.");
+    logger.error({ err }, "no se pudieron generar los nombres");
     return Response.json({ mensaje: "No se pudieron generar los nombres." }, { status: 502 });
   }
 }

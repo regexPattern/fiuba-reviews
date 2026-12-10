@@ -20,13 +20,11 @@ import {
   refrescarVistas
 } from "@/server/db/queries/materias";
 import { copiarDocente, vincularDocente } from "@/server/db/queries/vinculos";
-import { enTransaccion, schema } from "./db";
+import { db, schema, type Transaccion } from "./db";
 import { logger } from "./logger";
 
 const log = logger.child({ scope: "aplicacion" });
 const { docente } = schema;
-
-type Transaccion = Parameters<Parameters<typeof enTransaccion>[0]>[0];
 
 async function aplicarMateria(plan: PlanMateria, tx: Transaccion) {
   const { codigo } = plan;
@@ -106,26 +104,29 @@ export async function aplicarRevision(planes: PlanMateria[]) {
   if (!datos.success) return { ok: false, error: "La revisión no es válida." } as const;
   const inicio = performance.now();
   try {
-    const resumen = await enTransaccion(async (tx) => {
-      const resumen = {
-        materias: 0,
-        catedrasCreadas: 0,
-        catedrasActivadas: 0,
-        catedrasDesactivadas: 0
-      };
-      for (const plan of datos.data) {
-        const catedras = await aplicarMateria(plan, tx);
-        resumen.materias++;
-        resumen.catedrasCreadas += catedras.crear.length;
-        resumen.catedrasActivadas += catedras.activar.length;
-        resumen.catedrasDesactivadas += catedras.desactivar.length;
-      }
-      await refrescarVistas(tx);
-      return resumen;
-    });
+    const resumen = await db.transaction(
+      async (tx) => {
+        const resumen = {
+          materias: 0,
+          catedrasCreadas: 0,
+          catedrasActivadas: 0,
+          catedrasDesactivadas: 0
+        };
+        for (const plan of datos.data) {
+          const catedras = await aplicarMateria(plan, tx);
+          resumen.materias++;
+          resumen.catedrasCreadas += catedras.crear.length;
+          resumen.catedrasActivadas += catedras.activar.length;
+          resumen.catedrasDesactivadas += catedras.desactivar.length;
+        }
+        await refrescarVistas(tx);
+        return resumen;
+      },
+      { isolationLevel: "serializable" }
+    );
     log.info(
       { ...resumen, duracionMs: Math.round(performance.now() - inicio) },
-      "Revisión aplicada."
+      "revisión aplicada"
     );
     return { ok: true, ...resumen } as const;
   } catch (error) {
@@ -139,6 +140,10 @@ export async function aplicarRevision(planes: PlanMateria[]) {
         } as const;
       }
     }
-    throw error;
+    log.error({ err: error }, "no se pudo aplicar la revisión");
+    return {
+      ok: false,
+      error: "No se pudo aplicar la revisión. El detalle está en la terminal."
+    } as const;
   }
 }

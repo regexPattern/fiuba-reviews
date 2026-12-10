@@ -1,11 +1,9 @@
 import "server-only";
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { ConflictoReasignacion } from "@/model/revision/reasignacion";
-import { db, schema } from "@/server/db";
+import { schema, type Transaccion } from "@/server/db";
 
 const { calificacionDolly, comentario, docente } = schema;
-
-type Transaccion = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 async function verificarPares(codigo: string, desde: string | null, conexion: Transaccion) {
   const pares = await conexion.execute(sql`

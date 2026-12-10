@@ -42,7 +42,7 @@ export function crearAsistente(): Asistente {
     });
     log.debug(
       { materia: materia.codigo, pares: pares.length, usage: decision.usage },
-      "Pares de docentes puntuados."
+      "pares de docentes puntuados"
     );
     return decision.answers.map((respuesta) =>
       respuesta.type === "predicate" ? respuesta.probability : null
@@ -84,7 +84,7 @@ export function crearDecisorPartes(): DecisorPartes {
       });
       log.debug(
         { nombres: tanda.length, usage: decision.usage },
-        "Nombres representativos decididos."
+        "nombres representativos decididos"
       );
       const respuestas = new Map(decision.answers.map((r) => [r.name, r]));
       tanda.forEach(({ apellidos, nombres }, j) => {

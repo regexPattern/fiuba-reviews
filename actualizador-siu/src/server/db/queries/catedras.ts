@@ -1,11 +1,9 @@
 import "server-only";
 import type { CatedraRegistrada, PlanCatedras } from "@/model/aplicacion/catedras";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { db, schema } from "@/server/db";
+import { schema, type Transaccion as Conexion } from "@/server/db";
 
 const { catedra, catedraDocente } = schema;
-
-type Conexion = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** Devuelve las cátedras de la materia, activas o no, con los códigos de sus docentes. */
 export async function getCatedrasRegistradas(
