@@ -6,7 +6,7 @@ import {
   type DocenteRegistrado,
   emparejarDocentes
 } from "@/model/docentes";
-import { resumirMenciones } from "@/model/revision/contexto";
+import { resumirMenciones } from "@/model/menciones";
 
 type DocenteNuevo = Extract<DocenteEmparejado, { estado: "nuevo" }>;
 
