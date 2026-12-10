@@ -1,92 +1,73 @@
+import type { Metadata, Oferta } from "@fiuba-reviews/parser-siu";
 import { describe, expect, it } from "vitest";
-import { consolidarOfertas, type OfertaRecibida } from "./preparacion";
+import { consolidarOfertas, resumirMaterias } from "./preparacion";
 
-function recibida(carrera: string, contenido: string): OfertaRecibida {
-  return { carrera, cuatrimestre: { numero: 1, anio: 2026 }, contenido };
-}
-
-function textoSiu(propuesta: string, periodos: Record<string, string[]>) {
-  const lineas = [`Propuesta: ${propuesta}`];
-  for (const [periodo, codigos] of Object.entries(periodos)) {
-    lineas.push(`Período lectivo: ${periodo}`);
-    for (const codigo of codigos) {
-      lineas.push(
-        `Actividad: MATERIA ${codigo} (${codigo})`,
-        "Comisión: CURSO: 01",
-        "Docentes: VARGAS GABRIELA (Profesor/a Adjunto/a)"
-      );
-    }
-  }
-  return lineas.join("\n");
+function oferta(
+  carrera: string,
+  cuatrimestre: Metadata["cuatrimestre"],
+  codigos: string[],
+  docentes = [{ nombre: "VARGAS GABRIELA", rol: "Profesor/a Adjunto/a" }]
+): Oferta {
+  return {
+    carrera,
+    cuatrimestre,
+    materias: codigos.map((codigo) => ({
+      codigo,
+      nombre: `MATERIA ${codigo}`,
+      comisiones: [{ nombre: "CURSO: 01", docentes, clases: [], subcomisiones: [] }]
+    }))
+  };
 }
 
 describe("consolidarOfertas", () => {
   it("se queda con la oferta más reciente de cada materia e informa cuántas aporta cada oferta", () => {
-    const { materias, resumen } = consolidarOfertas([
-      recibida(
-        "Informática",
-        textoSiu("Ingeniería en Informática", { "2026 - 2do Cuatrimestre": ["CB001", "CB002"] })
-      ),
-      recibida("Civil", textoSiu("Ingeniería Civil", { "2026 - 1er Cuatrimestre": ["CB003"] }))
+    const { materias, ofertas } = consolidarOfertas([
+      oferta("Ingeniería en Informática", { numero: 2, anio: 2026 }, ["CB001", "CB002"]),
+      oferta("Ingeniería Civil", { numero: 1, anio: 2026 }, ["CB003"])
     ]);
 
     expect(materias.map((m) => m.codigo)).toEqual(["CB001", "CB002", "CB003"]);
-    expect(resumen.ofertas).toEqual([
-      { carrera: "Ingeniería en Informática", cuatrimestre: "2C2026", materias: 2 },
-      { carrera: "Ingeniería Civil", cuatrimestre: "1C2026", materias: 1 }
+    expect(ofertas).toEqual([
+      {
+        carrera: "Ingeniería en Informática",
+        cuatrimestre: { numero: 2, anio: 2026 },
+        materias: 2
+      },
+      { carrera: "Ingeniería Civil", cuatrimestre: { numero: 1, anio: 2026 }, materias: 1 }
     ]);
   });
 
-  it("separa como tapadas las ofertas cuyas materias tienen todas una oferta más nueva", () => {
-    const { resumen } = consolidarOfertas([
-      recibida(
-        "Informática",
-        textoSiu("Ingeniería en Informática", { "2026 - 2do Cuatrimestre": ["CB002"] })
-      ),
-      recibida("Civil", textoSiu("Ingeniería Civil", { "2026 - 1er Cuatrimestre": ["CB002"] }))
+  it("no le cuenta materias a las ofertas que tienen todas una oferta más nueva", () => {
+    const { ofertas } = consolidarOfertas([
+      oferta("Ingeniería en Informática", { numero: 2, anio: 2026 }, ["CB002"]),
+      oferta("Ingeniería Civil", { numero: 1, anio: 2026 }, ["CB002"])
     ]);
 
-    expect(resumen.ofertas.map((o) => o.carrera)).toEqual(["Ingeniería en Informática"]);
-    expect(resumen.tapadas).toEqual([{ carrera: "Ingeniería Civil", cuatrimestre: "1C2026" }]);
+    expect(ofertas.map((o) => [o.carrera, o.materias])).toEqual([
+      ["Ingeniería en Informática", 1],
+      ["Ingeniería Civil", 0]
+    ]);
   });
 
   it("descarta los cursos de verano", () => {
-    const { materias, resumen } = consolidarOfertas([
-      recibida(
-        "Informática",
-        textoSiu("Ingeniería en Informática", {
-          "2026 - 2do Cuatrimestre": ["CB002"],
-          "2026 - Cursos de Verano 2026-2027": ["CB003"]
-        })
-      )
+    const { materias, ofertas } = consolidarOfertas([
+      oferta("Ingeniería en Informática", { numero: 2, anio: 2026 }, ["CB002"]),
+      oferta("Ingeniería en Informática", { numero: "verano", anio: 2027 }, ["CB003"])
     ]);
 
     expect(materias.map((m) => m.codigo)).toEqual(["CB002"]);
-    expect(resumen.ofertas.map((o) => o.cuatrimestre)).toEqual(["2C2026"]);
-    expect(resumen.tapadas).toEqual([]);
+    expect(ofertas.map((o) => o.cuatrimestre)).toEqual([{ numero: 2, anio: 2026 }]);
   });
+});
 
-  it("informa las ofertas sin ningún período reconocible con el cuatrimestre en que se recibieron", () => {
-    const { resumen } = consolidarOfertas([
-      recibida("Informática", "Propuesta: Ingeniería en Informática")
-    ]);
-
-    expect(resumen.sinPeriodos).toEqual([{ carrera: "Informática", cuatrimestre: "1C2026" }]);
-    expect(resumen.ofertas).toEqual([]);
-  });
-
+describe("resumirMaterias", () => {
   it("informa las materias sin comisiones de cursada con docentes", () => {
-    const { resumen } = consolidarOfertas([
-      recibida(
-        "Informática",
-        `Propuesta: Ingeniería en Informática
-Período lectivo: 2026 - 1er Cuatrimestre
-Actividad: ÁLGEBRA LINEAL (CB002)
-Comisión: CURSO: 01
-Docentes: Sin docentes`
-      )
+    const { materias } = consolidarOfertas([
+      oferta("Ingeniería en Informática", { numero: 1, anio: 2026 }, ["CB002"], [])
     ]);
 
-    expect(resumen.sinCatedras).toEqual([{ codigo: "CB002", nombre: "ÁLGEBRA LINEAL" }]);
+    expect(resumirMaterias(materias).sinCatedras).toEqual([
+      { codigo: "CB002", nombre: "MATERIA CB002" }
+    ]);
   });
 });

@@ -62,7 +62,7 @@ export function RevisionCodigos({
             Lo que se leyó de las ofertas recibidas y cómo se combinaron para cada materia.
           </p>
         </header>
-        <ResumenPreparacion resumen={preparacion.resumen} materias={preparacion.materias.length} />
+        <ResumenPreparacion ofertas={preparacion.ofertas} materias={preparacion.materias} />
         <div className="min-w-0 space-y-10">
           <Seccion
             titulo="Materias sin registrar"

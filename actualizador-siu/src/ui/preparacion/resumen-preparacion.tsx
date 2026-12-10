@@ -1,5 +1,4 @@
-import type { Resolucion } from "@/model/ofertas";
-import type { ResumenPreparacion as Resumen } from "@/model/preparacion/preparacion";
+import type { AporteOferta } from "@/model/preparacion/unificacion";
 import { CheckCircle } from "@withicons/react/line";
 import {
   Code,
@@ -12,6 +11,8 @@ import {
   Settings
 } from "@withicons/react/plush";
 import { createElement, type ReactNode } from "react";
+import { type MateriaListada, type Resolucion, formatearCuatrimestre } from "@/model/ofertas";
+import { resumirMaterias } from "@/model/preparacion/preparacion";
 import { ICONOS_RESOLUCION } from "@/ui/shared/iconos-resolucion";
 
 const CLASES_CHIP =
@@ -41,15 +42,23 @@ const ESTRATEGIAS = {
   discrepancias: "Unión con discrepancias"
 } satisfies Record<Resolucion, string>;
 
-export function ResumenPreparacion({ resumen, materias }: { resumen: Resumen; materias: number }) {
-  const { ofertas, tapadas, sinPeriodos, estrategias, catedras, docentes, sinCatedras } = resumen;
+export function ResumenPreparacion({
+  ofertas,
+  materias
+}: {
+  ofertas: AporteOferta[];
+  materias: MateriaListada[];
+}) {
+  const enUso = ofertas.filter((o) => o.materias > 0);
+  const tapadas = ofertas.filter((o) => o.materias === 0);
+  const { estrategias, catedras, docentes, sinCatedras } = resumirMaterias(materias);
   return (
     <div className="space-y-4 text-sm text-stone-600">
       <Grupo
-        titulo={contar(ofertas.length, "oferta en uso", "ofertas en uso")}
+        titulo={contar(enUso.length, "oferta en uso", "ofertas en uso")}
         descripcion="Ofertas de las que sale al menos una materia. De cada materia se toma la oferta del cuatrimestre más reciente."
       >
-        <Ofertas ofertas={ofertas} />
+        <Ofertas ofertas={enUso} />
       </Grupo>
       {tapadas.length > 0 && (
         <Grupo
@@ -59,35 +68,20 @@ export function ResumenPreparacion({ resumen, materias }: { resumen: Resumen; ma
           <ul className="flex list-none flex-wrap gap-2">
             {tapadas.map((oferta) => (
               <ChipCarrera
-                key={`${oferta.carrera} ${oferta.cuatrimestre}`}
+                key={`${oferta.carrera} ${formatearCuatrimestre(oferta.cuatrimestre)}`}
                 carrera={oferta.carrera}
                 descartado
               >
-                <span className="font-mono tabular-nums">{oferta.cuatrimestre}</span>
-              </ChipCarrera>
-            ))}
-          </ul>
-        </Grupo>
-      )}
-      {sinPeriodos.length > 0 && (
-        <Grupo
-          titulo="Ofertas sin períodos reconocibles"
-          descripcion="No se pudo leer ningún período de estas ofertas, así que no se usan."
-        >
-          <ul className="flex list-none flex-wrap gap-2">
-            {sinPeriodos.map((oferta) => (
-              <ChipCarrera
-                key={`${oferta.carrera} ${oferta.cuatrimestre}`}
-                carrera={oferta.carrera}
-              >
-                <span className="font-mono tabular-nums">{oferta.cuatrimestre}</span>
+                <span className="font-mono tabular-nums">
+                  {formatearCuatrimestre(oferta.cuatrimestre)}
+                </span>
               </ChipCarrera>
             ))}
           </ul>
         </Grupo>
       )}
       <Grupo
-        titulo={contar(materias, "materia para revisar", "materias para revisar")}
+        titulo={contar(materias.length, "materia para revisar", "materias para revisar")}
         descripcion="Cómo se combinaron las ofertas de cada materia cuando la ofrece más de una carrera."
       >
         <ul aria-label="Estadísticas por estrategia" className="flex list-none flex-wrap gap-2">
@@ -165,10 +159,10 @@ function Grupo({
   );
 }
 
-type Oferta = Resumen["ofertas"][number];
-
-function Ofertas({ ofertas }: { ofertas: Oferta[] }) {
-  const porCuatrimestre = Map.groupBy(ofertas, (oferta) => oferta.cuatrimestre);
+function Ofertas({ ofertas }: { ofertas: AporteOferta[] }) {
+  const porCuatrimestre = Map.groupBy(ofertas, (oferta) =>
+    formatearCuatrimestre(oferta.cuatrimestre)
+  );
   return (
     <div className="space-y-3">
       {[...porCuatrimestre].map(([cuatrimestre, delCuatrimestre]) => (

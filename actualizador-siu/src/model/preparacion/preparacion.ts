@@ -1,5 +1,6 @@
 import type { MateriaConCodigo, ResumenCodigos } from "@/model/codigos";
 import type { DocenteEmparejado } from "@/model/docentes";
+import type { Oferta } from "@fiuba-reviews/parser-siu";
 import { logger } from "@/model/log";
 import { normalizarNombre } from "@/model/nombres";
 import {
@@ -8,8 +9,8 @@ import {
   type Resolucion,
   formatearCuatrimestre
 } from "@/model/ofertas";
-import { parsearOfertas } from "@fiuba-reviews/parser-siu";
 import {
+  type AporteOferta,
   type OfertaCuatrimestral,
   agruparCatedras,
   contarMateriasPorOferta,
@@ -20,56 +21,34 @@ import {
 
 const log = logger.child({ scope: "preparacion" });
 
-export type OfertaRecibida = {
-  carrera: string;
-  cuatrimestre: { numero: number; anio: number };
-  contenido: string;
-};
-
-type OfertaLeida = { carrera: string; cuatrimestre: string };
-
-export type ResumenPreparacion = {
-  ofertas: (OfertaLeida & { materias: number })[];
-  tapadas: OfertaLeida[];
-  sinPeriodos: OfertaLeida[];
+export type ResumenMaterias = {
   estrategias: { resolucion: Resolucion; materias: number; catedras: number }[];
   catedras: number;
   docentes: number;
   sinCatedras: MateriaConCodigo[];
 };
 
-export function consolidarOfertas(recibidas: OfertaRecibida[]): {
+export function consolidarOfertas(ofertas: Oferta[]): {
   materias: MateriaOfertada[];
-  resumen: ResumenPreparacion;
+  ofertas: AporteOferta[];
 } {
-  const ofertas: OfertaCuatrimestral[] = [];
-  const sinPeriodos: OfertaLeida[] = [];
-
-  for (const { carrera, cuatrimestre, contenido } of recibidas) {
-    const parseadas = parsearOfertas(contenido);
-    const recibida = { carrera, cuatrimestre: formatearCuatrimestre(cuatrimestre) };
-
-    if (parseadas.length === 0) {
-      sinPeriodos.push(recibida);
-      log.debug(recibida, "la oferta no tiene ningún período reconocible");
-    }
-
-    for (const oferta of parseadas) {
-      const periodo = formatearCuatrimestre(oferta.cuatrimestre);
-      const materias = oferta.materias.length;
-      const comisiones = oferta.materias.reduce((total, m) => total + m.comisiones.length, 0);
-      const datos = { ...recibida, periodo, materias, comisiones };
-
-      if (esCuatrimestral(oferta)) {
-        log.debug(datos, "oferta parseada");
-        ofertas.push(oferta);
-      } else {
-        log.debug(datos, "oferta descartada por ser de cursos de verano");
-      }
+  const cuatrimestrales: OfertaCuatrimestral[] = [];
+  for (const oferta of ofertas) {
+    const datos = {
+      carrera: oferta.carrera,
+      cuatrimestre: formatearCuatrimestre(oferta.cuatrimestre),
+      materias: oferta.materias.length,
+      comisiones: oferta.materias.reduce((total, m) => total + m.comisiones.length, 0)
+    };
+    if (esCuatrimestral(oferta)) {
+      log.debug(datos, "oferta parseada");
+      cuatrimestrales.push(oferta);
+    } else {
+      log.debug(datos, "oferta descartada por ser de cursos de verano");
     }
   }
 
-  const materias = unificarOfertas(ofertas).map((materia) => ({
+  const materias = unificarOfertas(cuatrimestrales).map((materia) => ({
     ...materia,
     catedras: agruparCatedras(materia.comisiones),
     resolucion: determinarResolucion(materia)
@@ -90,16 +69,11 @@ export function consolidarOfertas(recibidas: OfertaRecibida[]): {
     );
   }
 
-  const aportes = contarMateriasPorOferta(ofertas, materias).map((aporte) => ({
-    ...aporte,
-    cuatrimestre: formatearCuatrimestre(aporte.cuatrimestre)
-  }));
-  const resumen: ResumenPreparacion = {
-    ofertas: aportes.filter((a) => a.materias > 0),
-    tapadas: aportes
-      .filter((a) => a.materias === 0)
-      .map(({ carrera, cuatrimestre }) => ({ carrera, cuatrimestre })),
-    sinPeriodos,
+  return { materias, ofertas: contarMateriasPorOferta(cuatrimestrales, materias) };
+}
+
+export function resumirMaterias(materias: MateriaListada[]): ResumenMaterias {
+  return {
     estrategias: Array.from(
       Map.groupBy(materias, (materia) => materia.resolucion),
       ([resolucion, grupo]) => ({
@@ -118,8 +92,6 @@ export function consolidarOfertas(recibidas: OfertaRecibida[]): {
       .filter((m) => m.catedras.length === 0)
       .map(({ codigo, nombre }) => ({ codigo, nombre }))
   };
-
-  return { materias, resumen };
 }
 
 export type MateriaPreparada = MateriaListada & {
@@ -127,7 +99,7 @@ export type MateriaPreparada = MateriaListada & {
 };
 
 export type Preparacion = {
-  resumen: ResumenPreparacion;
+  ofertas: AporteOferta[];
   codigos: ResumenCodigos;
   materias: MateriaPreparada[];
 };

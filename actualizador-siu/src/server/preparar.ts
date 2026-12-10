@@ -1,12 +1,13 @@
 "use server";
 
-import type { MateriaOfertada } from "@/model/ofertas";
 import { sincronizarCodigos, type MateriaConCodigo, type ResumenCodigos } from "@/model/codigos";
 import { emparejarDocentes } from "@/model/docentes";
+import { type MateriaOfertada, formatearCuatrimestre } from "@/model/ofertas";
 import {
   type MateriaPreparada,
   type Preparacion,
-  consolidarOfertas
+  consolidarOfertas,
+  resumirMaterias
 } from "@/model/preparacion/preparacion";
 import { resumirMenciones } from "@/model/revision/contexto";
 import {
@@ -21,6 +22,7 @@ import {
   refrescarVistas
 } from "@/server/db/queries/materias";
 import { getOfertasRecibidas } from "@/server/db/queries/ofertas";
+import { parsearOfertas } from "@fiuba-reviews/parser-siu";
 import { db, type Transaccion } from "./db";
 import { logger } from "./logger";
 
@@ -43,12 +45,15 @@ async function prepararOfertas(): Promise<Preparacion> {
 
   log.info("preparando las ofertas");
 
-  const { materias, resumen, codigos } = await db.transaction(
+  const { materias, ofertas, codigos } = await db.transaction(
     async (tx) => {
       const recibidas = await getOfertasRecibidas(tx);
+
       log.info({ ofertas: recibidas.length }, "ofertas recibidas encontradas");
 
-      const consolidadas = consolidarOfertas(recibidas);
+      /* Con flatMap directamente filtramos las ofertas sin períodos. */
+      const consolidadas = consolidarOfertas(recibidas.flatMap(parsearRecibida));
+
       return {
         ...consolidadas,
         codigos: await sincronizarCodigosOfertados(consolidadas.materias, tx)
@@ -57,10 +62,7 @@ async function prepararOfertas(): Promise<Preparacion> {
     { isolationLevel: "serializable" }
   );
 
-  if (resumen.sinPeriodos.length > 0) {
-    log.warn({ ofertas: resumen.sinPeriodos }, "hay ofertas sin ningún período reconocible");
-  }
-
+  const resumen = resumirMaterias(materias);
   if (resumen.sinCatedras.length > 0) {
     log.warn(
       { materias: resumen.sinCatedras.map((m) => m.codigo) },
@@ -70,8 +72,8 @@ async function prepararOfertas(): Promise<Preparacion> {
 
   log.info(
     {
-      ofertas: resumen.ofertas.length,
-      tapadas: resumen.tapadas.length,
+      ofertas: ofertas.filter((o) => o.materias > 0).length,
+      tapadas: ofertas.filter((o) => o.materias === 0).length,
       materias: materias.length,
       catedras: resumen.catedras,
       docentes: resumen.docentes
@@ -114,7 +116,22 @@ async function prepararOfertas(): Promise<Preparacion> {
     "ofertas preparadas"
   );
 
-  return { resumen, codigos, materias: preparadas };
+  return { ofertas, codigos, materias: preparadas };
+}
+
+function parsearRecibida({
+  carrera,
+  cuatrimestre,
+  contenido
+}: Awaited<ReturnType<typeof getOfertasRecibidas>>[number]) {
+  const ofertas = parsearOfertas(contenido);
+  if (ofertas.length === 0) {
+    log.warn(
+      { carrera, cuatrimestre: formatearCuatrimestre(cuatrimestre) },
+      "la oferta recibida no tiene ningún período reconocible"
+    );
+  }
+  return ofertas;
 }
 
 function sincronizarCodigosOfertados(materias: MateriaConCodigo[], tx: Transaccion) {
