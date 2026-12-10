@@ -8,11 +8,14 @@ export type Decision =
 
 export type Confirmacion = { decisiones: Decision[]; apartarConflictos: boolean };
 
-export function resolverRevision(
-  materias: MateriaPreparada[],
+/**
+ * Devuelve las materias que quedan fuera de la revisión y la no identificada a la que se vincula
+ * cada materia. Falla si las decisiones no cubren exactamente a las materias sin registrar.
+ */
+export function resolverDecisiones(
   sincronizacionCodigos: SincronizacionCodigos,
   { decisiones, apartarConflictos }: Confirmacion
-): MateriaEnRevision[] {
+) {
   const apartados = new Set([
     ...sincronizacionCodigos.ambiguos.map((m) => m.codigo),
     ...sincronizacionCodigos.fallidos.map((c) => c.a)
@@ -20,6 +23,7 @@ export function resolverRevision(
   if (apartados.size && !apartarConflictos) {
     throw new Error("Falta apartar los conflictos de código.");
   }
+
   const sinRegistrar = new Set(sincronizacionCodigos.sinRegistrar.map((m) => m.codigo));
   const noIdentificadas = new Set(sincronizacionCodigos.pendientes.map((m) => m.codigo));
   const vinculos = new Map<string, string>();
@@ -40,6 +44,15 @@ export function resolverRevision(
   if (sinRegistrar.size) {
     throw new Error("Faltan decisiones sobre materias sin registrar.");
   }
+  return { apartados, vinculos };
+}
+
+export function resolverRevision(
+  materias: MateriaPreparada[],
+  sincronizacionCodigos: SincronizacionCodigos,
+  confirmacion: Confirmacion
+): MateriaEnRevision[] {
+  const { apartados, vinculos } = resolverDecisiones(sincronizacionCodigos, confirmacion);
   return materias.flatMap(({ docentes, ...materia }) =>
     apartados.has(materia.codigo)
       ? []
