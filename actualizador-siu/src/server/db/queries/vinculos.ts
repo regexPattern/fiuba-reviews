@@ -3,8 +3,6 @@ import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { ConflictoReasignacion } from "@/model/revision/reasignacion";
 import { schema, type Transaccion } from "@/server/db";
 
-const { calificacionDolly, comentario, docente } = schema;
-
 async function verificarPares(codigo: string, desde: string | null, conexion: Transaccion) {
   const pares = await conexion.execute(sql`
     SELECT 1 FROM comentario c JOIN calificacion_dolly d ON d.codigo = c.codigo_calificacion_dolly
@@ -22,40 +20,45 @@ export async function vincularDocente(
   conexion: Transaccion
 ) {
   const [anterior] = await conexion
-    .select({ fechaVinculo: docente.fechaVinculo })
-    .from(docente)
-    .where(eq(docente.codigo, de));
+    .select({ fechaVinculo: schema.docente.fechaVinculo })
+    .from(schema.docente)
+    .where(eq(schema.docente.codigo, de));
   if (!anterior?.fechaVinculo)
     throw new ConflictoReasignacion("El vínculo anterior no tiene fecha de inicio.");
   const desde = anterior.fechaVinculo;
   await verificarPares(de, desde, conexion);
   const calificaciones = await conexion
-    .update(calificacionDolly)
+    .update(schema.calificacionDolly)
     .set({ codigoDocente: a })
     .where(
-      and(eq(calificacionDolly.codigoDocente, de), gte(calificacionDolly.fechaCreacion, desde))
+      and(
+        eq(schema.calificacionDolly.codigoDocente, de),
+        gte(schema.calificacionDolly.fechaCreacion, desde)
+      )
     )
-    .returning({ codigo: calificacionDolly.codigo });
+    .returning({ codigo: schema.calificacionDolly.codigo });
   const comentarios = await conexion
-    .update(comentario)
+    .update(schema.comentario)
     .set({ codigoDocente: a })
-    .where(and(eq(comentario.codigoDocente, de), gte(comentario.fechaCreacion, desde)))
-    .returning({ codigo: comentario.codigo });
+    .where(
+      and(eq(schema.comentario.codigoDocente, de), gte(schema.comentario.fechaCreacion, desde))
+    )
+    .returning({ codigo: schema.comentario.codigo });
   if (comentarios.length) {
     await conexion
-      .update(docente)
+      .update(schema.docente)
       .set({ resumenComentarios: null, volumenUltimoResumen: null })
-      .where(inArray(docente.codigo, [de, a]));
+      .where(inArray(schema.docente.codigo, [de, a]));
   }
   await conexion
-    .update(docente)
+    .update(schema.docente)
     .set({ nombreSiu: null, fechaVinculo: null })
-    .where(eq(docente.codigo, de));
+    .where(eq(schema.docente.codigo, de));
 
   await conexion
-    .update(docente)
+    .update(schema.docente)
     .set({ nombreSiu, fechaVinculo: sql`now()` })
-    .where(eq(docente.codigo, a));
+    .where(eq(schema.docente.codigo, a));
   return { comentariosMovidos: comentarios.length, calificacionesMovidas: calificaciones.length };
 }
 
@@ -65,22 +68,22 @@ export async function copiarDocente(
 ) {
   await verificarPares(codigo, null, conexion);
   const [copia] = await conexion
-    .insert(docente)
+    .insert(schema.docente)
     .select(
       conexion
         .select({
           codigo: sql<string>`gen_random_uuid()`.as("codigo"),
-          nombre: docente.nombre,
+          nombre: schema.docente.nombre,
           codigoMateria: sql<string>`${codigoMateria}`.as("codigo_materia"),
-          resumenComentarios: docente.resumenComentarios,
-          volumenUltimoResumen: docente.volumenUltimoResumen,
+          resumenComentarios: schema.docente.resumenComentarios,
+          volumenUltimoResumen: schema.docente.volumenUltimoResumen,
           nombreSiu: sql<null>`NULL`.as("nombre_siu"),
           fechaVinculo: sql<null>`NULL`.as("fecha_vinculo")
         })
-        .from(docente)
-        .where(eq(docente.codigo, codigo))
+        .from(schema.docente)
+        .where(eq(schema.docente.codigo, codigo))
     )
-    .returning({ codigo: docente.codigo });
+    .returning({ codigo: schema.docente.codigo });
   if (!copia) throw new Error(`No existe el docente ${codigo}`);
 
   await conexion.execute(sql`

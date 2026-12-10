@@ -6,9 +6,6 @@ import { formatearCuatrimestre } from "@/model/ofertas";
 import { seleccionarComentarios, type ContextoDocente } from "@/model/revision/contexto";
 import { db, schema } from "@/server/db";
 
-const { catedra, catedraDocente, comentario, cuatrimestre, docente, equivalencia, materia } =
-  schema;
-
 export async function getDocentesRegistrados(
   codigos: string[],
   conexion: Pick<typeof db, "select"> = db
@@ -17,42 +14,48 @@ export async function getDocentesRegistrados(
   if (!codigos.length) return porMateria;
   const filas = await conexion
     .select({
-      materia: equivalencia.codigoMateriaPlanVigente,
-      codigo: docente.codigo,
-      nombre: docente.nombre,
-      nombreSiu: docente.nombreSiu,
-      codigoMateria: docente.codigoMateria
+      materia: schema.equivalencia.codigoMateriaPlanVigente,
+      codigo: schema.docente.codigo,
+      nombre: schema.docente.nombre,
+      nombreSiu: schema.docente.nombreSiu,
+      codigoMateria: schema.docente.codigoMateria
     })
-    .from(docente)
-    .leftJoin(equivalencia, eq(equivalencia.codigoMateriaPlanAnterior, docente.codigoMateria))
+    .from(schema.docente)
+    .leftJoin(
+      schema.equivalencia,
+      eq(schema.equivalencia.codigoMateriaPlanAnterior, schema.docente.codigoMateria)
+    )
     .where(
       or(
-        inArray(docente.codigoMateria, codigos),
-        inArray(equivalencia.codigoMateriaPlanVigente, codigos)
+        inArray(schema.docente.codigoMateria, codigos),
+        inArray(schema.equivalencia.codigoMateriaPlanVigente, codigos)
       )
     );
-  const comentarioPropio = alias(comentario, "comentario_propio");
-  const propio = alias(docente, "propio");
+  const comentarioPropio = alias(schema.comentario, "comentario_propio");
+  const propio = alias(schema.docente, "propio");
   const copias = await conexion
-    .select({ materia: propio.codigoMateria, codigo: comentario.codigoDocente })
-    .from(equivalencia)
-    .innerJoin(docente, eq(docente.codigoMateria, equivalencia.codigoMateriaPlanAnterior))
-    .innerJoin(comentario, eq(comentario.codigoDocente, docente.codigo))
+    .select({ materia: propio.codigoMateria, codigo: schema.comentario.codigoDocente })
+    .from(schema.equivalencia)
+    .innerJoin(
+      schema.docente,
+      eq(schema.docente.codigoMateria, schema.equivalencia.codigoMateriaPlanAnterior)
+    )
+    .innerJoin(schema.comentario, eq(schema.comentario.codigoDocente, schema.docente.codigo))
     .innerJoin(
       comentarioPropio,
       and(
-        eq(comentarioPropio.contenido, comentario.contenido),
-        eq(comentarioPropio.codigoCuatrimestre, comentario.codigoCuatrimestre)
+        eq(comentarioPropio.contenido, schema.comentario.contenido),
+        eq(comentarioPropio.codigoCuatrimestre, schema.comentario.codigoCuatrimestre)
       )
     )
     .innerJoin(
       propio,
       and(
         eq(propio.codigo, comentarioPropio.codigoDocente),
-        eq(propio.codigoMateria, equivalencia.codigoMateriaPlanVigente)
+        eq(propio.codigoMateria, schema.equivalencia.codigoMateriaPlanVigente)
       )
     )
-    .where(inArray(equivalencia.codigoMateriaPlanVigente, codigos));
+    .where(inArray(schema.equivalencia.codigoMateriaPlanVigente, codigos));
   const copiados = new Set(copias.map((c) => `${c.materia}\n${c.codigo}`));
   const roles = await getRolesDocentes([...new Set(filas.map((f) => f.codigo))], conexion);
 
@@ -78,13 +81,16 @@ async function getRolesDocentes(codigos: string[], conexion: Pick<typeof db, "se
   const porDocente = new Map<string, (string | null)[]>();
   if (!codigos.length) return new Map<string, ReturnType<typeof rolPrincipal>>();
   const filas = await conexion
-    .select({ codigoDocente: catedraDocente.codigoDocente, rol: catedraDocente.rol })
-    .from(catedraDocente)
+    .select({ codigoDocente: schema.catedraDocente.codigoDocente, rol: schema.catedraDocente.rol })
+    .from(schema.catedraDocente)
     .innerJoin(
-      catedra,
-      and(eq(catedra.codigo, catedraDocente.codigoCatedra), eq(catedra.activa, true))
+      schema.catedra,
+      and(
+        eq(schema.catedra.codigo, schema.catedraDocente.codigoCatedra),
+        eq(schema.catedra.activa, true)
+      )
     )
-    .where(inArray(catedraDocente.codigoDocente, codigos));
+    .where(inArray(schema.catedraDocente.codigoDocente, codigos));
   for (const { codigoDocente, rol } of filas) {
     porDocente.set(codigoDocente, [...(porDocente.get(codigoDocente) ?? []), rol]);
   }
@@ -97,24 +103,24 @@ export async function getColegasDocentes(
 ) {
   const porDocente = new Map<string, Omit<DocenteRegistrado, "codigoMateria">[]>();
   if (!codigos.length) return porDocente;
-  const colega = alias(catedraDocente, "colega");
+  const colega = alias(schema.catedraDocente, "colega");
   const filas = await conexion
     .select({
-      codigoDocente: catedraDocente.codigoDocente,
-      codigo: docente.codigo,
-      nombre: docente.nombre,
-      nombreSiu: docente.nombreSiu
+      codigoDocente: schema.catedraDocente.codigoDocente,
+      codigo: schema.docente.codigo,
+      nombre: schema.docente.nombre,
+      nombreSiu: schema.docente.nombreSiu
     })
-    .from(catedraDocente)
+    .from(schema.catedraDocente)
     .innerJoin(
       colega,
       and(
-        eq(colega.codigoCatedra, catedraDocente.codigoCatedra),
-        ne(colega.codigoDocente, catedraDocente.codigoDocente)
+        eq(colega.codigoCatedra, schema.catedraDocente.codigoCatedra),
+        ne(colega.codigoDocente, schema.catedraDocente.codigoDocente)
       )
     )
-    .innerJoin(docente, eq(docente.codigo, colega.codigoDocente))
-    .where(inArray(catedraDocente.codigoDocente, codigos));
+    .innerJoin(schema.docente, eq(schema.docente.codigo, colega.codigoDocente))
+    .where(inArray(schema.catedraDocente.codigoDocente, codigos));
   for (const { codigoDocente, ...colega } of filas) {
     const lista = porDocente.get(codigoDocente) ?? [];
     if (!lista.some((c) => c.codigo === colega.codigo)) lista.push(colega);
@@ -130,9 +136,12 @@ export async function getComentariosDocentes(
   const porDocente = new Map<string, { contenido: string }[]>();
   if (!codigos.length) return porDocente;
   const filas = await conexion
-    .select({ codigoDocente: comentario.codigoDocente, contenido: comentario.contenido })
-    .from(comentario)
-    .where(inArray(comentario.codigoDocente, codigos));
+    .select({
+      codigoDocente: schema.comentario.codigoDocente,
+      contenido: schema.comentario.contenido
+    })
+    .from(schema.comentario)
+    .where(inArray(schema.comentario.codigoDocente, codigos));
   for (const { codigoDocente, contenido } of filas) {
     porDocente.set(codigoDocente, [...(porDocente.get(codigoDocente) ?? []), { contenido }]);
   }
@@ -146,26 +155,33 @@ export async function getContextoDocentes(
   const [docentes, comentarios] = await Promise.all([
     db
       .select({
-        codigo: docente.codigo,
-        nombre: docente.nombre,
-        nombreSiu: docente.nombreSiu,
-        materia: { codigo: materia.codigo, nombre: materia.nombre }
+        codigo: schema.docente.codigo,
+        nombre: schema.docente.nombre,
+        nombreSiu: schema.docente.nombreSiu,
+        materia: { codigo: schema.materia.codigo, nombre: schema.materia.nombre }
       })
-      .from(docente)
-      .innerJoin(materia, eq(materia.codigo, docente.codigoMateria))
-      .where(inArray(docente.codigo, codigos)),
+      .from(schema.docente)
+      .innerJoin(schema.materia, eq(schema.materia.codigo, schema.docente.codigoMateria))
+      .where(inArray(schema.docente.codigo, codigos)),
     db
       .select({
-        codigo: comentario.codigo,
-        codigoDocente: comentario.codigoDocente,
-        contenido: comentario.contenido,
-        numero: cuatrimestre.numero,
-        anio: cuatrimestre.anio
+        codigo: schema.comentario.codigo,
+        codigoDocente: schema.comentario.codigoDocente,
+        contenido: schema.comentario.contenido,
+        numero: schema.cuatrimestre.numero,
+        anio: schema.cuatrimestre.anio
       })
-      .from(comentario)
-      .innerJoin(cuatrimestre, eq(cuatrimestre.codigo, comentario.codigoCuatrimestre))
-      .where(inArray(comentario.codigoDocente, codigos))
-      .orderBy(desc(cuatrimestre.anio), desc(cuatrimestre.numero), desc(comentario.codigo))
+      .from(schema.comentario)
+      .innerJoin(
+        schema.cuatrimestre,
+        eq(schema.cuatrimestre.codigo, schema.comentario.codigoCuatrimestre)
+      )
+      .where(inArray(schema.comentario.codigoDocente, codigos))
+      .orderBy(
+        desc(schema.cuatrimestre.anio),
+        desc(schema.cuatrimestre.numero),
+        desc(schema.comentario.codigo)
+      )
   ]);
 
   return docentes.map((d) => {

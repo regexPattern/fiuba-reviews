@@ -24,7 +24,6 @@ import { db, schema, type Transaccion } from "./db";
 import { logger } from "./logger";
 
 const log = logger.child({ scope: "aplicacion" });
-const { docente } = schema;
 
 async function aplicarMateria(plan: PlanMateria, tx: Transaccion) {
   const { codigo } = plan;
@@ -40,9 +39,9 @@ async function aplicarMateria(plan: PlanMateria, tx: Transaccion) {
   for (const accion of plan.docentes) {
     if ("desvinculo" in accion && accion.desvinculo && !accion.desvinculo.mover) {
       await tx
-        .update(docente)
+        .update(schema.docente)
         .set({ nombreSiu: null, fechaVinculo: null })
-        .where(eq(docente.codigo, accion.desvinculo.codigo));
+        .where(eq(schema.docente.codigo, accion.desvinculo.codigo));
     }
   }
 
@@ -55,7 +54,10 @@ async function aplicarMateria(plan: PlanMateria, tx: Transaccion) {
       continue;
     }
     if (accion.tipo === "revincular") {
-      await tx.update(docente).set({ nombreSiu }).where(eq(docente.codigo, accion.codigo));
+      await tx
+        .update(schema.docente)
+        .set({ nombreSiu })
+        .where(eq(schema.docente.codigo, accion.codigo));
       codigos.set(normalizarNombre(nombreSiu), accion.codigo);
       continue;
     }
@@ -65,23 +67,23 @@ async function aplicarMateria(plan: PlanMateria, tx: Transaccion) {
     else {
       const { nombres, apellidos } = accion.nombre;
       const [alta] = await tx
-        .insert(docente)
+        .insert(schema.docente)
         .values({
           nombre: apellidos,
           nombres: nombres.trim() || null,
           apellidos,
           codigoMateria: codigo
         })
-        .returning({ codigo: docente.codigo });
+        .returning({ codigo: schema.docente.codigo });
       destino = alta!.codigo;
     }
     if (accion.desvinculo?.mover) {
       await vincularDocente({ nombreSiu, de: accion.desvinculo.codigo, a: destino }, tx);
     } else {
       await tx
-        .update(docente)
+        .update(schema.docente)
         .set({ nombreSiu, fechaVinculo: sql`now()` })
-        .where(eq(docente.codigo, destino));
+        .where(eq(schema.docente.codigo, destino));
     }
     codigos.set(normalizarNombre(nombreSiu), destino);
   }

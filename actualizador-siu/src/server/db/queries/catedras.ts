@@ -3,24 +3,22 @@ import type { CatedraRegistrada, PlanCatedras } from "@/model/aplicacion/catedra
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { schema, type Transaccion as Conexion } from "@/server/db";
 
-const { catedra, catedraDocente } = schema;
-
 export async function getCatedrasRegistradas(
   codigoMateria: string,
   conexion: Conexion
 ): Promise<CatedraRegistrada[]> {
   const filas = await conexion
     .select({
-      codigo: catedra.codigo,
-      activa: catedra.activa,
+      codigo: schema.catedra.codigo,
+      activa: schema.catedra.activa,
       docentes: sql<
         string[]
-      >`coalesce(array_agg(${catedraDocente.codigoDocente}) FILTER (WHERE ${catedraDocente.codigoDocente} IS NOT NULL), '{}')`
+      >`coalesce(array_agg(${schema.catedraDocente.codigoDocente}) FILTER (WHERE ${schema.catedraDocente.codigoDocente} IS NOT NULL), '{}')`
     })
-    .from(catedra)
-    .leftJoin(catedraDocente, eq(catedraDocente.codigoCatedra, catedra.codigo))
-    .where(eq(catedra.codigoMateria, codigoMateria))
-    .groupBy(catedra.codigo, catedra.activa);
+    .from(schema.catedra)
+    .leftJoin(schema.catedraDocente, eq(schema.catedraDocente.codigoCatedra, schema.catedra.codigo))
+    .where(eq(schema.catedra.codigoMateria, codigoMateria))
+    .groupBy(schema.catedra.codigo, schema.catedra.activa);
   return filas;
 }
 
@@ -31,32 +29,37 @@ export async function aplicarCatedras(
 ) {
   if (desactivar.length)
     await conexion
-      .update(catedra)
+      .update(schema.catedra)
       .set({ activa: false })
-      .where(inArray(catedra.codigo, desactivar));
+      .where(inArray(schema.catedra.codigo, desactivar));
   for (const { codigo, docentes } of activar) {
-    await conexion.update(catedra).set({ activa: true }).where(eq(catedra.codigo, codigo));
+    await conexion
+      .update(schema.catedra)
+      .set({ activa: true })
+      .where(eq(schema.catedra.codigo, codigo));
     for (const { codigo: codigoDocente, rol } of docentes) {
       await conexion
-        .update(catedraDocente)
+        .update(schema.catedraDocente)
         .set({ rol })
         .where(
           and(
-            eq(catedraDocente.codigoCatedra, codigo),
-            eq(catedraDocente.codigoDocente, codigoDocente)
+            eq(schema.catedraDocente.codigoCatedra, codigo),
+            eq(schema.catedraDocente.codigoDocente, codigoDocente)
           )
         );
     }
   }
   for (const { docentes } of crear) {
     const [nueva] = await conexion
-      .insert(catedra)
+      .insert(schema.catedra)
       .values({ codigoMateria, activa: true })
-      .returning({ codigo: catedra.codigo });
-    await conexion
-      .insert(catedraDocente)
-      .values(
-        docentes.map((d) => ({ codigoCatedra: nueva!.codigo, codigoDocente: d.codigo, rol: d.rol }))
-      );
+      .returning({ codigo: schema.catedra.codigo });
+    await conexion.insert(schema.catedraDocente).values(
+      docentes.map((d) => ({
+        codigoCatedra: nueva!.codigo,
+        codigoDocente: d.codigo,
+        rol: d.rol
+      }))
+    );
   }
 }
