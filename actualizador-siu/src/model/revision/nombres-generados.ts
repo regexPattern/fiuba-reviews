@@ -17,7 +17,7 @@ export type NombrePropuesto = {
   motivos: MotivoRevision[];
 };
 
-export type MotivoRevision = "dudoso" | "porRegla" | "sinFormato";
+export type MotivoRevision = "dudoso" | "por-regla" | "sin-formato";
 
 export const MIN_CONFIANZA = 0.8;
 
@@ -168,12 +168,12 @@ export async function generarNombres(
         : { apellidos: capitalizar(partes.apellidos), nombres: capitalizar(partes.nombres) };
       const motivos: MotivoRevision[] = [];
       if (confianza === null) {
-        motivos.push("porRegla");
+        motivos.push("por-regla");
       } else if (confianza < MIN_CONFIANZA) {
         motivos.push("dudoso");
       }
       if (!esFiel) {
-        motivos.push("sinFormato");
+        motivos.push("sin-formato");
       }
       return [nombreSiu, { nombre, confianza, motivos }];
     })

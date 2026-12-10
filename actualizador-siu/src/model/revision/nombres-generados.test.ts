@@ -96,7 +96,7 @@ describe("generarNombres", () => {
     expect(nombres["DI IORIO MARIA"]).toEqual({
       nombre: { apellidos: "Di Iorio", nombres: "María" },
       confianza: null,
-      motivos: ["porRegla"]
+      motivos: ["por-regla"]
     });
   });
 
@@ -108,7 +108,7 @@ describe("generarNombres", () => {
     expect(nombres["PEREZ JUAN"]).toEqual({
       nombre: { apellidos: "Perez", nombres: "Juan" },
       confianza: 1,
-      motivos: ["sinFormato"]
+      motivos: ["sin-formato"]
     });
   });
 
@@ -122,7 +122,7 @@ describe("generarNombres", () => {
     expect(nombres["DI IORIO MARIA"]).toEqual({
       nombre: { apellidos: "Di Iorio", nombres: "María" },
       confianza: null,
-      motivos: ["porRegla"]
+      motivos: ["por-regla"]
     });
   });
 

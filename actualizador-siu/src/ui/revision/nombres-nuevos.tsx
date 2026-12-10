@@ -19,13 +19,13 @@ const MOTIVOS: Record<
     texto: (confianza) =>
       `La IA no está segura del apellido y el nombre (${Math.round((confianza ?? 0) * 100)} %).`
   },
-  porRegla: {
+  "por-regla": {
     Icono: Ruler,
     color: "text-orange-500",
     texto: () =>
       "La IA no respondió o se contradijo: se tomó el primer apellido y el resto como nombre."
   },
-  sinFormato: {
+  "sin-formato": {
     Icono: SpellCheck,
     color: "text-amber-500",
     texto: () => "El formato de la IA no llegó o cambió letras: falta revisar los acentos."
