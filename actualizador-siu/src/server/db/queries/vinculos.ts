@@ -137,7 +137,6 @@ export async function vincularDocente(codigo: string, nombreSiu: string, conexio
     .where(eq(schema.docente.codigo, codigo));
 }
 
-/** Actualiza el nombre del SIU sin tocar la fecha del vínculo, porque es el mismo docente. */
 export async function revincularDocente(codigo: string, nombreSiu: string, conexion: Transaccion) {
   await conexion.update(schema.docente).set({ nombreSiu }).where(eq(schema.docente.codigo, codigo));
 }

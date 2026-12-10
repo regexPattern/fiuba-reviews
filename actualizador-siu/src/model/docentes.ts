@@ -82,7 +82,6 @@ const BONO_COLEGAS = 0.15;
 export const MIN_PUNTAJE_CANDIDATO = 0.3;
 export const MAX_CANDIDATOS = 5;
 
-/** Palabras que forman parte de un apellido sin ser el apellido, como en "De la Fuente". */
 const CONECTORES_APELLIDOS = new Set([
   "da",
   "de",

@@ -12,7 +12,6 @@ function docente(nombreSiu: string): DocenteEmparejado {
   return { nombreSiu, rol: null, rolesSiu: [], estado: "nuevo", candidatos: [] };
 }
 
-/** Devuelve una materia con un docente por cada código buscado, que indica de dónde salió. */
 function preparada(codigo: string, ...buscadas: string[]) {
   return {
     ...materia(codigo),

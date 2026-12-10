@@ -8,10 +8,6 @@ export type Decision =
 
 export type Confirmacion = { decisiones: Decision[]; apartarConflictos: boolean };
 
-/**
- * Devuelve las materias que quedan fuera de la revisión y la no identificada a la que se vincula
- * cada materia. Falla si las decisiones no cubren exactamente a las materias sin registrar.
- */
 export function resolverDecisiones(
   sincronizacionCodigos: SincronizacionCodigos,
   { decisiones, apartarConflictos }: Confirmacion

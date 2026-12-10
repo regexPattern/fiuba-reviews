@@ -28,7 +28,6 @@ export type DependenciasAplicacion = {
   ) => Promise<void>;
 };
 
-/** Devuelve el código del docente que queda vinculado al nombre del SIU después de la acción. */
 async function aplicarAccion(
   accion: AccionDocente,
   codigoMateria: string,

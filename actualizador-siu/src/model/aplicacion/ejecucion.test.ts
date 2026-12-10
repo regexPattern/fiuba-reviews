@@ -28,7 +28,6 @@ function plan(
   };
 }
 
-/** Devuelve dependencias fake sobre una base con los docentes dados y anota cada escritura. */
 function base({
   docentes = [],
   catedras = [],
