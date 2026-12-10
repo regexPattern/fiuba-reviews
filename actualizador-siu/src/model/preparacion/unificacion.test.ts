@@ -114,6 +114,10 @@ describe("quitarCoordinadores", () => {
     ).toEqual(["RUIZ MARIA"]);
   });
 
+  /*
+   * En la oferta de Petróleo (2C 2025 y 1C 2026), SARALEGUI ANDREA BEATRIZ es coordinadora en casi
+   * todas las comisiones y adjunta en CURSO 03.
+   */
   it("deja al coordinador que también tiene otro rol en la comisión", () => {
     expect(
       quitarCoordinadores(
@@ -127,7 +131,7 @@ describe("quitarCoordinadores", () => {
 });
 
 describe("agruparCatedras", () => {
-  function resumir(comisiones: ComisionOfertada[]) {
+  function resumirCatedras(comisiones: ComisionOfertada[]) {
     return agruparCatedras(comisiones).map((c) => ({
       docentes: c.docentes.map((d) => d.nombre),
       comisiones: c.comisiones,
@@ -137,7 +141,7 @@ describe("agruparCatedras", () => {
 
   it("junta en una cátedra los turnos que tienen el mismo equipo docente, aunque estén listados en otro orden", () => {
     expect(
-      resumir([
+      resumirCatedras([
         ofertada("Civil", comision("CURSO 1 MARTES", ["PASTOR VERONICA", "RUIZ MARIA"])),
         ofertada("Civil", comision("CURSO 1 JUEVES", ["RUIZ MARIA", "PASTOR VERONICA"]))
       ])
@@ -150,9 +154,9 @@ describe("agruparCatedras", () => {
     ]);
   });
 
-  it("junta la misma cátedra aunque cada carrera le ponga otro nombre a la comisión", () => {
+  it("identifica la cátedra por sus docentes y no por el código de la comisión", () => {
     expect(
-      resumir([
+      resumirCatedras([
         ofertada("Civil", comision("CURSO 04", ["PASTOR VERONICA", "RUIZ MARIA"])),
         ofertada("Química", comision("CURSO 07", ["PASTOR VERONICA", "RUIZ MARIA"]))
       ])
@@ -165,9 +169,9 @@ describe("agruparCatedras", () => {
     ]);
   });
 
-  it("no separa la cátedra si un nombre cambia solo en mayúsculas o acentos", () => {
+  it("normaliza los nombres de los docentes para identificar la cátedra", () => {
     expect(
-      resumir([
+      resumirCatedras([
         ofertada("Civil", comision("CURSO 1", ["LOPEZ JUAN", "NUÑEZ ANA"])),
         ofertada("Química", comision("CURSO 1", ["López JUAN", "NUNEZ ANA"]))
       ])
@@ -182,7 +186,7 @@ describe("agruparCatedras", () => {
 
   it("separa las comisiones con el mismo titular pero distinto equipo", () => {
     expect(
-      resumir([
+      resumirCatedras([
         ofertada("Civil", comision("CURSO 1", ["PASTOR VERONICA", "RUIZ MARIA"])),
         ofertada("Civil", comision("CURSO 2", ["PASTOR VERONICA", "GARCIA JUAN"]))
       ])
@@ -194,7 +198,7 @@ describe("agruparCatedras", () => {
 
   it("separa una comisión que cada carrera ve con docentes distintos, porque no se sabe cuál está al día", () => {
     expect(
-      resumir([
+      resumirCatedras([
         ofertada("Civil", comision("CURSO 04", ["PASTOR VERONICA"])),
         ofertada("Química", comision("CURSO 04", ["PASTOR VERONICA", "RUIZ MARIA"]))
       ])
@@ -210,7 +214,7 @@ describe("agruparCatedras", () => {
 
   it("no arma cátedras con las comisiones de condicionales ni con las que no tienen docentes", () => {
     expect(
-      resumir([
+      resumirCatedras([
         ofertada("Civil", comision("CONDICIONALES", ["PASTOR VERONICA", "GARCIA JUAN"])),
         ofertada("Civil", comision("CURSO 2", [])),
         ofertada("Civil", comision("CURSO 1", ["PASTOR VERONICA"]))
@@ -220,7 +224,7 @@ describe("agruparCatedras", () => {
 });
 
 describe("determinarResolucion", () => {
-  function resolver(...comisiones: ComisionOfertada[]) {
+  function resolverComisiones(...comisiones: ComisionOfertada[]) {
     const materiaUnificada: OfertaMateria = {
       codigo: "CB002",
       nombre: "Materia CB002",
@@ -232,12 +236,14 @@ describe("determinarResolucion", () => {
   }
 
   it("toma la oferta más reciente si la materia la ofrece una sola carrera", () => {
-    expect(resolver(ofertada("Civil", comision("CURSO 1", ["A"])))).toBe("oferta-mas-reciente");
+    expect(resolverComisiones(ofertada("Civil", comision("CURSO 1", ["A"])))).toBe(
+      "oferta-mas-reciente"
+    );
   });
 
   it("indica que coinciden si todas las carreras ven las mismas cátedras", () => {
     expect(
-      resolver(
+      resolverComisiones(
         ofertada("Civil", comision("CURSO 1", ["A"])),
         ofertada("Civil", comision("CONDICIONALES", ["A", "B"])),
         ofertada("Química", comision("CURSO 7", ["A"]))
@@ -247,7 +253,7 @@ describe("determinarResolucion", () => {
 
   it("indica una unión si las carreras ven cátedras distintas", () => {
     expect(
-      resolver(
+      resolverComisiones(
         ofertada("Civil", comision("CURSO 1", ["A"])),
         ofertada("Civil", comision("CURSO 2", ["B"])),
         ofertada("Química", comision("CURSO 1", ["A"]))
@@ -257,7 +263,7 @@ describe("determinarResolucion", () => {
 
   it("indica discrepancias si una comisión tiene docentes distintos según la carrera", () => {
     expect(
-      resolver(
+      resolverComisiones(
         ofertada("Civil", comision("CURSO 1", ["A"])),
         ofertada("Química", comision("CURSO 1", ["A", "B"]))
       )
