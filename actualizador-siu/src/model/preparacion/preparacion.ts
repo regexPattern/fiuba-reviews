@@ -1,4 +1,4 @@
-import type { ResumenCodigos } from "@/model/codigos";
+import type { SincronizacionCodigos } from "@/model/codigos";
 import type { DocenteEmparejado } from "@/model/docentes";
 import type { Oferta } from "@fiuba-reviews/parser-siu";
 import { logger } from "@/model/log";
@@ -65,6 +65,6 @@ export type MateriaPreparada = MateriaListada & {
 
 export type Preparacion = {
   ofertas: AporteOferta[];
-  codigos: ResumenCodigos;
+  sincronizacionCodigos: SincronizacionCodigos;
   materias: MateriaPreparada[];
 };

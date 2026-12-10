@@ -28,15 +28,15 @@ export function RevisionCodigos({
   preparacion: Preparacion;
   onConfirm: (confirmacion: Confirmacion) => void;
 }) {
-  const { codigos } = preparacion;
+  const { sincronizacionCodigos } = preparacion;
   const [decisiones, setDecisiones] = useState<Map<string, Decision>>(new Map());
   const [apartarConflictos, setApartarConflictos] = useState(false);
   const vinculadas = new Set(
     [...decisiones.values()].flatMap((d) => (d.accion === "vincular" ? [d.de] : []))
   );
-  const pendientes = codigos.pendientes.filter((m) => !vinculadas.has(m.codigo));
-  const conflictos = codigos.ambiguos.length + codigos.fallidos.length;
-  const faltantes = codigos.sinRegistrar.length - decisiones.size;
+  const pendientes = sincronizacionCodigos.pendientes.filter((m) => !vinculadas.has(m.codigo));
+  const conflictos = sincronizacionCodigos.ambiguos.length + sincronizacionCodigos.fallidos.length;
+  const faltantes = sincronizacionCodigos.sinRegistrar.length - decisiones.size;
   const estaCompleta = faltantes === 0 && (conflictos === 0 || apartarConflictos);
 
   function handleDecision(codigo: string, valor: string) {
@@ -69,12 +69,17 @@ export function RevisionCodigos({
         <div className="min-w-0 space-y-10">
           <Seccion
             titulo="Materias sin registrar"
-            contador={<Progreso resueltos={decisiones.size} total={codigos.sinRegistrar.length} />}
+            contador={
+              <Progreso
+                resueltos={decisiones.size}
+                total={sincronizacionCodigos.sinRegistrar.length}
+              />
+            }
             descripcion="Vincular le asigna este código a una materia de la base todavía sin identificar. Dar de alta crea la materia en el plan vigente de sus carreras. Omitir la deja fuera de esta ejecución."
           >
-            {codigos.sinRegistrar.length ? (
+            {sincronizacionCodigos.sinRegistrar.length ? (
               <ul className="space-y-2">
-                {codigos.sinRegistrar.map((m) => {
+                {sincronizacionCodigos.sinRegistrar.map((m) => {
                   const decision = decisiones.get(m.codigo);
                   const valor =
                     decision?.accion === "vincular" ? decision.de : (decision?.accion ?? "");
@@ -83,7 +88,7 @@ export function RevisionCodigos({
                       <SelectorAccion
                         materia={m.codigo}
                         valor={valor}
-                        noIdentificadas={codigos.pendientes}
+                        noIdentificadas={sincronizacionCodigos.pendientes}
                         vinculadas={vinculadas}
                         onChange={(nuevo) => handleDecision(m.codigo, nuevo)}
                       />
@@ -106,7 +111,7 @@ export function RevisionCodigos({
               abiertoPorDefecto
             >
               <ul className="space-y-2">
-                {codigos.ambiguos.map((m) => (
+                {sincronizacionCodigos.ambiguos.map((m) => (
                   <Fila key={m.codigo} codigo={m.codigo} nombre={m.nombre}>
                     <p className="flex flex-wrap items-center gap-1.5 text-sm text-amber-800">
                       Coincide con
@@ -121,7 +126,7 @@ export function RevisionCodigos({
                     </p>
                   </Fila>
                 ))}
-                {codigos.fallidos.map((c) => (
+                {sincronizacionCodigos.fallidos.map((c) => (
                   <Fila key={c.a} codigo={`${c.de} → ${c.a}`} nombre={c.nombre}>
                     <p className="text-sm text-red-700">{c.error}</p>
                   </Fila>

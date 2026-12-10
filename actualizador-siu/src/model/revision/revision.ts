@@ -1,4 +1,4 @@
-import type { ResumenCodigos } from "@/model/codigos";
+import type { SincronizacionCodigos } from "@/model/codigos";
 import type { MateriaEnRevision } from "@/model/docentes";
 import type { MateriaPreparada } from "@/model/preparacion/preparacion";
 
@@ -10,18 +10,18 @@ export type Confirmacion = { decisiones: Decision[]; apartarConflictos: boolean 
 
 export function resolverRevision(
   materias: MateriaPreparada[],
-  codigos: ResumenCodigos,
+  sincronizacionCodigos: SincronizacionCodigos,
   { decisiones, apartarConflictos }: Confirmacion
 ): MateriaEnRevision[] {
   const apartados = new Set([
-    ...codigos.ambiguos.map((m) => m.codigo),
-    ...codigos.fallidos.map((c) => c.a)
+    ...sincronizacionCodigos.ambiguos.map((m) => m.codigo),
+    ...sincronizacionCodigos.fallidos.map((c) => c.a)
   ]);
   if (apartados.size && !apartarConflictos) {
     throw new Error("Falta apartar los conflictos de código.");
   }
-  const sinRegistrar = new Set(codigos.sinRegistrar.map((m) => m.codigo));
-  const noIdentificadas = new Set(codigos.pendientes.map((m) => m.codigo));
+  const sinRegistrar = new Set(sincronizacionCodigos.sinRegistrar.map((m) => m.codigo));
+  const noIdentificadas = new Set(sincronizacionCodigos.pendientes.map((m) => m.codigo));
   const vinculos = new Map<string, string>();
   for (const decision of decisiones) {
     if (!sinRegistrar.delete(decision.codigo)) {

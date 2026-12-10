@@ -44,7 +44,11 @@ export function Actualizador() {
 
   return (
     <RevisionMaterias
-      materias={resolverRevision(preparacion.materias, preparacion.codigos, confirmacion)}
+      materias={resolverRevision(
+        preparacion.materias,
+        preparacion.sincronizacionCodigos,
+        confirmacion
+      )}
       confirmacion={confirmacion}
       onAplicada={setResultado}
     />

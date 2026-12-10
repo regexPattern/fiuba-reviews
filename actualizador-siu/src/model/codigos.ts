@@ -15,7 +15,7 @@ export type PlanCodigos = {
   pendientes: MateriaConCodigo[];
 };
 
-export type ResumenCodigos = Omit<PlanCodigos, "cambios"> & {
+export type SincronizacionCodigos = Omit<PlanCodigos, "cambios"> & {
   aplicados: CambioCodigo[];
   fallidos: (CambioCodigo & { error: string })[];
 };
@@ -85,25 +85,28 @@ export type DependenciasCodigos = {
 export async function sincronizarCodigos(
   ofertadas: MateriaConCodigo[],
   { getMateriasRegistradas, cambiarCodigo, refrescarVistas }: DependenciasCodigos
-): Promise<ResumenCodigos> {
+): Promise<SincronizacionCodigos> {
   const plan = planificarCodigos(ofertadas, await getMateriasRegistradas());
   const { cambios, ...resto } = plan;
-  const resumen: ResumenCodigos = { ...resto, aplicados: [], fallidos: [] };
+  const sincronizacion: SincronizacionCodigos = { ...resto, aplicados: [], fallidos: [] };
 
   for (const cambio of cambios) {
     try {
       if (await cambiarCodigo(cambio)) {
-        resumen.aplicados.push(cambio);
+        sincronizacion.aplicados.push(cambio);
       } else {
-        resumen.fallidos.push({ ...cambio, error: "El código de origen o de destino cambió." });
+        sincronizacion.fallidos.push({
+          ...cambio,
+          error: "El código de origen o de destino cambió."
+        });
       }
     } catch (error) {
-      resumen.fallidos.push({ ...cambio, error: String(error) });
+      sincronizacion.fallidos.push({ ...cambio, error: String(error) });
     }
   }
 
-  if (resumen.aplicados.length > 0) {
+  if (sincronizacion.aplicados.length > 0) {
     await refrescarVistas();
   }
-  return resumen;
+  return sincronizacion;
 }

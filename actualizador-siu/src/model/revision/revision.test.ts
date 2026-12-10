@@ -1,4 +1,4 @@
-import type { ResumenCodigos } from "@/model/codigos";
+import type { SincronizacionCodigos } from "@/model/codigos";
 import type { DocenteEmparejado } from "@/model/docentes";
 import type { MateriaPreparada } from "@/model/preparacion/preparacion";
 import { describe, expect, it } from "vitest";
@@ -26,7 +26,7 @@ const materias = [
   preparada("TA304"),
   preparada("TA305")
 ];
-const codigos: ResumenCodigos = {
+const sincronizacionCodigos: SincronizacionCodigos = {
   sinRegistrar: [materia("TA301"), materia("TA302"), materia("TA303")],
   pendientes: [materia("XX001"), materia("XX002")],
   ambiguos: [{ ...materia("TA304"), candidatos: ["XX003", "XX004"] }],
@@ -44,7 +44,7 @@ const confirmacion: Confirmacion = {
 
 describe("resolverRevision", () => {
   it("usa los docentes de la no identificada en las vinculadas y excluye las omitidas y los conflictos", () => {
-    const revision = resolverRevision(materias, codigos, confirmacion);
+    const revision = resolverRevision(materias, sincronizacionCodigos, confirmacion);
     expect(revision.map((m) => [m.codigo, m.docentes.map((d) => d.nombreSiu)])).toEqual([
       ["TA300", ["buscado por TA300"]],
       ["TA301", ["buscado por TA301"]],
@@ -81,7 +81,9 @@ describe("resolverRevision", () => {
     ],
     ["conflictos sin apartar", { apartarConflictos: false }]
   ])("rechaza las decisiones si hay %s", (_, cambio) => {
-    expect(() => resolverRevision(materias, codigos, { ...confirmacion, ...cambio })).toThrow();
+    expect(() =>
+      resolverRevision(materias, sincronizacionCodigos, { ...confirmacion, ...cambio })
+    ).toThrow();
   });
   it("no exige decisiones cuando no hay pendientes", () => {
     const revision = resolverRevision(

@@ -1,6 +1,10 @@
 "use server";
 
-import { sincronizarCodigos, type MateriaConCodigo, type ResumenCodigos } from "@/model/codigos";
+import {
+  sincronizarCodigos,
+  type MateriaConCodigo,
+  type SincronizacionCodigos
+} from "@/model/codigos";
 import { emparejarDocentes } from "@/model/docentes";
 import { type MateriaOfertada, formatearCuatrimestre } from "@/model/ofertas";
 import { calcularEstadisticasConsolidacion } from "@/model/preparacion/estadisticas";
@@ -45,7 +49,7 @@ async function prepararOfertas(): Promise<Preparacion> {
 
   log.info("preparando las ofertas");
 
-  const { materias, ofertas, codigos } = await db.transaction(
+  const { materias, ofertas, sincronizacionCodigos } = await db.transaction(
     async (tx) => {
       const recibidas = await getOfertasRecibidas(tx);
 
@@ -56,7 +60,7 @@ async function prepararOfertas(): Promise<Preparacion> {
 
       return {
         ...consolidadas,
-        codigos: await sincronizarCodigosOfertados(consolidadas.materias, tx)
+        sincronizacionCodigos: await sincronizarCodigosOfertados(consolidadas.materias, tx)
       };
     },
     { isolationLevel: "serializable" }
@@ -81,42 +85,42 @@ async function prepararOfertas(): Promise<Preparacion> {
     "ofertas leídas"
   );
 
-  for (const cambio of codigos.aplicados) {
+  for (const cambio of sincronizacionCodigos.aplicados) {
     log.info(cambio, "código de materia cambiado");
   }
 
-  for (const fallido of codigos.fallidos) {
+  for (const fallido of sincronizacionCodigos.fallidos) {
     log.error(fallido, "no se pudo cambiar el código de la materia");
   }
 
-  if (codigos.ambiguos.length > 0) {
+  if (sincronizacionCodigos.ambiguos.length > 0) {
     log.warn(
-      { materias: codigos.ambiguos },
+      { materias: sincronizacionCodigos.ambiguos },
       "hay materias de la oferta que coinciden con más de una materia no identificada"
     );
   }
 
-  if (codigos.sinRegistrar.length > 0) {
+  if (sincronizacionCodigos.sinRegistrar.length > 0) {
     log.warn(
-      { materias: codigos.sinRegistrar.map((m) => m.codigo) },
+      { materias: sincronizacionCodigos.sinRegistrar.map((m) => m.codigo) },
       "hay materias de la oferta que no están en la base"
     );
   }
 
-  const preparadas = await emparejarMaterias(materias, codigos);
+  const preparadas = await emparejarMaterias(materias, sincronizacionCodigos);
 
   log.info(
     {
-      codigosSincronizados: codigos.aplicados.length,
-      sinRegistrar: codigos.sinRegistrar.length,
-      conflictos: codigos.ambiguos.length + codigos.fallidos.length,
-      noIdentificadasSinOferta: codigos.pendientes.length,
+      codigosSincronizados: sincronizacionCodigos.aplicados.length,
+      sinRegistrar: sincronizacionCodigos.sinRegistrar.length,
+      conflictos: sincronizacionCodigos.ambiguos.length + sincronizacionCodigos.fallidos.length,
+      noIdentificadasSinOferta: sincronizacionCodigos.pendientes.length,
       duracionMs: Math.round(performance.now() - inicio)
     },
     "ofertas preparadas"
   );
 
-  return { ofertas, codigos, materias: preparadas };
+  return { ofertas, sincronizacionCodigos, materias: preparadas };
 }
 
 function parsearRecibida({
@@ -146,10 +150,10 @@ function sincronizarCodigosOfertados(materias: MateriaConCodigo[], tx: Transacci
 
 async function emparejarMaterias(
   materias: MateriaOfertada[],
-  codigos: ResumenCodigos
+  sincronizacionCodigos: SincronizacionCodigos
 ): Promise<MateriaPreparada[]> {
-  const sinRegistrar = new Set(codigos.sinRegistrar.map((m) => m.codigo));
-  const noIdentificadas = codigos.pendientes.map((m) => m.codigo);
+  const sinRegistrar = new Set(sincronizacionCodigos.sinRegistrar.map((m) => m.codigo));
+  const noIdentificadas = sincronizacionCodigos.pendientes.map((m) => m.codigo);
   const buscados = (codigo: string) =>
     sinRegistrar.has(codigo) ? [codigo, ...noIdentificadas] : [codigo];
   const registrados = await getDocentesRegistrados([
