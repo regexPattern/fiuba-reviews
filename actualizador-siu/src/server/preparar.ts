@@ -66,21 +66,21 @@ async function prepararOfertas(): Promise<Preparacion> {
     { isolationLevel: "serializable" }
   );
 
-  const estadisticas = calcularEstadisticasConsolidacion({ ofertas, materias });
-  if (estadisticas.sinCatedras.length > 0) {
+  const estadisticasConsolidacion = calcularEstadisticasConsolidacion({ ofertas, materias });
+  if (estadisticasConsolidacion.sinCatedras.length > 0) {
     log.warn(
-      { materias: estadisticas.sinCatedras.map((m) => m.codigo) },
+      { materias: estadisticasConsolidacion.sinCatedras.map((m) => m.codigo) },
       "hay materias sin comisiones de cursada con docentes"
     );
   }
 
   log.info(
     {
-      ofertas: estadisticas.ofertasEnUso.length,
-      sinMateriasEnUso: estadisticas.ofertasSinUso.length,
+      ofertas: estadisticasConsolidacion.ofertasEnUso.length,
+      sinMateriasEnUso: estadisticasConsolidacion.ofertasSinUso.length,
       materias: materias.length,
-      catedras: estadisticas.catedras,
-      docentes: estadisticas.docentes
+      catedras: estadisticasConsolidacion.catedras,
+      docentes: estadisticasConsolidacion.docentes
     },
     "ofertas leídas"
   );
