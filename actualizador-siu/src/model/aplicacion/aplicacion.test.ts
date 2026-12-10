@@ -28,7 +28,7 @@ const materia = (...docentes: DocenteEmparejado[]): MateriaEnRevision => ({
   nombre: "Materia",
   cuatrimestre: { numero: 1, anio: 2027 },
   carreras: ["Ingeniería en Informática"],
-  resolucion: "oferta-mas-reciente",
+  resolucion: "unica",
   catedras: [
     { docentes: [{ nombre: "PEREZ JUAN", rol: "Ayudante" }], comisiones: [], carreras: [] }
   ],

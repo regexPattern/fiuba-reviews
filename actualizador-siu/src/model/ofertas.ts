@@ -18,7 +18,7 @@ export type Catedra = {
   carreras: string[];
 };
 
-export type Resolucion = "oferta-mas-reciente" | "coincidentes" | "union" | "discrepancias";
+export type Resolucion = "unica" | "iguales" | "union" | "conflicto";
 
 export type MateriaOfertada = OfertaMateria & { catedras: Catedra[]; resolucion: Resolucion };
 

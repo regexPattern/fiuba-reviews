@@ -3,8 +3,8 @@ import { GitCompare, GitFork } from "@withicons/react/line";
 import { CheckCheck, Sprout } from "@withicons/react/plush";
 
 export const ICONOS_RESOLUCION = {
-  "oferta-mas-reciente": Sprout,
-  coincidentes: CheckCheck,
+  unica: Sprout,
+  iguales: CheckCheck,
   union: GitFork,
-  discrepancias: GitCompare
+  conflicto: GitCompare
 } satisfies Record<Resolucion, typeof Sprout>;

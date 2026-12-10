@@ -236,19 +236,17 @@ describe("determinarResolucion", () => {
   }
 
   it("toma la oferta más reciente si la materia la ofrece una sola carrera", () => {
-    expect(resolverComisiones(ofertada("Civil", comision("CURSO 1", ["A"])))).toBe(
-      "oferta-mas-reciente"
-    );
+    expect(resolverComisiones(ofertada("Civil", comision("CURSO 1", ["A"])))).toBe("unica");
   });
 
-  it("indica que coinciden si todas las carreras ven las mismas cátedras", () => {
+  it("indica que son iguales si todas las carreras ven las mismas cátedras", () => {
     expect(
       resolverComisiones(
         ofertada("Civil", comision("CURSO 1", ["A"])),
         ofertada("Civil", comision("CONDICIONALES", ["A", "B"])),
         ofertada("Química", comision("CURSO 7", ["A"]))
       )
-    ).toBe("coincidentes");
+    ).toBe("iguales");
   });
 
   it("indica una unión si las carreras ven cátedras distintas", () => {
@@ -261,13 +259,13 @@ describe("determinarResolucion", () => {
     ).toBe("union");
   });
 
-  it("indica discrepancias si una comisión tiene docentes distintos según la carrera", () => {
+  it("indica conflicto si una comisión tiene docentes distintos según la carrera", () => {
     expect(
       resolverComisiones(
         ofertada("Civil", comision("CURSO 1", ["A"])),
         ofertada("Química", comision("CURSO 1", ["A", "B"]))
       )
-    ).toBe("discrepancias");
+    ).toBe("conflicto");
   });
 });
 

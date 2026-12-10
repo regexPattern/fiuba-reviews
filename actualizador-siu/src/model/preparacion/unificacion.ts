@@ -41,8 +41,10 @@ export function unificarOfertas(ofertas: OfertaCuatrimestral[]): OfertaMateria[]
       if (CODIGOS_MATERIAS_EXCLUIDAS.has(materia.codigo)) {
         continue;
       }
+
       const actual = materias.get(materia.codigo);
       const orden = actual ? compararCuatrimestres(cuatrimestre, actual.cuatrimestre) : 1;
+
       if (orden < 0) {
         continue;
       }
@@ -57,9 +59,10 @@ export function unificarOfertas(ofertas: OfertaCuatrimestral[]): OfertaMateria[]
               carreras: [],
               comisiones: []
             };
-      materias.set(materia.codigo, unificada);
 
+      materias.set(materia.codigo, unificada);
       agregarSinRepetir(unificada.carreras, oferta.carrera);
+
       for (const comision of materia.comisiones.map(unificarSubcomisiones)) {
         unificada.comisiones.push({ ...quitarCoordinadores(comision), carrera: oferta.carrera });
       }
@@ -144,17 +147,18 @@ function firmarDocentes(docentes: Docente[]) {
 
 export function determinarResolucion(materia: OfertaMateria): Resolucion {
   if (materia.carreras.length === 1) {
-    return "oferta-mas-reciente";
+    return "unica";
   }
 
   const comisiones = materia.comisiones.filter(formaCatedra);
-
   const firmasPorNombre = new Map<string, string>();
+
   for (const comision of comisiones) {
     const firma = firmarDocentes(comision.docentes);
     const anterior = firmasPorNombre.get(comision.nombre);
+
     if (anterior !== undefined && anterior !== firma) {
-      return "discrepancias";
+      return "conflicto";
     }
     firmasPorNombre.set(comision.nombre, firma);
   }
@@ -168,7 +172,8 @@ export function determinarResolucion(materia: OfertaMateria): Resolucion {
       .toSorted()
       .join("\n\n")
   );
-  return new Set(catedrasPorCarrera).size === 1 ? "coincidentes" : "union";
+
+  return new Set(catedrasPorCarrera).size === 1 ? "iguales" : "union";
 }
 
 export type AporteOferta = {

@@ -43,10 +43,10 @@ import { SelectorDocente } from "./selector-docente";
 const CLASES_PILL = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm";
 
 const RESOLUCIONES = {
-  "oferta-mas-reciente": () => "Oferta más reciente de",
-  coincidentes: (n: number) => `Coinciden ${n} carreras`,
+  unica: () => "Oferta más reciente de",
+  iguales: (n: number) => `Coinciden ${n} carreras`,
   union: (n: number) => `Unión de ${n} carreras`,
-  discrepancias: (n: number) => `Unión de ${n} carreras con discrepancias`
+  conflicto: (n: number) => `Unión de ${n} carreras con discrepancias`
 } satisfies Record<Resolucion, (carreras: number) => string>;
 
 const MOTIVOS = {
