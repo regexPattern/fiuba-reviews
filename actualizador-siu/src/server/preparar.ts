@@ -117,23 +117,16 @@ async function prepararOfertas(): Promise<Preparacion> {
   return { resumen, codigos, materias: preparadas };
 }
 
-/** Identifica las materias cuyo código del SIU se resuelve sin intervención. */
 function sincronizarCodigosOfertados(materias: MateriaConCodigo[], tx: Transaccion) {
   return sincronizarCodigos(materias, {
     getMateriasRegistradas: () => getMateriasRegistradas(tx),
     cambiarCodigo: (cambio) => {
-      // El savepoint permite apartar un cambio que viola una FK sin abortar los demás.
       return tx.transaction((punto) => cambiarCodigoMateria(cambio, punto));
     },
     refrescarVistas: () => refrescarVistas(tx)
   });
 }
 
-/**
- * Empareja los docentes de cada materia con los de la base, una vez por cada código con el que se
- * la puede buscar: el propio y, si está sin registrar, el de cada no identificada vinculable. Así el
- * paso 2 se arma en el cliente con las decisiones del paso 1.
- */
 async function emparejarMaterias(
   materias: MateriaOfertada[],
   codigos: ResumenCodigos

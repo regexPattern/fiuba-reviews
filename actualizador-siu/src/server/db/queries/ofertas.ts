@@ -4,7 +4,6 @@ import { db, schema } from "@/server/db";
 
 const { ofertaComisionesRaw: raw, carrera, cuatrimestre } = schema;
 
-/** Devuelve las ofertas crudas recibidas, de la más nueva a la más vieja. */
 export async function getOfertasRecibidas(conexion: Pick<typeof db, "select"> = db) {
   return conexion
     .select({

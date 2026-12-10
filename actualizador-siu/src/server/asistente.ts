@@ -15,7 +15,6 @@ El nombre de la base puede ser solo un apellido. Contrastalo con los demás doce
 El nombreSiu del candidato es histórico: puede estar truncado, mal escrito o vinculado a otra persona. No lo tomes como prueba.
 Los colegas en común y las menciones en reseñas pueden ayudar. La materia y sus equivalencias suelen compartir docentes.`;
 
-/** Devuelve una función que puntúa los pares con la Decisions API. */
 export function crearAsistente(): Asistente {
   const client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
 
@@ -55,10 +54,8 @@ De cada docente se guarda un nombre representativo, el que usarían los alumnos 
 El apellido es el primero, con sus partículas (DI IORIO, DE LA FUENTE) o completo si es compuesto y se usa entero. Si tiene dos apellidos (paterno y materno), va solo el primero.
 El nombre es el primero, salvo que forme un nombre compuesto que se usa entero (MARIA JOSE, JUAN PABLO, MARIA DE LOS ANGELES).`;
 
-/** Devuelve una función que elige el apellido y el nombre representativos con la Decisions API. */
 export function crearDecisorPartes(): DecisorPartes {
   const client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
-  // Cada nombre lleva dos preguntas.
   const porTanda = Math.floor(MAX_PREGUNTAS / 2);
   return async (pedidos) => {
     const probabilidades: ({ apellidos: number[]; nombres: number[] } | null)[] = [];
@@ -115,7 +112,6 @@ const SchemaFormato = z.object({
 const INSTRUCCIONES_FORMATO = `Formateá cada nombre de docente argentino como se escribe normalmente: mayúscula inicial, partículas en minúscula salvo al principio (Di Iorio, Fernández de la Fuente) y con los acentos que correspondan (Pérez, María, Martín).
 No cambies, agregues ni quites letras ni palabras, y respetá qué parte es el apellido y qué parte el nombre. Devolvé los nombres en el mismo orden.`;
 
-/** Devuelve una función que pone mayúsculas y acentos a los nombres con la Responses API. */
 export function crearFormateador(): Formateador {
   const client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
   return async (partes) => {
@@ -129,7 +125,6 @@ export function crearFormateador(): Formateador {
         text: { format: zodTextFormat(SchemaFormato, "nombres") }
       });
       const nombres = respuesta.output_parsed?.nombres ?? [];
-      // Si devuelve otra cantidad no se sabe a cuál corresponde cada uno.
       formateados.push(
         ...tanda.map((_, j) => (nombres.length === tanda.length ? nombres[j]! : null))
       );

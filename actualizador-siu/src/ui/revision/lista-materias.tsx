@@ -9,7 +9,6 @@ export function ListaMaterias({
 }: {
   materias: MateriaEnRevision[];
   codigoActivo: string | undefined;
-  /** Materias con todos los docentes sin registrar ya resueltos. */
   revisadas: Set<string>;
   onSelect: (codigo: string) => void;
 }) {

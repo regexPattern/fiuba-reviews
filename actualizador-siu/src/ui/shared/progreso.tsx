@@ -40,7 +40,6 @@ export function Anillo({ porcion }: { porcion: number }) {
       className="shrink-0 -rotate-90"
     >
       <circle cx={12} cy={12} r={RADIO} className="stroke-stone-200" />
-      {/* Con el arco en cero el extremo redondeado dibujaría un punto suelto arriba. */}
       {porcion > 0 && (
         <circle
           cx={12}

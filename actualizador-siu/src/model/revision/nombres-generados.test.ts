@@ -15,14 +15,12 @@ const conAcentos: Formateador = async (partes) =>
     nombres: capitalizar(nombres).replace("Maria", "María")
   }));
 
-/** Reparte la probabilidad dada a la opción con ese texto y el resto entre las demás. */
 function probabilidades(opciones: string[], elegida: string, probabilidad: number) {
   return opciones.map((o) =>
     o === elegida ? probabilidad : (1 - probabilidad) / (opciones.length - 1)
   );
 }
 
-/** Elige siempre el apellido y el nombre dados, con la probabilidad dada para cada uno. */
 const eligiendo =
   (apellido: string, nombre: string, probabilidad: number): DecisorPartes =>
   async (pedidos) =>

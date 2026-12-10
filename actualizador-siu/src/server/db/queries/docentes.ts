@@ -9,11 +9,6 @@ import { db, schema } from "@/server/db";
 const { catedra, catedraDocente, comentario, cuatrimestre, docente, equivalencia, materia } =
   schema;
 
-/**
- * Devuelve, por cada materia, sus docentes y los de las materias del plan anterior que tiene como
- * equivalencias. Los de una equivalencia se marcan como copiados si comparten algún comentario con
- * uno de la materia.
- */
 export async function getDocentesRegistrados(
   codigos: string[],
   conexion: Pick<typeof db, "select"> = db
@@ -63,7 +58,6 @@ export async function getDocentesRegistrados(
 
   const vistos = new Set<string>();
   for (const { materia, ...registrado } of filas) {
-    // El left join repite los docentes propios por cada materia que tiene a la suya como anterior.
     for (const destino of [registrado.codigoMateria, materia]) {
       const clave = `${destino}\n${registrado.codigo}`;
       const lista = destino ? porMateria.get(destino) : undefined;
@@ -80,7 +74,6 @@ export async function getDocentesRegistrados(
   return porMateria;
 }
 
-/** Devuelve el rol de mayor prioridad de cada docente entre sus cátedras activas. */
 async function getRolesDocentes(codigos: string[], conexion: Pick<typeof db, "select">) {
   const porDocente = new Map<string, (string | null)[]>();
   if (!codigos.length) return new Map<string, ReturnType<typeof rolPrincipal>>();
@@ -98,7 +91,6 @@ async function getRolesDocentes(codigos: string[], conexion: Pick<typeof db, "se
   return new Map([...porDocente].map(([codigo, roles]) => [codigo, rolPrincipal(roles)]));
 }
 
-/** Devuelve los docentes con los que cada uno compartió alguna cátedra, activa o no. */
 export async function getColegasDocentes(
   codigos: string[],
   conexion: Pick<typeof db, "select"> = db
@@ -125,14 +117,12 @@ export async function getColegasDocentes(
     .where(inArray(catedraDocente.codigoDocente, codigos));
   for (const { codigoDocente, ...colega } of filas) {
     const lista = porDocente.get(codigoDocente) ?? [];
-    // Se repite por cada cátedra que compartieron.
     if (!lista.some((c) => c.codigo === colega.codigo)) lista.push(colega);
     porDocente.set(codigoDocente, lista);
   }
   return porDocente;
 }
 
-/** Devuelve el contenido de los comentarios de cada docente. */
 export async function getComentariosDocentes(
   codigos: string[],
   conexion: Pick<typeof db, "select"> = db
@@ -149,9 +139,6 @@ export async function getComentariosDocentes(
   return porDocente;
 }
 
-/**
- * Devuelve los comentarios de cada candidato para identificar al docente del SIU.
- */
 export async function getContextoDocentes(
   nombreSiu: string,
   codigos: string[]
@@ -197,10 +184,6 @@ export async function getContextoDocentes(
   });
 }
 
-/**
- * Devuelve cuántos comentarios y calificaciones recibió cada docente desde su `fechaVinculo`, que
- * es lo que `vincularDocente` le pasa al nuevo docente si se reasigna el vínculo.
- */
 export async function getRecibidoDesdeVinculo(
   codigos: string[],
   conexion: Pick<typeof db, "execute"> = db

@@ -55,13 +55,11 @@ const MOTIVOS = {
   "sin-vinculo": "Sin vínculo en la materia"
 } satisfies Record<MotivoRevision, string>;
 
-/** Devuelve "Curso 1A" para las comisiones que siguen el formato habitual, o el nombre tal cual. */
 function describirComision(nombre: string) {
   const curso = nombre.match(/^curso\s*:?\s*(\d+[a-z]?)\b/i);
   return curso ? `Curso ${curso[1]!.toUpperCase()}` : nombre.trim();
 }
 
-/** Devuelve la primera palabra del nombre del SIU, que suele ser el apellido, capitalizada. */
 function primerApellido(nombreSiu: string) {
   const palabra = nombreSiu.trim().split(/\s+/)[0] ?? "";
   return palabra.charAt(0) + palabra.slice(1).toLocaleLowerCase("es");
@@ -87,17 +85,12 @@ export function DetalleMateria({
 }: {
   materia: MateriaEnRevision;
   puntuacion: Puntuacion | undefined;
-  /** No se pasa si no hay docentes nuevos. */
   onResolverConIa: (() => void) | undefined;
-  /** No se pasa si no hay una resolución con IA para deshacer. */
   onDeshacerIa: (() => void) | undefined;
-  /** Docente de la base o `DOCENTE_NUEVO` elegido para cada nombre del SIU sin registrar. */
   elegidos: Record<string, string>;
   onElegir: (nombreSiu: string, valor: string) => void;
-  /** Nombres del SIU cuyo docente elegido recibe lo del vínculo anterior. */
   reasignados: Set<string>;
   onReasignar: (nombreSiu: string, esReasignado: boolean) => void;
-  /** Apellido y nombre de los docentes nuevos, por nombre del SIU. */
   nombres: Record<string, NombreEditable>;
   generacionNombres: { estaGenerando: boolean; error?: string };
   onGenerarNombres: (nombresSiu: string[]) => void;
@@ -140,13 +133,7 @@ export function DetalleMateria({
   const IconoResolucion = ICONOS_RESOLUCION[materia.resolucion];
   const describir = RESOLUCIONES[materia.resolucion];
   return (
-    // El -mt-5 y el pr-5 dejan lugar dentro del área scrolleable para el resplandor del botón de
-    // IA, que si no se recortaría contra el borde. md:-ml-6 compensa el padding del main para que
-    // el encabezado llegue al divisor. Es relative para contener a los elementos absolutos de
-    // adentro (como los inputs ocultos de los selectores), que si no desbordan hasta el body.
     <div className="relative -mt-5 -ml-1 min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain pr-5 pb-8 pl-1 md:-ml-6 md:pl-6">
-      {/* El fondo arranca opaco arriba para que el texto que sube se desvanezca en vez de
-          cortarse contra el borde superior del blur. */}
       <header className="sticky top-0 z-10 -mr-5 -ml-1 space-y-3 border-b border-stone-200 bg-linear-to-b from-white to-white/75 pt-5 pr-5 pb-4 pl-1 backdrop-blur-xl md:-ml-6 md:pl-6">
         <div className="flex items-start justify-between gap-3">
           <h2 className="flex min-w-0 flex-1 items-baseline gap-3 text-2xl/8 font-medium tracking-tight text-stone-900">

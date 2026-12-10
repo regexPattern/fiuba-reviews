@@ -4,10 +4,6 @@ import { DOCENTE_NUEVO } from "@/model/revision/puntuacion";
 
 type Destino = { nombre: string; codigoMateria?: string };
 
-/**
- * Devuelve el docente elegido, o `null` si la elección no le saca el vínculo al anterior. El
- * docente nuevo no tiene `codigoMateria`.
- */
 export function destinoReasignacion(
   anterior: DocenteRegistrado | undefined,
   valor: string,
@@ -40,7 +36,6 @@ function plural(n: number, singular: string, plural: string) {
   return `${n} ${n === 1 ? singular : plural}`;
 }
 
-/** Devuelve el aviso de la transferencia con lo que se le pasaría al elegido. */
 export function describirTransferencia(anterior: DocenteRegistrado, destino: Destino) {
   const recibido = anterior.recibidoDesdeVinculo;
   const aviso = `${anterior.nombre} pierde el vínculo, que pasa a ${textoDocente(destino)}.`;
@@ -51,10 +46,6 @@ export function describirTransferencia(anterior: DocenteRegistrado, destino: Des
 
 const FORMATO_FECHA = new Intl.DateTimeFormat("es-AR", { dateStyle: "long" });
 
-/**
- * Avisa que la elección le saca el vínculo al docente anterior y decide si al aplicar se le pasa
- * al elegido lo que el anterior recibió desde que se vinculó con el nombre del SIU.
- */
 export function ReasignarDocente({
   anterior,
   destino,

@@ -2,7 +2,6 @@ import type { MateriaListada } from "./ofertas";
 import type { Docente } from "@fiuba-reviews/parser-siu";
 import { esRecorte, normalizarNombre } from "./nombres";
 
-/** Roles de `prioridad_rol`, de mayor a menor prioridad. */
 export const ROLES = [
   "profesor consulto",
   "profesor titular",
@@ -15,7 +14,6 @@ export const ROLES = [
 
 export type Rol = (typeof ROLES)[number];
 
-/** El SIU no es consistente con los roles: mezcla abreviaturas, géneros y variantes. */
 const REGLAS_ROL: [RegExp, Rol][] = [
   [/^profesor\/?a? consulto/, "profesor consulto"],
   [/^(profesor\/?a? )?titular/, "profesor titular"],
@@ -26,34 +24,24 @@ const REGLAS_ROL: [RegExp, Rol][] = [
   [/^responsable (de )?asignatura$/, "responsable asignatura"]
 ];
 
-/** Devuelve el rol de `prioridad_rol` que corresponde a uno del SIU, o `null` si no se conoce. */
 export function mapearRol(rolSiu: string | null): Rol | null {
   if (!rolSiu) return null;
   const rol = normalizarNombre(rolSiu).toLocaleLowerCase("es");
   return REGLAS_ROL.find(([regla]) => regla.test(rol))?.[1] ?? null;
 }
 
-/** Devuelve el rol de mayor prioridad entre los del SIU o de la base, o `null` si no hay. */
 export function rolPrincipal(roles: (string | null)[]): Rol | null {
   return ROLES.find((r) => roles.some((s) => mapearRol(s) === r)) ?? null;
 }
 
-/** Docente de la base, de la materia o de una de sus equivalencias del plan anterior. */
 export type DocenteRegistrado = {
   codigo: string;
   nombre: string;
   nombreSiu: string | null;
   codigoMateria: string;
-  /** El de mayor prioridad entre sus cátedras activas, antes de aplicar la oferta. */
   rol?: Rol | null;
-  /**
-   * Indica si el docente de una equivalencia ya tiene una copia en la materia, aunque con otro
-   * nombre: las copias de los planes anteriores a veces quedaron con un solo apellido.
-   */
   estaCopiado?: boolean;
-  /** Lo que recibió desde que se vinculó al nombre del SIU. Solo se carga para el vínculo anterior. */
   recibidoDesdeVinculo?: {
-    /** Fecha del vínculo, `AAAA-MM-DD` en hora de Buenos Aires. */
     desde: string;
     comentarios: number;
     calificaciones: number;
@@ -67,20 +55,13 @@ export type Candidato = DocenteRegistrado & {
     cobertura: number;
     bonoColegas: number;
   };
-  /** Probabilidad de que sea el mismo docente según la Decisions API, si respondió. */
   probabilidad?: number;
-  /** Comentarios suyos que nombran una palabra del SIU que su nombre no tiene, recortados. */
   menciones?: string[];
-  /**
-   * Docentes del SIU que están en la misma cátedra que el docente a identificar y que ya habían
-   * compartido cátedra con el candidato en la base.
-   */
   colegas?: string[];
 };
 
 export type DocenteEmparejado = {
   nombreSiu: string;
-  /** El de mayor prioridad entre las comisiones de la materia. */
   rol: Rol | null;
   rolesSiu: string[];
 } & (
@@ -89,7 +70,6 @@ export type DocenteEmparejado = {
       estado: "nuevo";
       anterior?: DocenteRegistrado;
       candidatos: Candidato[];
-      /** Probabilidad de que no sea ninguno de los candidatos, si la Decisions API respondió. */
       probabilidadNuevo?: number;
     }
 );
@@ -118,7 +98,6 @@ const PARTICULAS = new Set([
   "y"
 ]);
 
-/** Indica si la palabra alcanza para reconocer un apellido: no es una partícula ni es muy corta. */
 function esPalabraDistintiva(palabra: string) {
   return palabra.length >= 3 && !PARTICULAS.has(palabra);
 }
@@ -129,7 +108,6 @@ function palabrasNombre(texto: string) {
     .filter(Boolean);
 }
 
-/** Devuelve los trigramas de un texto como los arma `pg_trgm`: por palabra y con relleno. */
 function trigramas(texto: string) {
   const resultado = new Set<string>();
   for (const palabra of palabrasNombre(texto)) {
@@ -146,11 +124,6 @@ function similitud(a: Set<string>, b: Set<string>) {
   return comunes / (a.size + b.size - comunes);
 }
 
-/**
- * Devuelve qué tan parecido es un nombre del SIU a uno de la base, entre 0 y 1. Muchos docentes
- * cargados antes del SIU solo tienen el apellido, así que se toma la mejor coincidencia entre el
- * nombre completo y cada tramo de palabras consecutivas del SIU (como `word_similarity`).
- */
 export function puntuarNombres(nombreSiu: string, nombre: string) {
   const objetivo = trigramas(nombre);
   const palabras = palabrasNombre(nombreSiu);
@@ -164,7 +137,6 @@ export function puntuarNombres(nombreSiu: string, nombre: string) {
   return puntaje;
 }
 
-/** Propone candidatos para revisión, sin confirmar los vínculos anteriores. */
 export function emparejarDocentes(
   codigoMateria: string,
   docentesSiu: Docente[],
@@ -205,9 +177,6 @@ export function emparejarDocentes(
   const todos = [...porNombre].map<DocenteEmparejado>(([clave, { nombreSiu, rolesSiu }]) => {
     const rol = rolPrincipal(rolesSiu);
     const anterior = emparejados.get(clave);
-    // Solo se da por bueno un vínculo exacto cuyo nombre comparte con el del SIU alguna palabra que
-    // no sea una partícula; los demás ("Er" para GRÖER, "Di" para DI IORIO, recortes del SIU
-    // viejo) se revisan.
     const palabras = new Set(palabrasNombre(nombreSiu));
     if (
       anterior?.nombreSiu &&
@@ -278,16 +247,8 @@ export function emparejarDocentes(
   return todos.map((d) => conCandidatos.get(d.nombreSiu) ?? d);
 }
 
-/**
- * Motivo por el que un docente del SIU queda para revisar:
- * - `recortado`: estaba vinculado con un nombre del SIU viejo, recortado al principio o al final.
- * - `nombre-distinto`: el vínculo es exacto, pero el nombre de la base no comparte ninguna palabra
- *   distintiva con el del SIU ("Er" para GROER).
- * - `sin-vinculo`: no estaba vinculado a ningún docente de la materia.
- */
 export type MotivoRevision = "recortado" | "nombre-distinto" | "sin-vinculo";
 
-/** Devuelve el motivo por el que el docente queda para revisar. */
 export function motivoRevision(docente: Pendiente): MotivoRevision {
   if (!docente.anterior) return "sin-vinculo";
   return normalizarNombre(docente.anterior.nombreSiu ?? "") === normalizarNombre(docente.nombreSiu)
@@ -297,10 +258,6 @@ export function motivoRevision(docente: Pendiente): MotivoRevision {
 
 export type CambioRol = { nombreSiu: string; anterior: Rol; actual: Rol };
 
-/**
- * Devuelve los docentes registrados cuyo rol en la oferta difiere del que tenían en la base. Los que
- * quedaron para revisar no se incluyen aunque ya tengan un docente elegido: se ven en su sección.
- */
 export function cambiosDeRol(docentes: DocenteEmparejado[]): CambioRol[] {
   return docentes.flatMap((d) => {
     if (d.estado !== "registrado") return [];
@@ -311,7 +268,6 @@ export function cambiosDeRol(docentes: DocenteEmparejado[]): CambioRol[] {
   });
 }
 
-/** Docente del SIU que queda para revisar, con lo justo para explicar por qué. */
 type Pendiente = { nombreSiu: string; anterior?: DocenteRegistrado };
 
 export type Razon = {
@@ -320,10 +276,6 @@ export type Razon = {
   detalle?: string;
 };
 
-/**
- * Devuelve las señales del candidato que no se leen en su nombre: cátedra, vínculos con el SIU y,
- * si es el del vínculo anterior, por qué ese vínculo no se dio por bueno.
- */
 export function razonesCandidato(candidato: Candidato, pendiente?: Pendiente): Razon[] {
   const anterior = pendiente?.anterior;
   const razones: Razon[] = [];
@@ -357,12 +309,6 @@ export function razonesCandidato(candidato: Candidato, pendiente?: Pendiente): R
   return razones;
 }
 
-/**
- * Devuelve los docentes del SIU que comparten cátedra con `nombreSiu` en la oferta y que ya la
- * compartían con el candidato en la base. La misma persona tiene un docente distinto en cada
- * materia, así que no alcanza con el código: también se reconoce por el `nombre_siu` o por el
- * nombre del docente con el que está emparejado.
- */
 export function buscarColegas(
   nombreSiu: string,
   catedras: { docentes: { nombre: string }[] }[],

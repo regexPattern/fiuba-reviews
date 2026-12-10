@@ -34,7 +34,6 @@ function verificarDocente(esperado: DocenteRegistrado, disponibles: DocenteRegis
   }
 }
 
-/** Resuelve el destino local a partir de los docentes propios y las equivalencias vigentes. */
 export function planificarReasignacion(
   { anterior, destino, nombreSiu }: Reasignacion,
   disponibles: DocenteRegistrado[]
@@ -71,10 +70,6 @@ export function planificarReasignacion(
     : ({ tipo: "copiar", codigo: destino.docente.codigo } as const);
 }
 
-/**
- * Devuelve las reasignaciones que siguen valiendo: las confirmadas para la elección que sigue
- * vigente. Si después se elige otro docente, la reasignación se descarta.
- */
 export function filtrarReasignaciones(
   elegidos: Record<string, Record<string, string>>,
   reasignaciones: Record<string, Record<string, string>>

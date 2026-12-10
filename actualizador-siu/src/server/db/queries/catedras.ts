@@ -5,7 +5,6 @@ import { schema, type Transaccion as Conexion } from "@/server/db";
 
 const { catedra, catedraDocente } = schema;
 
-/** Devuelve las cátedras de la materia, activas o no, con los códigos de sus docentes. */
 export async function getCatedrasRegistradas(
   codigoMateria: string,
   conexion: Conexion

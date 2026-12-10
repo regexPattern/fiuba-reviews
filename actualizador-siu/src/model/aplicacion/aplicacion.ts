@@ -6,22 +6,17 @@ import { DOCENTE_NUEVO } from "@/model/revision/puntuacion";
 
 const texto = z.string().refine((s) => s.trim().length > 0);
 
-/** Los nombres quedan vacíos si el SIU trae una sola palabra. */
 export const SchemaNombreGenerado = z.object({ nombres: z.string(), apellidos: texto });
 export type NombreGenerado = z.infer<typeof SchemaNombreGenerado>;
 
-/** Docente del vínculo anterior que pierde el nombre del SIU. */
 const SchemaDesvinculo = z.object({
   codigo: z.uuid(),
   nombreSiu: texto,
-  /** Indica si se le pasa al nuevo lo que recibió desde que se vinculó. */
   mover: z.boolean()
 });
 
 const SchemaAccionDocente = z.discriminatedUnion("tipo", [
-  /** Ya estaba vinculado con el mismo nombre del SIU. */
   z.object({ tipo: z.literal("mantener"), nombreSiu: texto, codigo: z.uuid() }),
-  /** Se confirma el vínculo anterior, que tenía otro nombre del SIU (por ejemplo, recortado). */
   z.object({
     tipo: z.literal("revincular"),
     nombreSiu: texto,
@@ -34,7 +29,6 @@ const SchemaAccionDocente = z.discriminatedUnion("tipo", [
     codigo: z.uuid(),
     desvinculo: SchemaDesvinculo.optional()
   }),
-  /** El docente es de una equivalencia del plan anterior y se copia a la materia. */
   z.object({
     tipo: z.literal("copiar"),
     nombreSiu: texto,
@@ -53,9 +47,7 @@ export type AccionDocente = z.infer<typeof SchemaAccionDocente>;
 export const SchemaPlanMateria = z.object({
   codigo: texto,
   nombre: texto,
-  /** Código con el que la materia está en la base antes de aplicar. */
   codigoEnBase: texto,
-  /** Indica si la materia no está en la base y hay que darla de alta. */
   esAlta: z.boolean(),
   carreras: z.array(texto),
   cuatrimestre: z.object({ numero: z.union([z.literal(1), z.literal(2)]), anio: z.number().int() }),
@@ -68,10 +60,6 @@ export type PlanMateria = z.infer<typeof SchemaPlanMateria>;
 
 export class RevisionIncompleta extends Error {}
 
-/**
- * Traduce lo que se eligió en la revisión de una materia a lo que hay que escribir en la base.
- * Falla si queda algún docente sin resolver o sin nombre generado.
- */
 export function planificarMateria(
   materia: MateriaEnRevision,
   decision: Decision | undefined,
@@ -141,10 +129,6 @@ export function planificarMateria(
 
 export class ConflictoAplicacion extends Error {}
 
-/**
- * Comprueba que los docentes del plan siguen en la base como estaban al revisar. `disponibles` son
- * los de la materia y sus equivalencias, leídos después de cambiarle el código.
- */
 export function verificarPlan(plan: PlanMateria, disponibles: DocenteRegistrado[]) {
   const porCodigo = new Map(disponibles.map((d) => [d.codigo, d]));
   const propio = (codigo: string, nombreSiu?: string | null) => {

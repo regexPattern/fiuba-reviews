@@ -4,7 +4,6 @@ import { HelpCircle, Ruler, SpellCheck } from "@withicons/react/duo";
 import { ChevronRight, Sparkles } from "@withicons/react/line";
 import { TextoAlternado } from "@/ui/shared/texto-alternado";
 
-/** Apellido y nombre de un docente nuevo, con lo que dijo la IA al proponerlos. */
 export type NombreEditable = Pick<NombrePropuesto, "nombre" | "confianza" | "motivos">;
 
 const CLASES_INPUT =
@@ -33,7 +32,6 @@ const MOTIVOS: Record<
   }
 };
 
-/** Botón para proponer con IA los nombres de los docentes nuevos de una materia. */
 export function BotonGenerarNombres({
   estaGenerando,
   esCompleto,

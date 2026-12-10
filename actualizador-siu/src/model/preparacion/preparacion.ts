@@ -20,7 +20,6 @@ import {
 
 const log = logger.child({ scope: "preparacion" });
 
-/** Oferta tal como la mandó un usuario desde el SIU, sin parsear. */
 export type OfertaRecibida = {
   carrera: string;
   cuatrimestre: { numero: number; anio: number };
@@ -29,11 +28,8 @@ export type OfertaRecibida = {
 
 type OfertaLeida = { carrera: string; cuatrimestre: string };
 
-/** Totales con los que se termina trabajando después de leer las ofertas. */
 export type ResumenPreparacion = {
-  /** Ofertas que aportan alguna materia, con cuántas. */
   ofertas: (OfertaLeida & { materias: number })[];
-  /** Ofertas que no aportan ninguna materia porque otras más nuevas las cubren. */
   tapadas: OfertaLeida[];
   sinPeriodos: OfertaLeida[];
   estrategias: { resolucion: Resolucion; materias: number; catedras: number }[];
@@ -42,10 +38,6 @@ export type ResumenPreparacion = {
   sinCatedras: MateriaConCodigo[];
 };
 
-/**
- * Devuelve la oferta más reciente de cada materia, con sus cátedras y cómo se resolvió, junto con
- * el resumen de qué se usó de cada oferta recibida.
- */
 export function consolidarOfertas(recibidas: OfertaRecibida[]): {
   materias: MateriaOfertada[];
   resumen: ResumenPreparacion;
@@ -130,10 +122,6 @@ export function consolidarOfertas(recibidas: OfertaRecibida[]): {
   return { materias, resumen };
 }
 
-/**
- * Materia de la oferta con sus docentes emparejados, por código con el que se la busca en la base:
- * el propio y, si está sin registrar, el de cada no identificada con la que se la puede vincular.
- */
 export type MateriaPreparada = MateriaListada & {
   docentes: Record<string, DocenteEmparejado[]>;
 };

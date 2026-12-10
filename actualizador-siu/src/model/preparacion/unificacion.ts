@@ -29,11 +29,6 @@ export function esCuatrimestral(oferta: Oferta): oferta is OfertaCuatrimestral {
   return oferta.cuatrimestre.numero !== "verano";
 }
 
-/**
- * Devuelve la oferta más reciente de cada materia. El SIU le muestra a cada carrera solo las
- * comisiones abiertas para sus alumnos, así que las de un mismo cuatrimestre se juntan, cada una
- * con su carrera.
- */
 export function unificarOfertas(ofertas: OfertaCuatrimestral[]): OfertaMateria[] {
   const materias = new Map<string, OfertaMateria>();
 
@@ -73,11 +68,6 @@ function agregarSinRepetir(lista: string[], valor: string) {
   if (!lista.includes(valor)) lista.push(valor);
 }
 
-/**
- * Junta en la comisión los docentes y las clases de sus subcomisiones. Las subcomisiones son la
- * teórica común y las variantes de práctica de una misma cátedra (`CURSO 09A` y `CURSO 09B` de
- * `CURSO 09 - PASTOR`), no cátedras aparte.
- */
 export function juntarSubcomisiones(comision: Comision): Comision {
   return {
     nombre: comision.nombre,
@@ -87,11 +77,6 @@ export function juntarSubcomisiones(comision: Comision): Comision {
   };
 }
 
-/**
- * Quita a los docentes que en la comisión solo figuran como coordinadores. En las materias con
- * muchos cursos, el SIU carga al coordinador en todas las comisiones aunque dé clase en una sola,
- * y quedaría en todas las cátedras.
- */
 export function quitarCoordinadores(comision: Comision): Comision {
   const conOtroRol = new Set(
     comision.docentes.filter((d) => !esCoordinador(d)).map((d) => normalizarNombre(d.nombre))
@@ -106,13 +91,6 @@ function esCoordinador(docente: Docente) {
   return /^coordinador/i.test(docente.rol ?? "");
 }
 
-/**
- * Agrupa en una cátedra las comisiones de cursada que tienen los mismos docentes, como los turnos
- * de una misma cátedra en distintos días o la misma cátedra bajo otro nombre en otra carrera. Una
- * comisión con docentes distintos según la carrera da una cátedra por cada conjunto de docentes,
- * porque las ofertas de cada carrera pueden haberse capturado en otro momento y no se sabe cuál
- * está al día. Las comisiones sin docentes se descartan.
- */
 export function agruparCatedras(comisiones: ComisionOfertada[]): Catedra[] {
   const catedras = new Map<string, Catedra>();
 
@@ -147,20 +125,14 @@ function formaCatedra(comision: Comision) {
   return esComisionDeCursada(comision) && comision.docentes.length > 0;
 }
 
-/**
- * Indica si los alumnos cursan en la comisión. Las de condicionales son para rendir y las arman
- * docentes de varias cátedras, así que no forman una cátedra.
- */
 function esComisionDeCursada(comision: Comision) {
   return !/condicional/i.test(comision.nombre);
 }
 
-/** Devuelve una clave del conjunto de docentes, sin repetidos y sin importar el orden. */
 function firmarDocentes(docentes: Docente[]) {
   return [...new Set(docentes.map((d) => normalizarNombre(d.nombre)))].toSorted().join("\n");
 }
 
-/** Devuelve cómo se armó la oferta de la materia a partir de las comisiones de cada carrera. */
 export function determinarResolucion(materia: OfertaMateria): Resolucion {
   if (materia.carreras.length === 1) return "oferta-mas-reciente";
 
@@ -186,18 +158,12 @@ export function determinarResolucion(materia: OfertaMateria): Resolucion {
   return new Set(catedrasPorCarrera).size === 1 ? "coincidentes" : "union";
 }
 
-/** Oferta de una carrera para un cuatrimestre, con lo que aporta a la unificación. */
 export type AporteOferta = {
   carrera: string;
   cuatrimestre: Cuatrimestre;
-  /** Materias de la unificación que salen de esta oferta. */
   materias: number;
 };
 
-/**
- * Cuenta cuántas materias de la unificación aporta cada oferta leída. Las que aportan cero
- * quedaron tapadas: de todas sus materias hay una oferta más nueva.
- */
 export function contarMateriasPorOferta(
   ofertas: OfertaCuatrimestral[],
   materias: OfertaMateria[]

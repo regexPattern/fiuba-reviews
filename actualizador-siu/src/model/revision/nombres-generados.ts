@@ -1,36 +1,22 @@
 import type { NombreGenerado } from "@/model/aplicacion/aplicacion";
 import { normalizarNombre } from "@/model/nombres";
 
-/** Apellido y nombre representativos tomados de un nombre del SIU, sin formatear. */
 export type Partes = { apellidos: string; nombres: string };
 
-/** Palabras `[desde, hasta)` de un nombre del SIU. */
 export type Tramo = { texto: string; desde: number; hasta: number };
 
-/**
- * Devuelve la probabilidad de cada opción de apellido y de nombre, en el mismo orden, o `null` si
- * no hay respuesta.
- */
 export type DecisorPartes = (
   pedidos: { nombreSiu: string; apellidos: string[]; nombres: string[] }[]
 ) => Promise<({ apellidos: number[]; nombres: number[] } | null)[]>;
 
-/** Devuelve cada par con mayúsculas y acentos, en el mismo orden, o `null` si no hay respuesta. */
 export type Formateador = (partes: Partes[]) => Promise<(NombreGenerado | null)[]>;
 
 export type NombrePropuesto = {
   nombre: NombreGenerado;
-  /** Probabilidad conjunta del apellido y el nombre, o `null` si no los eligió la Decisions API. */
   confianza: number | null;
-  /** Por qué conviene revisarlo, o vacío si no hace falta. */
   motivos: MotivoRevision[];
 };
 
-/**
- * - `dudoso`: la Decisions API eligió con poca confianza.
- * - `porRegla`: la Decisions API no respondió o se contradijo, y se eligió con una regla.
- * - `sinFormato`: el formateador no respondió o cambió algo más que mayúsculas y acentos.
- */
 export type MotivoRevision = "dudoso" | "porRegla" | "sinFormato";
 
 export const MIN_CONFIANZA = 0.8;
@@ -59,22 +45,12 @@ function tramo(palabras: string[], desde: number, hasta: number): Tramo {
   return { texto: palabras.slice(desde, hasta).join(" "), desde, hasta };
 }
 
-/**
- * Devuelve los apellidos representativos posibles: cada comienzo del nombre del SIU que deja al
- * menos una palabra para el nombre.
- */
 export function opcionesApellido(nombreSiu: string): Tramo[] {
   const palabras = palabrasOriginales(nombreSiu);
   if (palabras.length < 2) return [tramo(palabras, 0, palabras.length)];
   return palabras.slice(1).map((_, i) => tramo(palabras, 0, i + 1));
 }
 
-/**
- * Devuelve los nombres representativos posibles: cada tramo de palabras consecutivas después de la
- * primera. No tienen que seguir al apellido, porque el representativo puede saltear un segundo
- * apellido (`ALONSO RAGGIO STEFANIA` → Alonso, Stefanía). Si un texto se repite, queda el primero,
- * porque la Decisions API no acepta opciones repetidas.
- */
 export function opcionesNombre(nombreSiu: string): Tramo[] {
   const palabras = palabrasOriginales(nombreSiu);
   const opciones = new Map<string, Tramo>();
@@ -87,10 +63,6 @@ export function opcionesNombre(nombreSiu: string): Tramo[] {
   return [...opciones.values()];
 }
 
-/**
- * Devuelve las partes más probables sin consultar a nadie: el primer apellido, con las partículas
- * que lo preceden (`DI IORIO`, `DE LA FUENTE`), y el resto como nombre.
- */
 export function partesPorDefecto(nombreSiu: string): Partes {
   const palabras = palabrasOriginales(nombreSiu);
   const normalizadas = palabras.map(normalizarNombre);
@@ -102,7 +74,6 @@ export function partesPorDefecto(nombreSiu: string): Partes {
   };
 }
 
-/** Capitaliza cada palabra y deja en minúscula las partículas que no abren el texto. */
 export function capitalizar(texto: string) {
   return texto
     .trim()
@@ -118,7 +89,6 @@ export function capitalizar(texto: string) {
     .join(" ");
 }
 
-/** Indica si el formato solo cambió mayúsculas, acentos o espacios respecto de las partes. */
 export function esFormatoFiel(partes: Partes, nombre: NombreGenerado) {
   return (
     normalizarNombre(nombre.apellidos) === normalizarNombre(partes.apellidos) &&
@@ -132,11 +102,6 @@ function masProbable<T>(opciones: T[], probabilidades: number[] | undefined) {
   return { opcion: opciones[mejor]!, probabilidad: probabilidades[mejor]! };
 }
 
-/**
- * Propone un apellido y un nombre representativos para cada nombre del SIU. La Decisions API los
- * elige y el formateador les pone mayúsculas y acentos; si alguno no responde, la elección se
- * contradice o el formato cambia algo más que eso, se usa una regla y el nombre queda para revisar.
- */
 export async function generarNombres(
   nombresSiu: string[],
   { decidirPartes, formatear }: { decidirPartes: DecisorPartes; formatear: Formateador }

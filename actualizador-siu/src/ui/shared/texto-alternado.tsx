@@ -1,7 +1,3 @@
-/**
- * Muestra uno de dos textos ocupando siempre el ancho del más largo, para que el botón que lo
- * contiene no cambie de tamaño al alternar.
- */
 export function TextoAlternado({
   esAlternativo,
   texto,

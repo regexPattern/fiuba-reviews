@@ -2,10 +2,8 @@ import { z } from "zod";
 import { normalizarNombre } from "@/model/nombres";
 
 const MAX_COMENTARIOS_RECIENTES = 3;
-/** Comentarios que lo nombran que se le pasan a la Decisions API, para acotar el pedido. */
 const MAX_MENCIONES = 3;
 const MAX_LARGO_MENCION = 300;
-/** Las palabras más cortas (`de`, `la`) aparecen en cualquier comentario. */
 const MIN_LARGO_PALABRA = 3;
 
 export const SchemaPedidoContexto = z.object({
@@ -36,10 +34,6 @@ function palabras(texto: string) {
     .filter((p) => p.length >= MIN_LARGO_PALABRA);
 }
 
-/**
- * Indica si una palabra de un comentario es un diminutivo de una del nombre (`Fer` de `FERNANDO`).
- * Se exige la mayúscula para no confundir palabras comunes con el comienzo de un nombre.
- */
 function esDiminutivo(original: string, normalizada: string, buscada: string) {
   const inicial = original.charAt(0);
   return (
@@ -49,12 +43,6 @@ function esDiminutivo(original: string, normalizada: string, buscada: string) {
   );
 }
 
-/**
- * Devuelve los comentarios que mencionan alguna palabra del nombre del SIU que el docente de la
- * base no tiene, entera o como diminutivo. Muchos docentes están cargados solo con el apellido,
- * así que un nombre de pila citado en un comentario es la mejor pista de que se trata de la misma
- * persona.
- */
 export function buscarMenciones<T extends { contenido: string }>(
   nombreSiu: string,
   nombre: string,
@@ -79,7 +67,6 @@ export function buscarMenciones<T extends { contenido: string }>(
   });
 }
 
-/** Devuelve el texto de las primeras menciones, recortado, para pasárselo a la Decisions API. */
 export function resumirMenciones(
   nombreSiu: string,
   nombre: string,
@@ -92,9 +79,6 @@ export function resumirMenciones(
     );
 }
 
-/**
- * Selecciona las menciones y luego hasta tres comentarios más de la lista ordenada por recencia.
- */
 export function seleccionarComentarios(
   nombreSiu: string,
   nombre: string,

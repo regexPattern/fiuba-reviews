@@ -6,7 +6,6 @@ import { db, schema } from "@/server/db";
 
 const { materia, planMateria, plan, carrera, cuatrimestre } = schema;
 
-/** Devuelve todas las materias de la base e indica cuáles están en algún plan vigente. */
 export async function getMateriasRegistradas(
   conexion: Pick<typeof db, "select"> = db
 ): Promise<MateriaRegistrada[]> {
@@ -26,10 +25,6 @@ export async function getMateriasRegistradas(
     .orderBy(materia.codigo);
 }
 
-/**
- * Cambia el código de una materia. Las tablas que la referencian lo toman por `ON UPDATE CASCADE`.
- * Devuelve `false` si la materia ya no tiene el código viejo o si el nuevo ya está ocupado.
- */
 export async function cambiarCodigoMateria(
   { de, a }: CambioCodigo,
   conexion: Pick<typeof db, "update"> = db
@@ -53,10 +48,6 @@ export async function cambiarCodigoMateria(
   return cambiadas.length > 0;
 }
 
-/**
- * Crea la materia y la agrega al plan vigente de cada una de sus carreras. La oferta no dice si es
- * electiva, así que ese dato queda en `null`.
- */
 export async function darDeAltaMateria(
   { codigo, nombre }: MateriaConCodigo,
   carreras: string[],
@@ -79,7 +70,6 @@ export async function refrescarVistas(conexion: Pick<typeof db, "execute"> = db)
   await conexion.execute(sql`SELECT refresh_materialized_views()`);
 }
 
-/** Anota en la materia el cuatrimestre de la oferta con la que se actualizó. */
 export async function marcarActualizacion(
   codigoMateria: string,
   { numero, anio }: { numero: 1 | 2; anio: number },

@@ -6,12 +6,10 @@ import { DOCENTE_NUEVO } from "@/model/revision/puntuacion";
 const CLASES_ITEM =
   "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-stone-700 outline-none select-none data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-stone-100 data-highlighted:text-stone-900 data-selected:font-medium data-selected:text-stone-900";
 
-/** Devuelve la probabilidad como porcentaje entero, o `null` si la Decisions API no la dio. */
 function porcentaje(probabilidad: number | undefined) {
   return probabilidad === undefined ? null : `${Math.round(probabilidad * 100)}%`;
 }
 
-/** Muestra el mayor entre el puntaje determinístico y la probabilidad de la IA, con su origen. */
 function Porcentaje({ puntaje, probabilidad }: { puntaje?: number; probabilidad?: number }) {
   const esIa = probabilidad !== undefined && (puntaje === undefined || probabilidad > puntaje);
   const valor = esIa ? probabilidad : puntaje;
@@ -47,16 +45,12 @@ export function SelectorDocente({
   nombreSiu: string;
   valor: string;
   candidatos: Candidato[];
-  /** Probabilidad de que no sea ninguno de los candidatos, si la Decisions API respondió. */
   probabilidadNuevo: number | undefined;
   anterior?: DocenteRegistrado;
-  /** Candidatos ya elegidos para otro docente de la materia. */
   usados: Set<string>;
-  /** Marca el selector en ámbar para que se revise la elección en el diálogo. */
   esAlerta?: boolean;
   onChange: (valor: string) => void;
 }) {
-  // El ancho fijo mantiene alineadas las columnas de los ítems sin elegir.
   const indicador = (
     <span className="ml-1 flex w-3.5 shrink-0 justify-end">
       <Select.ItemIndicator className="text-fiuba">

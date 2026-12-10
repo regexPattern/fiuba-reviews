@@ -37,8 +37,6 @@ async function aplicarMateria(plan: PlanMateria, tx: Transaccion) {
   }
   verificarPlan(plan, (await getDocentesRegistrados([codigo], tx)).get(codigo) ?? []);
 
-  // Se desvincula antes de vincular por `docente_codigo_materia_nombre_siu_key`. Los que pasan lo
-  // recibido se desvinculan en `vincularDocente`.
   for (const accion of plan.docentes) {
     if ("desvinculo" in accion && accion.desvinculo && !accion.desvinculo.mover) {
       await tx
@@ -98,7 +96,6 @@ async function aplicarMateria(plan: PlanMateria, tx: Transaccion) {
   return catedras;
 }
 
-/** Escribe en la base la revisión de todas las materias, en una sola transacción. */
 export async function aplicarRevision(planes: PlanMateria[]) {
   const datos = z.array(SchemaPlanMateria).min(1).safeParse(planes);
   if (!datos.success) return { ok: false, error: "La revisión no es válida." } as const;

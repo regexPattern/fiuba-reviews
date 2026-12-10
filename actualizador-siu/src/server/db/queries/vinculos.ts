@@ -17,15 +17,6 @@ async function verificarPares(codigo: string, desde: string | null, conexion: Tr
     throw new ConflictoReasignacion("La operación separaría un comentario de su calificación.");
 }
 
-/**
- * Vincula `nombreSiu` al docente `a` dentro de su materia. Si ya estaba vinculado a otro docente
- * (`de`), le pasa a `a` las calificaciones y los comentarios que `de` recibió desde su
- * `fechaVinculo`, porque los alumnos lo encontraron en el sitio con el nombre del SIU equivocado.
- *
- * Se mueven en lugar de copiarse por el `unique` de `comentario.codigo_calificacion_dolly`; el
- * resumen de calificaciones lo mantienen los triggers de `calificacion_dolly`. Lo anterior a
- * `fechaVinculo` y lo que no tiene fecha (anterior a febrero de 2026) queda en `de`.
- */
 export async function vincularDocente(
   { nombreSiu, de, a }: { nombreSiu: string; de: string; a: string },
   conexion: Transaccion
@@ -56,7 +47,6 @@ export async function vincularDocente(
       .set({ resumenComentarios: null, volumenUltimoResumen: null })
       .where(inArray(docente.codigo, [de, a]));
   }
-  // Se desvincula antes de vincular por `docente_codigo_materia_nombre_siu_key`.
   await conexion
     .update(docente)
     .set({ nombreSiu: null, fechaVinculo: null })
@@ -69,14 +59,6 @@ export async function vincularDocente(
   return { comentariosMovidos: comentarios.length, calificacionesMovidas: calificaciones.length };
 }
 
-/**
- * Copia un docente de una equivalencia del plan anterior a `codigoMateria`, con sus calificaciones
- * y comentarios, y devuelve el código de la copia. El original queda intacto en su materia.
- *
- * Las calificaciones se copian con código nuevo para que cada comentario copiado apunte a la suya
- * (`comentario_codigo_calificacion_dolly_key`). Se conservan las fechas de creación, que
- * `vincularDocente` compara con `fechaVinculo`.
- */
 export async function copiarDocente(
   { codigo, codigoMateria }: { codigo: string; codigoMateria: string },
   conexion: Transaccion
@@ -101,7 +83,6 @@ export async function copiarDocente(
     .returning({ codigo: docente.codigo });
   if (!copia) throw new Error(`No existe el docente ${codigo}`);
 
-  // Los códigos nuevos se piden antes de insertar para poder asociarles los comentarios.
   await conexion.execute(sql`
     WITH origen AS (
       SELECT c.*, nextval(pg_get_serial_sequence('calificacion_dolly', 'codigo')) AS nuevo

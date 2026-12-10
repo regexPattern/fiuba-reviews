@@ -6,10 +6,8 @@ import {
   type MateriaEnRevision
 } from "@/model/docentes";
 
-/** Valor elegido para un docente del SIU que no está en la base. */
 export const DOCENTE_NUEVO = "nuevo";
 
-/** Límite de preguntas por request de la Decisions API. */
 export const MAX_PREGUNTAS = 400;
 const MIN_PUNTAJE_RESPALDADO = 0.6;
 
@@ -28,7 +26,6 @@ const SchemaCandidato = z.object({
 
 export const SchemaPedidoPuntuacion = z.object({
   materia: z.object({ codigo: z.string(), nombre: z.string() }),
-  /** Todos los docentes del SIU de la materia, para que se vea si dos comparten apellido. */
   docentesSiu: z.array(z.string()),
   pares: z
     .array(
@@ -44,17 +41,14 @@ export const SchemaPedidoPuntuacion = z.object({
 export type PedidoPuntuacion = z.infer<typeof SchemaPedidoPuntuacion>;
 export type Par = PedidoPuntuacion["pares"][number];
 
-/** Probabilidad de cada par, por `clavePar`. `null` si la Decisions API no quiso responder. */
 export type Probabilidades = Record<string, number | null>;
 
-/** Devuelve la probabilidad de cada par, en el mismo orden, o `null` si no la hay. */
 export type Asistente = (pedido: PedidoPuntuacion) => Promise<(number | null)[]>;
 
 export function clavePar(nombreSiu: string, codigoDocente: string) {
   return `${nombreSiu}\n${codigoDocente}`;
 }
 
-/** Devuelve el pedido para puntuar los candidatos de la materia, o `null` si no hay ninguno. */
 export function armarPedido(materia: MateriaEnRevision): PedidoPuntuacion | null {
   const pares = materia.docentes.flatMap((d) =>
     d.estado === "nuevo"
@@ -75,7 +69,6 @@ export function armarPedido(materia: MateriaEnRevision): PedidoPuntuacion | null
   };
 }
 
-/** Puntúa los pares en tandas que entren en un request. */
 export async function puntuarPares(
   { pares, ...contexto }: PedidoPuntuacion,
   asistente: Asistente
@@ -91,10 +84,6 @@ export async function puntuarPares(
   return probabilidades;
 }
 
-/**
- * Anota las probabilidades sin cambiar los candidatos y propone asignaciones solo si la respuesta
- * está completa.
- */
 export function aplicarProbabilidades(
   codigoMateria: string,
   docentes: DocenteEmparejado[],
@@ -143,7 +132,6 @@ export function aplicarProbabilidades(
       ocupados.add(candidato.codigo);
     }
     for (const docente of anotados) {
-      // Perder un candidato por conflicto no es evidencia de que sea nuevo.
       if (
         docente.estado === "nuevo" &&
         !selecciones[docente.nombreSiu] &&

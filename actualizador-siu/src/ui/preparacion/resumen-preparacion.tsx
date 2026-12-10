@@ -167,10 +167,6 @@ function Grupo({
 
 type Oferta = Resumen["ofertas"][number];
 
-/**
- * Muestra las ofertas en uso en secciones por cuatrimestre, en el orden en que llegan (del más
- * nuevo al más viejo), con las materias que cada una aporta.
- */
 function Ofertas({ ofertas }: { ofertas: Oferta[] }) {
   const porCuatrimestre = Map.groupBy(ofertas, (oferta) => oferta.cuatrimestre);
   return (

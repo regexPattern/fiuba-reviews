@@ -8,11 +8,6 @@ export type Decision =
 
 export type Confirmacion = { decisiones: Decision[]; apartarConflictos: boolean };
 
-/**
- * Devuelve las materias del paso 2 según las decisiones del paso 1. Las vinculadas siguen con el
- * código de la no identificada en la base, así que llevan los docentes emparejados con los de esa.
- * Las omitidas y las que tienen conflictos de código quedan fuera.
- */
 export function resolverRevision(
   materias: MateriaPreparada[],
   codigos: ResumenCodigos,

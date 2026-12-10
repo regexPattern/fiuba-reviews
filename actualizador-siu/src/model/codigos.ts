@@ -3,20 +3,15 @@ import { normalizarNombre } from "./nombres";
 export type MateriaConCodigo = { codigo: string; nombre: string };
 
 export type MateriaRegistrada = MateriaConCodigo & {
-  /** Indica si la materia está en algún plan vigente. */
   esVigente: boolean;
 };
 
 export type CambioCodigo = { de: string; a: string; nombre: string };
 
 export type PlanCodigos = {
-  /** Materias no identificadas cuyo nombre coincide con el de una sola materia de la oferta. */
   cambios: CambioCodigo[];
-  /** Materias de la oferta que coinciden con varias no identificadas, o que comparten candidata. */
   ambiguos: (MateriaConCodigo & { candidatos: string[] })[];
-  /** Materias de la oferta que no están en la base ni coinciden con una no identificada. */
   sinRegistrar: MateriaConCodigo[];
-  /** Materias no identificadas vigentes que ninguna materia de la oferta reclama. */
   pendientes: MateriaConCodigo[];
 };
 
@@ -25,18 +20,10 @@ export type ResumenCodigos = Omit<PlanCodigos, "cambios"> & {
   fallidos: (CambioCodigo & { error: string })[];
 };
 
-/**
- * Indica si el código (`XX###`) es de una materia no identificada: una de los planes nuevos que se
- * cargó antes de conocer su código en el SIU.
- */
 export function esNoIdentificada(codigo: string) {
   return /^XX\d{3}$/.test(codigo);
 }
 
-/**
- * Decide qué materias no identificadas pasan a tener el código del SIU. Solo cambia las que coinciden
- * por nombre normalizado de a pares, sin ninguna otra candidata; el resto queda para revisar.
- */
 export function planificarCodigos(
   ofertadas: MateriaConCodigo[],
   registradas: MateriaRegistrada[]
@@ -87,15 +74,10 @@ export function planificarCodigos(
 
 export type DependenciasCodigos = {
   getMateriasRegistradas: () => Promise<MateriaRegistrada[]>;
-  /** Devuelve `false` si no cambió nada, porque otra ejecución ya lo había aplicado. */
   cambiarCodigo: (cambio: CambioCodigo) => Promise<boolean>;
   refrescarVistas: () => Promise<void>;
 };
 
-/**
- * Cambia el código de las materias no identificadas que se pueden resolver sin intervención. Un cambio
- * que falla no frena a los demás.
- */
 export async function sincronizarCodigos(
   ofertadas: MateriaConCodigo[],
   { getMateriasRegistradas, cambiarCodigo, refrescarVistas }: DependenciasCodigos

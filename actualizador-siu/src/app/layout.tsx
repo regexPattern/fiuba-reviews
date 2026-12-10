@@ -12,8 +12,6 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es-AR">
-      {/* El body es el que scrollea para que el contenido pase por debajo del encabezado. En el
-          paso 2 no llega a scrollear porque cada columna tiene su propio scroll. */}
       <body className="flex h-dvh scrollbar-gutter-stable flex-col overflow-y-auto bg-white font-sans antialiased">
         <header className="sticky top-0 z-20 shrink-0 bg-white/75 backdrop-blur-xl">
           <nav className="mx-auto flex h-14 max-w-6xl items-center gap-2.5 px-6">

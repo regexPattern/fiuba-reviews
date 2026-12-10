@@ -38,7 +38,6 @@ export function RevisionMaterias({
   >({});
   const reasignaciones = filtrarReasignaciones(elegidos, reasignacionesMarcadas);
   const [puntuaciones, setPuntuaciones] = useState<Record<string, Puntuacion>>({});
-  /** Estado de cada materia antes de su última resolución con IA, para poder deshacerla. */
   const [previos, setPrevios] = useState<
     Record<
       string,
@@ -46,7 +45,6 @@ export function RevisionMaterias({
     >
   >({});
 
-  /** Apellido y nombre de los docentes nuevos, por materia y nombre del SIU. */
   const [nombres, setNombres] = useState<Record<string, Record<string, NombreEditable>>>({});
   const [generaciones, setGeneraciones] = useState<
     Record<string, { estaGenerando: boolean; error?: string }>
@@ -63,7 +61,6 @@ export function RevisionMaterias({
         [codigo]: { estaGenerando: false, error: respuesta.error }
       }));
       if (!respuesta.nombres) return;
-      // Lo que se editó mientras tanto tiene prioridad.
       setNombres((actuales) => ({
         ...actuales,
         [codigo]: { ...respuesta.nombres, ...actuales[codigo] }

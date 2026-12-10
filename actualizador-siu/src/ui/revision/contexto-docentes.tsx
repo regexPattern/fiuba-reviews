@@ -193,7 +193,6 @@ const palabrasTexto = (texto: string) => normalizarNombre(texto).split(/[^\p{L}\
 
 function TarjetaContexto({ docente, nombreSiu }: { docente: ContextoDocente; nombreSiu: string }) {
   const restantes = docente.cantidadComentarios - docente.comentarios.length;
-  // También se resalta el nombre del candidato para ver si el comentario habla de él.
   const delNombre = palabrasTexto(docente.nombre).filter((p) => p.length >= 3);
   const conResaltadas = docente.comentarios.map((c) => {
     const delComentario = new Set(palabrasTexto(c.contenido));
@@ -253,7 +252,6 @@ function Comentario({
 }: {
   contenido: string;
   cuatrimestre: string;
-  /** Palabras normalizadas con `normalizarNombre`. */
   resaltadas: string[];
 }) {
   const partes = resaltadas.length ? contenido.split(/([\p{L}\p{N}]+)/u) : [contenido];
