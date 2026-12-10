@@ -6,9 +6,9 @@ import { type MateriaOfertada, formatearCuatrimestre } from "@/model/ofertas";
 import {
   type MateriaPreparada,
   type Preparacion,
-  consolidarOfertas,
-  resumirMaterias
+  consolidarOfertas
 } from "@/model/preparacion/preparacion";
+import { resumirMaterias } from "@/model/preparacion/resumen";
 import { resumirMenciones } from "@/model/revision/contexto";
 import {
   getColegasDocentes,

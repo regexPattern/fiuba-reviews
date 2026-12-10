@@ -12,7 +12,7 @@ import {
 } from "@withicons/react/plush";
 import { createElement, type ReactNode } from "react";
 import { type MateriaListada, type Resolucion, formatearCuatrimestre } from "@/model/ofertas";
-import { resumirMaterias } from "@/model/preparacion/preparacion";
+import { resumirMaterias } from "@/model/preparacion/resumen";
 import { ICONOS_RESOLUCION } from "@/ui/shared/iconos-resolucion";
 
 const CLASES_CHIP =

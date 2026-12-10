@@ -1,6 +1,7 @@
 import type { Metadata, Oferta } from "@fiuba-reviews/parser-siu";
 import { describe, expect, it } from "vitest";
-import { consolidarOfertas, resumirMaterias } from "./preparacion";
+import { consolidarOfertas } from "./preparacion";
+import { resumirMaterias } from "./resumen";
 
 function oferta(
   carrera: string,

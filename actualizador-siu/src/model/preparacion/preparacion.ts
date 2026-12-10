@@ -1,14 +1,8 @@
-import type { MateriaConCodigo, ResumenCodigos } from "@/model/codigos";
+import type { ResumenCodigos } from "@/model/codigos";
 import type { DocenteEmparejado } from "@/model/docentes";
 import type { Oferta } from "@fiuba-reviews/parser-siu";
 import { logger } from "@/model/log";
-import { normalizarNombre } from "@/model/nombres";
-import {
-  type MateriaListada,
-  type MateriaOfertada,
-  type Resolucion,
-  formatearCuatrimestre
-} from "@/model/ofertas";
+import { type MateriaListada, type MateriaOfertada, formatearCuatrimestre } from "@/model/ofertas";
 import {
   type AporteOferta,
   type OfertaCuatrimestral,
@@ -20,13 +14,6 @@ import {
 } from "./unificacion";
 
 const log = logger.child({ scope: "preparacion" });
-
-export type ResumenMaterias = {
-  estrategias: { resolucion: Resolucion; materias: number; catedras: number }[];
-  catedras: number;
-  docentes: number;
-  sinCatedras: MateriaConCodigo[];
-};
 
 export function consolidarOfertas(ofertas: Oferta[]): {
   materias: MateriaOfertada[];
@@ -70,28 +57,6 @@ export function consolidarOfertas(ofertas: Oferta[]): {
   }
 
   return { materias, ofertas: contarMateriasPorOferta(cuatrimestrales, materias) };
-}
-
-export function resumirMaterias(materias: MateriaListada[]): ResumenMaterias {
-  return {
-    estrategias: Array.from(
-      Map.groupBy(materias, (materia) => materia.resolucion),
-      ([resolucion, grupo]) => ({
-        resolucion,
-        materias: grupo.length,
-        catedras: grupo.reduce((total, materia) => total + materia.catedras.length, 0)
-      })
-    ),
-    catedras: materias.reduce((total, m) => total + m.catedras.length, 0),
-    docentes: new Set(
-      materias.flatMap((m) =>
-        m.catedras.flatMap((c) => c.docentes.map((d) => normalizarNombre(d.nombre)))
-      )
-    ).size,
-    sinCatedras: materias
-      .filter((m) => m.catedras.length === 0)
-      .map(({ codigo, nombre }) => ({ codigo, nombre }))
-  };
 }
 
 export type MateriaPreparada = MateriaListada & {
