@@ -1,4 +1,4 @@
-import type { DocenteRegistrado, MateriaEnRevision } from "@/model/docentes";
+import type { DocenteEmparejado, DocenteRegistrado, MateriaEnRevision } from "@/model/docentes";
 import type { Decision } from "@/model/revision/revision";
 import { z } from "zod";
 import { normalizarNombre } from "@/model/nombres";
@@ -60,6 +60,54 @@ export type PlanMateria = z.infer<typeof SchemaPlanMateria>;
 
 export class RevisionIncompleta extends Error {}
 
+export function planificarDocente(
+  docente: DocenteEmparejado,
+  codigoEnBase: string,
+  elegido: string | undefined,
+  reasignado: string | undefined,
+  nombre: NombreGenerado | undefined
+): AccionDocente {
+  const { nombreSiu } = docente;
+  if (docente.estado === "registrado") {
+    return { tipo: "mantener", nombreSiu, codigo: docente.docente.codigo };
+  }
+  if (!elegido) {
+    throw new RevisionIncompleta(`Falta resolver a ${nombreSiu}.`);
+  }
+
+  const { anterior } = docente;
+  if (anterior?.codigo === elegido) {
+    return anterior.nombreSiu === nombreSiu
+      ? { tipo: "mantener", nombreSiu, codigo: elegido }
+      : {
+          tipo: "revincular",
+          nombreSiu,
+          codigo: elegido,
+          nombreSiuAnterior: anterior.nombreSiu ?? nombreSiu
+        };
+  }
+
+  const desvinculo = anterior?.nombreSiu
+    ? { codigo: anterior.codigo, nombreSiu: anterior.nombreSiu, mover: reasignado === elegido }
+    : undefined;
+  if (elegido === DOCENTE_NUEVO) {
+    if (!nombre) {
+      throw new RevisionIncompleta(`Falta el nombre de ${nombreSiu}.`);
+    }
+    return { tipo: "alta", nombreSiu, nombre, desvinculo };
+  }
+  const candidato = docente.candidatos.find((c) => c.codigo === elegido);
+  if (!candidato) {
+    throw new RevisionIncompleta(`${nombreSiu} tiene un docente que no es candidato.`);
+  }
+  return {
+    tipo: candidato.codigoMateria === codigoEnBase ? "vincular" : "copiar",
+    nombreSiu,
+    codigo: elegido,
+    desvinculo
+  };
+}
+
 export function planificarMateria(
   materia: MateriaEnRevision,
   decision: Decision | undefined,
@@ -68,53 +116,15 @@ export function planificarMateria(
   nombres: Record<string, NombreGenerado>
 ): PlanMateria {
   const codigoEnBase = decision?.accion === "vincular" ? decision.de : materia.codigo;
-  const docentes = materia.docentes.map((docente): AccionDocente => {
-    const { nombreSiu } = docente;
-    if (docente.estado === "registrado") {
-      return { tipo: "mantener", nombreSiu, codigo: docente.docente.codigo };
-    }
-
-    const valor = elegidos[nombreSiu];
-    if (!valor) {
-      throw new RevisionIncompleta(`Falta resolver a ${nombreSiu}.`);
-    }
-    const { anterior } = docente;
-    if (anterior?.codigo === valor) {
-      return anterior.nombreSiu === nombreSiu
-        ? { tipo: "mantener", nombreSiu, codigo: valor }
-        : {
-            tipo: "revincular",
-            nombreSiu,
-            codigo: valor,
-            nombreSiuAnterior: anterior.nombreSiu ?? nombreSiu
-          };
-    }
-
-    const desvinculo = anterior?.nombreSiu
-      ? {
-          codigo: anterior.codigo,
-          nombreSiu: anterior.nombreSiu,
-          mover: reasignaciones[nombreSiu] === valor
-        }
-      : undefined;
-    if (valor === DOCENTE_NUEVO) {
-      const nombre = nombres[nombreSiu];
-      if (!nombre) {
-        throw new RevisionIncompleta(`Falta el nombre de ${nombreSiu}.`);
-      }
-      return { tipo: "alta", nombreSiu, nombre, desvinculo };
-    }
-    const candidato = docente.candidatos.find((c) => c.codigo === valor);
-    if (!candidato) {
-      throw new RevisionIncompleta(`${nombreSiu} tiene un docente que no es candidato.`);
-    }
-    return {
-      tipo: candidato.codigoMateria === codigoEnBase ? "vincular" : "copiar",
-      nombreSiu,
-      codigo: valor,
-      desvinculo
-    };
-  });
+  const docentes = materia.docentes.map((d) =>
+    planificarDocente(
+      d,
+      codigoEnBase,
+      elegidos[d.nombreSiu],
+      reasignaciones[d.nombreSiu],
+      nombres[d.nombreSiu]
+    )
+  );
 
   const codigos = docentes.flatMap((d) => ("codigo" in d ? [d.codigo] : []));
   if (new Set(codigos).size !== codigos.length) {
@@ -139,7 +149,7 @@ export class ConflictoAplicacion extends Error {}
 
 export function verificarPlan(plan: PlanMateria, disponibles: DocenteRegistrado[]) {
   const porCodigo = new Map(disponibles.map((d) => [d.codigo, d]));
-  const propio = (codigo: string, nombreSiu?: string | null) => {
+  const esPropio = (codigo: string, nombreSiu?: string | null) => {
     const docente = porCodigo.get(codigo);
     return (
       docente?.codigoMateria === plan.codigo &&
@@ -147,21 +157,26 @@ export function verificarPlan(plan: PlanMateria, disponibles: DocenteRegistrado[
         normalizarNombre(docente.nombreSiu ?? "") === normalizarNombre(nombreSiu ?? ""))
     );
   };
+  const esValida = (accion: AccionDocente) => {
+    switch (accion.tipo) {
+      case "mantener":
+        return esPropio(accion.codigo, accion.nombreSiu);
+      case "revincular":
+        return esPropio(accion.codigo, accion.nombreSiuAnterior);
+      case "vincular":
+        return esPropio(accion.codigo);
+      case "copiar": {
+        const docente = porCodigo.get(accion.codigo);
+        return !!docente && !esPropio(accion.codigo) && !docente.estaCopiado;
+      }
+      case "alta":
+        return true;
+    }
+  };
+
   for (const accion of plan.docentes) {
-    const esValida =
-      accion.tipo === "mantener"
-        ? propio(accion.codigo, accion.nombreSiu)
-        : accion.tipo === "revincular"
-          ? propio(accion.codigo, accion.nombreSiuAnterior)
-          : accion.tipo === "vincular"
-            ? propio(accion.codigo)
-            : accion.tipo === "copiar"
-              ? porCodigo.has(accion.codigo) &&
-                !propio(accion.codigo) &&
-                !porCodigo.get(accion.codigo)!.estaCopiado
-              : true;
     const desvinculo = "desvinculo" in accion ? accion.desvinculo : undefined;
-    if (!esValida || (desvinculo && !propio(desvinculo.codigo, desvinculo.nombreSiu))) {
+    if (!esValida(accion) || (desvinculo && !esPropio(desvinculo.codigo, desvinculo.nombreSiu))) {
       throw new ConflictoAplicacion(
         `${accion.nombreSiu} en ${plan.codigo}: el docente cambió en la base desde que se preparó la revisión.`
       );

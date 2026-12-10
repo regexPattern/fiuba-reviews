@@ -3,112 +3,167 @@ import { describe, expect, it } from "vitest";
 import { DOCENTE_NUEVO } from "@/model/revision/puntuacion";
 import {
   ConflictoAplicacion,
+  planificarDocente,
   planificarMateria,
   RevisionIncompleta,
   verificarPlan
 } from "./aplicacion";
 
-const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const registrado = (n: number, nombreSiu: string | null, codigoMateria = "TA001") =>
-  ({ codigo: uuid(n), nombre: `Docente ${n}`, nombreSiu, codigoMateria }) as DocenteRegistrado;
-const nuevo = (
+function uuid(n: number) {
+  return `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+}
+
+function registrado(n: number, nombreSiu: string | null, codigoMateria = "TA001") {
+  return { codigo: uuid(n), nombre: `Docente ${n}`, nombreSiu, codigoMateria } as DocenteRegistrado;
+}
+
+function emparejado(nombreSiu: string, docente: DocenteRegistrado): DocenteEmparejado {
+  return { nombreSiu, rol: null, rolesSiu: [], estado: "registrado", docente };
+}
+
+function nuevo(
   nombreSiu: string,
   candidatos: DocenteRegistrado[],
   anterior?: DocenteRegistrado
-): DocenteEmparejado => ({
-  nombreSiu,
-  rol: null,
-  rolesSiu: [],
-  estado: "nuevo",
-  anterior,
-  candidatos: candidatos.map((c) => ({ ...c, puntaje: 1 }))
-});
-const materia = (...docentes: DocenteEmparejado[]): MateriaEnRevision => ({
-  codigo: "TA001",
-  nombre: "Materia",
-  cuatrimestre: { numero: 1, anio: 2027 },
-  carreras: ["Ingeniería en Informática"],
-  resolucion: "unica",
-  catedras: [
-    { docentes: [{ nombre: "PEREZ JUAN", rol: "Ayudante" }], comisiones: [], carreras: [] }
-  ],
-  docentes
-});
+): DocenteEmparejado {
+  return {
+    nombreSiu,
+    rol: null,
+    rolesSiu: [],
+    estado: "nuevo",
+    anterior,
+    candidatos: candidatos.map((c) => ({ ...c, puntaje: 1 }))
+  };
+}
+
+function materia(...docentes: DocenteEmparejado[]): MateriaEnRevision {
+  return {
+    codigo: "TA001",
+    nombre: "Materia",
+    cuatrimestre: { numero: 1, anio: 2027 },
+    carreras: ["Ingeniería en Informática"],
+    resolucion: "unica",
+    catedras: [
+      { docentes: [{ nombre: "PEREZ JUAN", rol: "Ayudante" }], comisiones: [], carreras: [] }
+    ],
+    docentes
+  };
+}
+
 const perez = { nombres: "Juan", apellidos: "Pérez" };
 
-describe("planificarMateria", () => {
-  it("mantiene a los registrados y vincula, copia o da de alta según lo elegido", () => {
-    const propio = registrado(2, null);
-    const deEquivalencia = registrado(3, null, "6101");
-    const plan = planificarMateria(
-      materia(
-        {
-          nombreSiu: "GOMEZ ANA",
-          rol: null,
-          rolesSiu: [],
-          estado: "registrado",
-          docente: registrado(1, "GOMEZ ANA")
-        },
-        nuevo("LOPEZ LUIS", [propio]),
-        nuevo("DIAZ EVA", [deEquivalencia]),
-        nuevo("PEREZ JUAN", [])
-      ),
-      undefined,
-      {
-        "LOPEZ LUIS": propio.codigo,
-        "DIAZ EVA": deEquivalencia.codigo,
-        "PEREZ JUAN": DOCENTE_NUEVO
-      },
-      {},
-      { "PEREZ JUAN": perez }
-    );
-    expect(plan.docentes).toEqual([
-      { tipo: "mantener", nombreSiu: "GOMEZ ANA", codigo: uuid(1) },
-      { tipo: "vincular", nombreSiu: "LOPEZ LUIS", codigo: uuid(2), desvinculo: undefined },
-      { tipo: "copiar", nombreSiu: "DIAZ EVA", codigo: uuid(3), desvinculo: undefined },
-      { tipo: "alta", nombreSiu: "PEREZ JUAN", nombre: perez, desvinculo: undefined }
-    ]);
-    expect(plan.esAlta).toBe(false);
-    expect(plan.codigoEnBase).toBe("TA001");
+describe("planificarDocente", () => {
+  it("mantiene a los docentes ya registrados con ese nombre del SIU", () => {
+    expect(
+      planificarDocente(
+        emparejado("GOMEZ ANA", registrado(1, "GOMEZ ANA")),
+        "TA001",
+        undefined,
+        undefined,
+        undefined
+      )
+    ).toEqual({ tipo: "mantener", nombreSiu: "GOMEZ ANA", codigo: uuid(1) });
+  });
+
+  it("vincula al candidato de la materia y copia al de una equivalencia", () => {
+    const propio = registrado(1, null);
+    const deEquivalencia = registrado(2, null, "6101");
+    const docente = nuevo("LOPEZ LUIS", [propio, deEquivalencia]);
+
+    expect(planificarDocente(docente, "TA001", propio.codigo, undefined, undefined)).toEqual({
+      tipo: "vincular",
+      nombreSiu: "LOPEZ LUIS",
+      codigo: uuid(1),
+      desvinculo: undefined
+    });
+    expect(
+      planificarDocente(docente, "TA001", deEquivalencia.codigo, undefined, undefined)
+    ).toMatchObject({ tipo: "copiar", codigo: uuid(2) });
+  });
+
+  it("da de alta un docente nuevo con el nombre generado", () => {
+    expect(
+      planificarDocente(nuevo("PEREZ JUAN", []), "TA001", DOCENTE_NUEVO, undefined, perez)
+    ).toEqual({ tipo: "alta", nombreSiu: "PEREZ JUAN", nombre: perez, desvinculo: undefined });
   });
 
   it("actualiza el nombre del SIU al confirmar un vínculo recortado", () => {
     const anterior = registrado(1, "PEREZ J");
-    const plan = planificarMateria(
-      materia(nuevo("PEREZ JUAN", [anterior], anterior)),
-      undefined,
-      { "PEREZ JUAN": anterior.codigo },
-      {},
-      {}
-    );
-    expect(plan.docentes).toEqual([
-      { tipo: "revincular", nombreSiu: "PEREZ JUAN", codigo: uuid(1), nombreSiuAnterior: "PEREZ J" }
-    ]);
+
+    expect(
+      planificarDocente(
+        nuevo("PEREZ JUAN", [anterior], anterior),
+        "TA001",
+        anterior.codigo,
+        undefined,
+        undefined
+      )
+    ).toEqual({
+      tipo: "revincular",
+      nombreSiu: "PEREZ JUAN",
+      codigo: uuid(1),
+      nombreSiuAnterior: "PEREZ J"
+    });
   });
 
   it("desvincula al anterior y mueve lo recibido solo si se confirmó para esa elección", () => {
     const anterior = registrado(1, "PEREZ JUAN");
     const otro = registrado(2, null);
-    const elegir = (reasignaciones: Record<string, string>) =>
-      planificarMateria(
-        materia(nuevo("PEREZ JUAN", [anterior, otro], anterior)),
-        undefined,
-        { "PEREZ JUAN": otro.codigo },
-        reasignaciones,
-        {}
-      ).docentes[0];
+    const docente = nuevo("PEREZ JUAN", [anterior, otro], anterior);
     const desvinculo = { codigo: uuid(1), nombreSiu: "PEREZ JUAN" };
-    expect(elegir({ "PEREZ JUAN": otro.codigo })).toMatchObject({
+
+    expect(planificarDocente(docente, "TA001", otro.codigo, otro.codigo, undefined)).toMatchObject({
       tipo: "vincular",
       desvinculo: { ...desvinculo, mover: true }
     });
-    expect(elegir({ "PEREZ JUAN": DOCENTE_NUEVO })).toMatchObject({
-      desvinculo: { ...desvinculo, mover: false }
-    });
+    expect(
+      planificarDocente(docente, "TA001", otro.codigo, DOCENTE_NUEVO, undefined)
+    ).toMatchObject({ desvinculo: { ...desvinculo, mover: false } });
   });
 
-  it("toma como propios a los docentes de la no identificada vinculada en el paso 1", () => {
+  it("falla si falta resolver al docente, generar su nombre o si el elegido no es candidato", () => {
+    const docente = nuevo("PEREZ JUAN", []);
+
+    expect(() => planificarDocente(docente, "TA001", undefined, undefined, undefined)).toThrow(
+      RevisionIncompleta
+    );
+    expect(() => planificarDocente(docente, "TA001", DOCENTE_NUEVO, undefined, undefined)).toThrow(
+      RevisionIncompleta
+    );
+    expect(() => planificarDocente(docente, "TA001", uuid(9), undefined, undefined)).toThrow(
+      RevisionIncompleta
+    );
+  });
+});
+
+describe("planificarMateria", () => {
+  it("planifica cada docente con lo elegido y el nombre generado para su nombre del SIU", () => {
+    const propio = registrado(2, null);
+
+    const plan = planificarMateria(
+      materia(
+        emparejado("GOMEZ ANA", registrado(1, "GOMEZ ANA")),
+        nuevo("LOPEZ LUIS", [propio]),
+        nuevo("PEREZ JUAN", [])
+      ),
+      undefined,
+      { "LOPEZ LUIS": propio.codigo, "PEREZ JUAN": DOCENTE_NUEVO },
+      {},
+      { "PEREZ JUAN": perez }
+    );
+
+    expect(plan.docentes.map((d) => [d.nombreSiu, d.tipo])).toEqual([
+      ["GOMEZ ANA", "mantener"],
+      ["LOPEZ LUIS", "vincular"],
+      ["PEREZ JUAN", "alta"]
+    ]);
+    expect(plan.codigoEnBase).toBe("TA001");
+    expect(plan.esAlta).toBe(false);
+  });
+
+  it("toma como propios a los docentes de la no identificada vinculada al decidir los códigos", () => {
     const propio = registrado(1, null, "XX001");
+
     const plan = planificarMateria(
       materia(nuevo("PEREZ JUAN", [propio])),
       { codigo: "TA001", accion: "vincular", de: "XX001" },
@@ -116,27 +171,20 @@ describe("planificarMateria", () => {
       {},
       {}
     );
+
     expect(plan.codigoEnBase).toBe("XX001");
     expect(plan.docentes[0]).toMatchObject({ tipo: "vincular" });
   });
 
-  it("falla si falta resolver a un docente o generar su nombre", () => {
-    const sinResolver = () =>
-      planificarMateria(materia(nuevo("PEREZ JUAN", [])), undefined, {}, {}, {});
-    const sinNombre = () =>
-      planificarMateria(
-        materia(nuevo("PEREZ JUAN", [])),
-        undefined,
-        { "PEREZ JUAN": DOCENTE_NUEVO },
-        {},
-        {}
-      );
-    expect(sinResolver).toThrow(RevisionIncompleta);
-    expect(sinNombre).toThrow(RevisionIncompleta);
+  it("marca como alta la materia que se decidió dar de alta", () => {
+    const plan = planificarMateria(materia(), { codigo: "TA001", accion: "alta" }, {}, {}, {});
+
+    expect(plan.esAlta).toBe(true);
   });
 
   it("falla si el mismo docente quedó elegido para dos nombres", () => {
     const propio = registrado(1, null);
+
     expect(() =>
       planificarMateria(
         materia(nuevo("PEREZ JUAN", [propio]), nuevo("PEREZ J", [propio])),
