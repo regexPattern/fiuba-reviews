@@ -71,6 +71,30 @@ describe("juntarSubcomisiones", () => {
     expect(juntada.clases.map((c) => c.dia)).toEqual(["Lunes"]);
     expect(juntada.subcomisiones).toEqual([]);
   });
+
+  it("junta en una comisión las subcomisiones de teórica y de práctica aunque se dicten otros días", () => {
+    const juntada = juntarSubcomisiones(
+      comision(
+        "CURSO 01",
+        [],
+        [
+          subcomision("CURSO 01A", ["ALVAREZ HAMELIN", "LOPEZ PECORA"], ["Martes"]),
+          subcomision("CURSO 01B", ["ALVAREZ HAMELIN", "BALBIANO"], ["Jueves"]),
+          subcomision("CURSO 01", ["ALVAREZ HAMELIN"], ["Viernes"])
+        ]
+      )
+    );
+
+    expect(juntada.nombre).toBe("CURSO 01");
+    expect(juntada.docentes.map((d) => d.nombre)).toEqual([
+      "ALVAREZ HAMELIN",
+      "LOPEZ PECORA",
+      "ALVAREZ HAMELIN",
+      "BALBIANO",
+      "ALVAREZ HAMELIN"
+    ]);
+    expect(juntada.clases.map((c) => c.dia)).toEqual(["Martes", "Jueves", "Viernes"]);
+  });
 });
 
 describe("quitarCoordinadores", () => {
