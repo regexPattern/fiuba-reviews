@@ -7,7 +7,9 @@ export async function POST(request: Request) {
     return Response.json({ mensaje: "Se esperaba JSON." }, { status: 415 });
   }
   const pedido = SchemaPedidoContexto.safeParse(await request.json().catch(() => null));
-  if (!pedido.success) return Response.json({ mensaje: "Pedido inválido." }, { status: 400 });
+  if (!pedido.success) {
+    return Response.json({ mensaje: "Pedido inválido." }, { status: 400 });
+  }
   try {
     const { nombreSiu, codigos } = pedido.data;
     return Response.json({ docentes: await getContextoDocentes(nombreSiu, codigos) });

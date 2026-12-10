@@ -53,14 +53,18 @@ export function RevisionMaterias({
   const [estaAplicando, iniciarAplicacion] = useTransition();
 
   function generarNombres(codigo: string, nombresSiu: string[]) {
-    if (!nombresSiu.length || generaciones[codigo]?.estaGenerando) return;
+    if (!nombresSiu.length || generaciones[codigo]?.estaGenerando) {
+      return;
+    }
     setGeneraciones((actuales) => ({ ...actuales, [codigo]: { estaGenerando: true } }));
     void pedirNombres(nombresSiu).then((respuesta) => {
       setGeneraciones((actuales) => ({
         ...actuales,
         [codigo]: { estaGenerando: false, error: respuesta.error }
       }));
-      if (!respuesta.nombres) return;
+      if (!respuesta.nombres) {
+        return;
+      }
       setNombres((actuales) => ({
         ...actuales,
         [codigo]: { ...respuesta.nombres, ...actuales[codigo] }
@@ -92,8 +96,11 @@ export function RevisionMaterias({
     iniciarAplicacion(async () => {
       try {
         const respuesta = await aplicarRevision(planes);
-        if (respuesta.ok) onAplicada(respuesta);
-        else setError(respuesta.error);
+        if (respuesta.ok) {
+          onAplicada(respuesta);
+        } else {
+          setError(respuesta.error);
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
       }
@@ -102,7 +109,9 @@ export function RevisionMaterias({
 
   function resolverConIa(materia: MateriaEnRevision) {
     const { codigo } = materia;
-    if (puntuaciones[codigo]?.estado === "cargando") return;
+    if (puntuaciones[codigo]?.estado === "cargando") {
+      return;
+    }
     const pedido = armarPedido(materia);
     const previo = { elegidos: elegidos[codigo], puntuacion: puntuaciones[codigo] };
     setPuntuaciones((actuales) => ({ ...actuales, [codigo]: { estado: "cargando" } }));
@@ -111,7 +120,9 @@ export function RevisionMaterias({
       : Promise.resolve({ estado: "lista", probabilidades: {} });
     void respuesta.then((puntuacion) => {
       setPuntuaciones((actuales) => ({ ...actuales, [codigo]: puntuacion }));
-      if (puntuacion.estado !== "lista") return;
+      if (puntuacion.estado !== "lista") {
+        return;
+      }
       setPrevios((actuales) => ({ ...actuales, [codigo]: previo }));
       setElegidos((actuales) => {
         const selecciones = actuales[codigo] ?? {};
@@ -128,7 +139,9 @@ export function RevisionMaterias({
 
   function deshacerResolucion(codigo: string) {
     const previo = previos[codigo];
-    if (!previo) return;
+    if (!previo) {
+      return;
+    }
     const restaurar = <T,>(actuales: Record<string, T>, valor: T | undefined) => {
       const { [codigo]: _, ...resto } = actuales;
       return valor === undefined ? resto : { ...resto, [codigo]: valor };
@@ -143,9 +156,13 @@ export function RevisionMaterias({
     materias
       .filter((m) =>
         m.docentes.every((d) => {
-          if (d.estado === "registrado") return true;
+          if (d.estado === "registrado") {
+            return true;
+          }
           const valor = elegidos[m.codigo]?.[d.nombreSiu];
-          if (valor !== DOCENTE_NUEVO) return !!valor;
+          if (valor !== DOCENTE_NUEVO) {
+            return !!valor;
+          }
           return !!nombres[m.codigo]?.[d.nombreSiu]?.nombre.apellidos.trim();
         })
       )
@@ -286,8 +303,9 @@ async function puntuar(pedido: PedidoPuntuacion): Promise<Puntuacion> {
       body: JSON.stringify(pedido)
     });
     const datos = await respuesta.json();
-    if (!respuesta.ok)
+    if (!respuesta.ok) {
       return { estado: "error", mensaje: datos.mensaje ?? `HTTP ${respuesta.status}` };
+    }
     return { estado: "lista", probabilidades: datos.probabilidades };
   } catch (err) {
     return { estado: "error", mensaje: err instanceof Error ? err.message : String(err) };
@@ -304,7 +322,9 @@ async function pedirNombres(
       body: JSON.stringify({ nombresSiu })
     });
     const datos = await respuesta.json();
-    if (!respuesta.ok) return { error: datos.mensaje ?? `HTTP ${respuesta.status}` };
+    if (!respuesta.ok) {
+      return { error: datos.mensaje ?? `HTTP ${respuesta.status}` };
+    }
     return { nombres: datos.nombres as Record<string, NombrePropuesto> };
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };

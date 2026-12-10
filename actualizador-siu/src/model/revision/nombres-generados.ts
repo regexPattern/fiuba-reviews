@@ -47,7 +47,9 @@ function tramo(palabras: string[], desde: number, hasta: number): Tramo {
 
 export function opcionesApellido(nombreSiu: string): Tramo[] {
   const palabras = palabrasOriginales(nombreSiu);
-  if (palabras.length < 2) return [tramo(palabras, 0, palabras.length)];
+  if (palabras.length < 2) {
+    return [tramo(palabras, 0, palabras.length)];
+  }
   return palabras.slice(1).map((_, i) => tramo(palabras, 0, i + 1));
 }
 
@@ -57,7 +59,9 @@ export function opcionesNombre(nombreSiu: string): Tramo[] {
   for (let desde = 1; desde < palabras.length; desde++) {
     for (let hasta = desde + 1; hasta <= palabras.length; hasta++) {
       const opcion = tramo(palabras, desde, hasta);
-      if (!opciones.has(opcion.texto)) opciones.set(opcion.texto, opcion);
+      if (!opciones.has(opcion.texto)) {
+        opciones.set(opcion.texto, opcion);
+      }
     }
   }
   return [...opciones.values()];
@@ -67,7 +71,9 @@ export function partesPorDefecto(nombreSiu: string): Partes {
   const palabras = palabrasOriginales(nombreSiu);
   const normalizadas = palabras.map(normalizarNombre);
   let largo = 1;
-  while (largo < palabras.length - 1 && PARTICULAS.has(normalizadas[largo - 1]!)) largo++;
+  while (largo < palabras.length - 1 && PARTICULAS.has(normalizadas[largo - 1]!)) {
+    largo++;
+  }
   return {
     apellidos: palabras.slice(0, largo).join(" "),
     nombres: palabras.slice(largo).join(" ")
@@ -80,7 +86,9 @@ export function capitalizar(texto: string) {
     .split(/\s+/)
     .map((palabra, i) => {
       const minuscula = palabra.toLocaleLowerCase("es");
-      if (i > 0 && PARTICULAS.has(normalizarNombre(palabra))) return minuscula;
+      if (i > 0 && PARTICULAS.has(normalizarNombre(palabra))) {
+        return minuscula;
+      }
       return minuscula.replace(
         /(^|['-])(\p{L})/gu,
         (_, previo, letra) => `${previo}${letra.toLocaleUpperCase("es")}`
@@ -97,7 +105,9 @@ export function esFormatoFiel(partes: Partes, nombre: NombreGenerado) {
 }
 
 function masProbable<T>(opciones: T[], probabilidades: number[] | undefined) {
-  if (!probabilidades || probabilidades.length !== opciones.length) return null;
+  if (!probabilidades || probabilidades.length !== opciones.length) {
+    return null;
+  }
   const mejor = probabilidades.indexOf(Math.max(...probabilidades));
   return { opcion: opciones[mejor]!, probabilidad: probabilidades[mejor]! };
 }
@@ -157,9 +167,14 @@ export async function generarNombres(
         ? { apellidos: formateado.apellidos.trim(), nombres: formateado.nombres.trim() }
         : { apellidos: capitalizar(partes.apellidos), nombres: capitalizar(partes.nombres) };
       const motivos: MotivoRevision[] = [];
-      if (confianza === null) motivos.push("porRegla");
-      else if (confianza < MIN_CONFIANZA) motivos.push("dudoso");
-      if (!esFiel) motivos.push("sinFormato");
+      if (confianza === null) {
+        motivos.push("porRegla");
+      } else if (confianza < MIN_CONFIANZA) {
+        motivos.push("dudoso");
+      }
+      if (!esFiel) {
+        motivos.push("sinFormato");
+      }
       return [nombreSiu, { nombre, confianza, motivos }];
     })
   );

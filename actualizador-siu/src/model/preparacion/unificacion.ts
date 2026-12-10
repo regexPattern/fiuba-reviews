@@ -38,10 +38,14 @@ export function unificarOfertas(ofertas: OfertaCuatrimestral[]): OfertaMateria[]
     const cuatrimestre = { numero, anio };
 
     for (const materia of oferta.materias) {
-      if (CODIGOS_MATERIAS_EXCLUIDAS.has(materia.codigo)) continue;
+      if (CODIGOS_MATERIAS_EXCLUIDAS.has(materia.codigo)) {
+        continue;
+      }
       const actual = materias.get(materia.codigo);
       const orden = actual ? compararCuatrimestres(cuatrimestre, actual.cuatrimestre) : 1;
-      if (orden < 0) continue;
+      if (orden < 0) {
+        continue;
+      }
 
       const unificada: OfertaMateria =
         actual && orden === 0
@@ -66,7 +70,9 @@ export function unificarOfertas(ofertas: OfertaCuatrimestral[]): OfertaMateria[]
 }
 
 function agregarSinRepetir(lista: string[], valor: string) {
-  if (!lista.includes(valor)) lista.push(valor);
+  if (!lista.includes(valor)) {
+    lista.push(valor);
+  }
 }
 
 export function juntarSubcomisiones(comision: Comision): Comision {
@@ -96,7 +102,9 @@ export function agruparCatedras(comisiones: ComisionOfertada[]): Catedra[] {
   const catedras = new Map<string, Catedra>();
 
   for (const comision of comisiones) {
-    if (!formaCatedra(comision)) continue;
+    if (!formaCatedra(comision)) {
+      continue;
+    }
 
     const docentes = comision.docentes.filter(
       (docente, i) =>
@@ -135,7 +143,9 @@ function firmarDocentes(docentes: Docente[]) {
 }
 
 export function determinarResolucion(materia: OfertaMateria): Resolucion {
-  if (materia.carreras.length === 1) return "oferta-mas-reciente";
+  if (materia.carreras.length === 1) {
+    return "oferta-mas-reciente";
+  }
 
   const comisiones = materia.comisiones.filter(formaCatedra);
 
@@ -143,7 +153,9 @@ export function determinarResolucion(materia: OfertaMateria): Resolucion {
   for (const comision of comisiones) {
     const firma = firmarDocentes(comision.docentes);
     const anterior = firmasPorNombre.get(comision.nombre);
-    if (anterior !== undefined && anterior !== firma) return "discrepancias";
+    if (anterior !== undefined && anterior !== firma) {
+      return "discrepancias";
+    }
     firmasPorNombre.set(comision.nombre, firma);
   }
 
@@ -178,12 +190,16 @@ export function contarMateriasPorOferta(
     cuatrimestre: { numero, anio }
   } of ofertas) {
     const leida = { carrera, cuatrimestre: { numero, anio } };
-    if (!aportes.has(clave(leida))) aportes.set(clave(leida), { ...leida, materias: 0 });
+    if (!aportes.has(clave(leida))) {
+      aportes.set(clave(leida), { ...leida, materias: 0 });
+    }
   }
   for (const materia of materias) {
     for (const carrera of materia.carreras) {
       const aporte = aportes.get(clave({ carrera, cuatrimestre: materia.cuatrimestre }));
-      if (aporte) aporte.materias++;
+      if (aporte) {
+        aporte.materias++;
+      }
     }
   }
 

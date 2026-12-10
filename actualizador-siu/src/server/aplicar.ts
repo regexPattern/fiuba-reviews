@@ -31,8 +31,9 @@ async function aplicarMateria(plan: PlanMateria, tx: Transaccion) {
     await darDeAltaMateria({ codigo, nombre: plan.nombre }, plan.carreras, tx);
   } else if (plan.codigoEnBase !== codigo) {
     const cambio = { de: plan.codigoEnBase, a: codigo, nombre: plan.nombre };
-    if (!(await cambiarCodigoMateria(cambio, tx)))
+    if (!(await cambiarCodigoMateria(cambio, tx))) {
       throw new ConflictoAplicacion(`No se pudo pasar ${cambio.de} a ${codigo}.`);
+    }
   }
   verificarPlan(plan, (await getDocentesRegistrados([codigo], tx)).get(codigo) ?? []);
 
@@ -61,10 +62,11 @@ async function aplicarMateria(plan: PlanMateria, tx: Transaccion) {
       codigos.set(normalizarNombre(nombreSiu), accion.codigo);
       continue;
     }
-    if (accion.tipo === "vincular") destino = accion.codigo;
-    else if (accion.tipo === "copiar")
+    if (accion.tipo === "vincular") {
+      destino = accion.codigo;
+    } else if (accion.tipo === "copiar") {
       destino = await copiarDocente({ codigo: accion.codigo, codigoMateria: codigo }, tx);
-    else {
+    } else {
       const { nombres, apellidos } = accion.nombre;
       const [alta] = await tx
         .insert(schema.docente)
@@ -100,7 +102,9 @@ async function aplicarMateria(plan: PlanMateria, tx: Transaccion) {
 
 export async function aplicarRevision(planes: PlanMateria[]) {
   const datos = z.array(SchemaPlanMateria).min(1).safeParse(planes);
-  if (!datos.success) return { ok: false, error: "La revisión no es válida." } as const;
+  if (!datos.success) {
+    return { ok: false, error: "La revisión no es válida." } as const;
+  }
   const inicio = performance.now();
   try {
     const resumen = await db.transaction(
@@ -129,8 +133,9 @@ export async function aplicarRevision(planes: PlanMateria[]) {
     );
     return { ok: true, ...resumen } as const;
   } catch (error) {
-    if (error instanceof ConflictoAplicacion || error instanceof ConflictoReasignacion)
+    if (error instanceof ConflictoAplicacion || error instanceof ConflictoReasignacion) {
       return { ok: false, error: error.message } as const;
+    }
     for (let causa: unknown = error; causa instanceof Error; causa = causa.cause) {
       if ("code" in causa && ["40001", "40P01", "23505"].includes(String(causa.code))) {
         return {

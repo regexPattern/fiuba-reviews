@@ -106,9 +106,13 @@ describe("sincronizarCodigos", () => {
     const deps: DependenciasCodigos = {
       getMateriasRegistradas: async () => registradas,
       cambiarCodigo: async (cambio) => {
-        if (fallan.includes(cambio.de)) throw new Error("violates foreign key constraint");
+        if (fallan.includes(cambio.de)) {
+          throw new Error("violates foreign key constraint");
+        }
         const materia = registradas.find((m) => m.codigo === cambio.de);
-        if (!materia) return false;
+        if (!materia) {
+          return false;
+        }
         materia.codigo = cambio.a;
         cambiados.push(cambio);
         return true;

@@ -57,13 +57,17 @@ export async function darDeAltaMateria(
   conexion: Pick<typeof db, "insert" | "select"> = db
 ) {
   await conexion.insert(schema.materia).values({ codigo, nombre });
-  if (!carreras.length) return;
+  if (!carreras.length) {
+    return;
+  }
   const planes = await conexion
     .select({ codigo: schema.plan.codigo })
     .from(schema.plan)
     .innerJoin(schema.carrera, eq(schema.carrera.codigo, schema.plan.codigoCarrera))
     .where(and(eq(schema.plan.vigente, true), inArray(schema.carrera.nombre, carreras)));
-  if (!planes.length) return;
+  if (!planes.length) {
+    return;
+  }
   await conexion
     .insert(schema.planMateria)
     .values(planes.map((p) => ({ codigoPlan: p.codigo, codigoMateria: codigo, electiva: null })));

@@ -11,8 +11,9 @@ async function verificarPares(codigo: string, desde: string | null, conexion: Tr
       (c.fecha_creacion >= ${desde}) IS TRUE <> ((d.fecha_creacion >= ${desde}) IS TRUE)
     ) LIMIT 1
   `);
-  if (pares.length)
+  if (pares.length) {
     throw new ConflictoReasignacion("La operación separaría un comentario de su calificación.");
+  }
 }
 
 export async function vincularDocente(
@@ -23,8 +24,9 @@ export async function vincularDocente(
     .select({ fechaVinculo: schema.docente.fechaVinculo })
     .from(schema.docente)
     .where(eq(schema.docente.codigo, de));
-  if (!anterior?.fechaVinculo)
+  if (!anterior?.fechaVinculo) {
     throw new ConflictoReasignacion("El vínculo anterior no tiene fecha de inicio.");
+  }
   const desde = anterior.fechaVinculo;
   await verificarPares(de, desde, conexion);
   const calificaciones = await conexion
@@ -84,7 +86,9 @@ export async function copiarDocente(
         .where(eq(schema.docente.codigo, codigo))
     )
     .returning({ codigo: schema.docente.codigo });
-  if (!copia) throw new Error(`No existe el docente ${codigo}`);
+  if (!copia) {
+    throw new Error(`No existe el docente ${codigo}`);
+  }
 
   await conexion.execute(sql`
     WITH origen AS (

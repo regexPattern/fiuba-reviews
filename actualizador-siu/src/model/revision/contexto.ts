@@ -50,12 +50,16 @@ export function buscarMenciones<T extends { contenido: string }>(
 ): (T & { palabras: string[] })[] {
   const conocidas = new Set(palabras(nombre));
   const buscadas = new Set(palabras(nombreSiu).filter((p) => !conocidas.has(p)));
-  if (!buscadas.size) return [];
+  if (!buscadas.size) {
+    return [];
+  }
   return comentarios.flatMap((comentario) => {
     const encontradas = new Set<string>();
     for (const original of comentario.contenido.split(/[^\p{L}\p{N}]+/u)) {
       const normalizada = normalizarNombre(original);
-      if (normalizada.length < MIN_LARGO_PALABRA) continue;
+      if (normalizada.length < MIN_LARGO_PALABRA) {
+        continue;
+      }
       if (
         buscadas.has(normalizada) ||
         [...buscadas].some((b) => esDiminutivo(original, normalizada, b))

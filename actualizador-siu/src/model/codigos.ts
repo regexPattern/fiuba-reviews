@@ -36,7 +36,9 @@ export function planificarCodigos(
 
   const candidatas = new Map<string, MateriaRegistrada[]>();
   for (const materia of ofertadas) {
-    if (codigosRegistrados.has(materia.codigo) || candidatas.has(materia.codigo)) continue;
+    if (codigosRegistrados.has(materia.codigo) || candidatas.has(materia.codigo)) {
+      continue;
+    }
     const nombre = normalizarNombre(materia.nombre);
     candidatas.set(
       materia.codigo,
@@ -46,7 +48,9 @@ export function planificarCodigos(
 
   const reclamos = new Map<string, number>();
   for (const lista of candidatas.values()) {
-    for (const p of lista) reclamos.set(p.codigo, (reclamos.get(p.codigo) ?? 0) + 1);
+    for (const p of lista) {
+      reclamos.set(p.codigo, (reclamos.get(p.codigo) ?? 0) + 1);
+    }
   }
 
   const plan: PlanCodigos = { cambios: [], ambiguos: [], sinRegistrar: [], pendientes: [] };
@@ -88,13 +92,18 @@ export async function sincronizarCodigos(
 
   for (const cambio of cambios) {
     try {
-      if (await cambiarCodigo(cambio)) resumen.aplicados.push(cambio);
-      else resumen.fallidos.push({ ...cambio, error: "El código de origen o de destino cambió." });
+      if (await cambiarCodigo(cambio)) {
+        resumen.aplicados.push(cambio);
+      } else {
+        resumen.fallidos.push({ ...cambio, error: "El código de origen o de destino cambió." });
+      }
     } catch (error) {
       resumen.fallidos.push({ ...cambio, error: String(error) });
     }
   }
 
-  if (resumen.aplicados.length > 0) await refrescarVistas();
+  if (resumen.aplicados.length > 0) {
+    await refrescarVistas();
+  }
   return resumen;
 }

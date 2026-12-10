@@ -9,8 +9,12 @@ export function destinoReasignacion(
   valor: string,
   candidatos: Candidato[]
 ): Destino | null {
-  if (!anterior || !valor || valor === anterior.codigo) return null;
-  if (valor === DOCENTE_NUEVO) return { nombre: "el docente nuevo" };
+  if (!anterior || !valor || valor === anterior.codigo) {
+    return null;
+  }
+  if (valor === DOCENTE_NUEVO) {
+    return { nombre: "el docente nuevo" };
+  }
   return candidatos.find((c) => c.codigo === valor) ?? null;
 }
 

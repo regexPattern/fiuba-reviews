@@ -13,7 +13,9 @@ function porcentaje(probabilidad: number | undefined) {
 function Porcentaje({ puntaje, probabilidad }: { puntaje?: number; probabilidad?: number }) {
   const esIa = probabilidad !== undefined && (puntaje === undefined || probabilidad > puntaje);
   const valor = esIa ? probabilidad : puntaje;
-  if (valor === undefined) return null;
+  if (valor === undefined) {
+    return null;
+  }
   const Icono = esIa ? Sparkles : Calculator;
   return (
     <span

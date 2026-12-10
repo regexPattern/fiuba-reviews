@@ -27,11 +27,12 @@ export async function aplicarCatedras(
   { activar, crear, desactivar }: PlanCatedras,
   conexion: Conexion
 ) {
-  if (desactivar.length)
+  if (desactivar.length) {
     await conexion
       .update(schema.catedra)
       .set({ activa: false })
       .where(inArray(schema.catedra.codigo, desactivar));
+  }
   for (const { codigo, docentes } of activar) {
     await conexion
       .update(schema.catedra)

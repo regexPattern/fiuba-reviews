@@ -17,22 +17,29 @@ export function resolverRevision(
     ...codigos.ambiguos.map((m) => m.codigo),
     ...codigos.fallidos.map((c) => c.a)
   ]);
-  if (apartados.size && !apartarConflictos)
+  if (apartados.size && !apartarConflictos) {
     throw new Error("Falta apartar los conflictos de código.");
+  }
   const sinRegistrar = new Set(codigos.sinRegistrar.map((m) => m.codigo));
   const noIdentificadas = new Set(codigos.pendientes.map((m) => m.codigo));
   const vinculos = new Map<string, string>();
   for (const decision of decisiones) {
-    if (!sinRegistrar.delete(decision.codigo))
+    if (!sinRegistrar.delete(decision.codigo)) {
       throw new Error("La decisión no corresponde a una materia pendiente.");
-    if (decision.accion === "omitir") apartados.add(decision.codigo);
+    }
+    if (decision.accion === "omitir") {
+      apartados.add(decision.codigo);
+    }
     if (decision.accion === "vincular") {
-      if (!noIdentificadas.delete(decision.de))
+      if (!noIdentificadas.delete(decision.de)) {
         throw new Error("La materia sin identificar elegida no está disponible.");
+      }
       vinculos.set(decision.codigo, decision.de);
     }
   }
-  if (sinRegistrar.size) throw new Error("Faltan decisiones sobre materias sin registrar.");
+  if (sinRegistrar.size) {
+    throw new Error("Faltan decisiones sobre materias sin registrar.");
+  }
   return materias.flatMap(({ docentes, ...materia }) =>
     apartados.has(materia.codigo)
       ? []

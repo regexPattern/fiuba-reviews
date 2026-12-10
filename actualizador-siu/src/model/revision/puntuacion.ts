@@ -61,7 +61,9 @@ export function armarPedido(materia: MateriaEnRevision): PedidoPuntuacion | null
         )
       : []
   );
-  if (!pares.length) return null;
+  if (!pares.length) {
+    return null;
+  }
   return {
     materia: { codigo: materia.codigo, nombre: materia.nombre },
     docentesSiu: [...new Set(materia.catedras.flatMap((c) => c.docentes.map((d) => d.nombre)))],
@@ -126,8 +128,9 @@ export function aplicarProbabilidades(
           Number(a.candidato.codigoMateria === codigoMateria)
     );
     for (const { nombreSiu, candidato } of opciones) {
-      if (selecciones[nombreSiu] || preseleccionados[nombreSiu] || ocupados.has(candidato.codigo))
+      if (selecciones[nombreSiu] || preseleccionados[nombreSiu] || ocupados.has(candidato.codigo)) {
         continue;
+      }
       preseleccionados[nombreSiu] = candidato.codigo;
       ocupados.add(candidato.codigo);
     }

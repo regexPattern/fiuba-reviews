@@ -41,10 +41,13 @@ export function RevisionCodigos({
 
   function handleDecision(codigo: string, valor: string) {
     const siguiente = new Map(decisiones);
-    if (!valor) siguiente.delete(codigo);
-    else if (valor === "alta" || valor === "omitir")
+    if (!valor) {
+      siguiente.delete(codigo);
+    } else if (valor === "alta" || valor === "omitir") {
       siguiente.set(codigo, { codigo, accion: valor });
-    else siguiente.set(codigo, { codigo, accion: "vincular", de: valor });
+    } else {
+      siguiente.set(codigo, { codigo, accion: "vincular", de: valor });
+    }
     setDecisiones(siguiente);
   }
 
@@ -394,7 +397,9 @@ function SelectorAccion({
 }
 
 function EtiquetaAccion({ valor }: { valor: string }) {
-  if (!valor) return "Elegir acción…";
+  if (!valor) {
+    return "Elegir acción…";
+  }
   if (valor === "alta" || valor === "omitir") {
     const { texto, Icono } = ACCIONES[valor];
     return (

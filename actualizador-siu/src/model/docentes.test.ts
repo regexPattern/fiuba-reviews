@@ -146,7 +146,9 @@ describe("emparejarDocentes", () => {
       ]
     );
     const [d] = docentes;
-    if (d.estado !== "nuevo") throw new Error("Se esperaba un docente pendiente");
+    if (d.estado !== "nuevo") {
+      throw new Error("Se esperaba un docente pendiente");
+    }
     expect(d.candidatos.map((c) => c.codigo).sort()).toEqual(["token", "trigrama"]);
     expect(d.candidatos.find((c) => c.codigo === "token")?.desglose?.trigramas).toBeLessThan(0.3);
   });
@@ -156,7 +158,9 @@ describe("emparejarDocentes", () => {
     const alternativas = Array.from({ length: 6 }, (_, i) => registrado(String(i), "Pérez"));
     const [d] = emparejarDocentes("CB001", [siu("PEREZ ANA")], [anterior, ...alternativas]);
     expect(d).toMatchObject({ estado: "nuevo", anterior });
-    if (d.estado !== "nuevo") throw new Error("Se esperaba un docente pendiente");
+    if (d.estado !== "nuevo") {
+      throw new Error("Se esperaba un docente pendiente");
+    }
     expect(d.candidatos).toHaveLength(5);
     expect(d.candidatos.at(-1)).toMatchObject({ codigo: "previo", puntaje: 0 });
   });

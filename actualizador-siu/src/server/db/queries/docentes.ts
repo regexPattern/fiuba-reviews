@@ -11,7 +11,9 @@ export async function getDocentesRegistrados(
   conexion: Pick<typeof db, "select"> = db
 ) {
   const porMateria = new Map<string, DocenteRegistrado[]>(codigos.map((c) => [c, []]));
-  if (!codigos.length) return porMateria;
+  if (!codigos.length) {
+    return porMateria;
+  }
   const filas = await conexion
     .select({
       materia: schema.equivalencia.codigoMateriaPlanVigente,
@@ -64,7 +66,9 @@ export async function getDocentesRegistrados(
     for (const destino of [registrado.codigoMateria, materia]) {
       const clave = `${destino}\n${registrado.codigo}`;
       const lista = destino ? porMateria.get(destino) : undefined;
-      if (!lista || vistos.has(clave)) continue;
+      if (!lista || vistos.has(clave)) {
+        continue;
+      }
       vistos.add(clave);
       const conRol = { ...registrado, rol: roles.get(registrado.codigo) ?? null };
       lista.push(
@@ -79,7 +83,9 @@ export async function getDocentesRegistrados(
 
 async function getRolesDocentes(codigos: string[], conexion: Pick<typeof db, "select">) {
   const porDocente = new Map<string, (string | null)[]>();
-  if (!codigos.length) return new Map<string, ReturnType<typeof rolPrincipal>>();
+  if (!codigos.length) {
+    return new Map<string, ReturnType<typeof rolPrincipal>>();
+  }
   const filas = await conexion
     .select({ codigoDocente: schema.catedraDocente.codigoDocente, rol: schema.catedraDocente.rol })
     .from(schema.catedraDocente)
@@ -102,7 +108,9 @@ export async function getColegasDocentes(
   conexion: Pick<typeof db, "select"> = db
 ) {
   const porDocente = new Map<string, Omit<DocenteRegistrado, "codigoMateria">[]>();
-  if (!codigos.length) return porDocente;
+  if (!codigos.length) {
+    return porDocente;
+  }
   const colega = alias(schema.catedraDocente, "colega");
   const filas = await conexion
     .select({
@@ -123,7 +131,9 @@ export async function getColegasDocentes(
     .where(inArray(schema.catedraDocente.codigoDocente, codigos));
   for (const { codigoDocente, ...colega } of filas) {
     const lista = porDocente.get(codigoDocente) ?? [];
-    if (!lista.some((c) => c.codigo === colega.codigo)) lista.push(colega);
+    if (!lista.some((c) => c.codigo === colega.codigo)) {
+      lista.push(colega);
+    }
     porDocente.set(codigoDocente, lista);
   }
   return porDocente;
@@ -134,7 +144,9 @@ export async function getComentariosDocentes(
   conexion: Pick<typeof db, "select"> = db
 ) {
   const porDocente = new Map<string, { contenido: string }[]>();
-  if (!codigos.length) return porDocente;
+  if (!codigos.length) {
+    return porDocente;
+  }
   const filas = await conexion
     .select({
       codigoDocente: schema.comentario.codigoDocente,
@@ -205,7 +217,9 @@ export async function getRecibidoDesdeVinculo(
   conexion: Pick<typeof db, "execute"> = db
 ) {
   const porDocente = new Map<string, NonNullable<DocenteRegistrado["recibidoDesdeVinculo"]>>();
-  if (!codigos.length) return porDocente;
+  if (!codigos.length) {
+    return porDocente;
+  }
   const filas = await conexion.execute<{
     codigo: string;
     desde: string;

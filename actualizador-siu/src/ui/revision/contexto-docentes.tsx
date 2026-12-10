@@ -50,7 +50,9 @@ export function ContextoDocentes({
         );
       })
       .catch((err) => {
-        if (controlador.signal.aborted) return;
+        if (controlador.signal.aborted) {
+          return;
+        }
         setEstado({
           tipo: "error",
           mensaje: err instanceof Error ? err.message : String(err)

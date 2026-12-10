@@ -26,27 +26,39 @@ export function planificarCatedras(
     const roles = new Map<string, (string | null)[]>();
     for (const { nombre, rol } of catedra.docentes) {
       const codigo = codigos.get(normalizarNombre(nombre));
-      if (!codigo) throw new Error(`Falta resolver al docente ${nombre}.`);
+      if (!codigo) {
+        throw new Error(`Falta resolver al docente ${nombre}.`);
+      }
       roles.set(codigo, [...(roles.get(codigo) ?? []), rol]);
     }
     const firma = firmar(roles.keys());
     const previa = ofertadas.get(firma);
-    if (previa) for (const [codigo, r] of roles) previa.get(codigo)!.push(...r);
-    else ofertadas.set(firma, roles);
+    if (previa) {
+      for (const [codigo, r] of roles) {
+        previa.get(codigo)!.push(...r);
+      }
+    } else {
+      ofertadas.set(firma, roles);
+    }
   }
 
   const porFirma = new Map<string, CatedraRegistrada>();
   for (const registrada of registradas.toSorted((a, b) => Number(b.activa) - Number(a.activa))) {
     const firma = firmar(registrada.docentes);
-    if (!porFirma.has(firma)) porFirma.set(firma, registrada);
+    if (!porFirma.has(firma)) {
+      porFirma.set(firma, registrada);
+    }
   }
 
   const plan: PlanCatedras = { activar: [], crear: [], desactivar: [] };
   for (const [firma, roles] of ofertadas) {
     const docentes = [...roles].map(([codigo, r]) => ({ codigo, rol: rolPrincipal(r) }));
     const registrada = porFirma.get(firma);
-    if (registrada) plan.activar.push({ codigo: registrada.codigo, docentes });
-    else plan.crear.push({ docentes });
+    if (registrada) {
+      plan.activar.push({ codigo: registrada.codigo, docentes });
+    } else {
+      plan.crear.push({ docentes });
+    }
   }
   const activadas = new Set(plan.activar.map((c) => c.codigo));
   plan.desactivar = registradas

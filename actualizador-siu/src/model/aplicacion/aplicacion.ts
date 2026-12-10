@@ -70,13 +70,16 @@ export function planificarMateria(
   const codigoEnBase = decision?.accion === "vincular" ? decision.de : materia.codigo;
   const docentes = materia.docentes.map((docente): AccionDocente => {
     const { nombreSiu } = docente;
-    if (docente.estado === "registrado")
+    if (docente.estado === "registrado") {
       return { tipo: "mantener", nombreSiu, codigo: docente.docente.codigo };
+    }
 
     const valor = elegidos[nombreSiu];
-    if (!valor) throw new RevisionIncompleta(`Falta resolver a ${nombreSiu}.`);
+    if (!valor) {
+      throw new RevisionIncompleta(`Falta resolver a ${nombreSiu}.`);
+    }
     const { anterior } = docente;
-    if (anterior?.codigo === valor)
+    if (anterior?.codigo === valor) {
       return anterior.nombreSiu === nombreSiu
         ? { tipo: "mantener", nombreSiu, codigo: valor }
         : {
@@ -85,6 +88,7 @@ export function planificarMateria(
             codigo: valor,
             nombreSiuAnterior: anterior.nombreSiu ?? nombreSiu
           };
+    }
 
     const desvinculo = anterior?.nombreSiu
       ? {
@@ -95,12 +99,15 @@ export function planificarMateria(
       : undefined;
     if (valor === DOCENTE_NUEVO) {
       const nombre = nombres[nombreSiu];
-      if (!nombre) throw new RevisionIncompleta(`Falta el nombre de ${nombreSiu}.`);
+      if (!nombre) {
+        throw new RevisionIncompleta(`Falta el nombre de ${nombreSiu}.`);
+      }
       return { tipo: "alta", nombreSiu, nombre, desvinculo };
     }
     const candidato = docente.candidatos.find((c) => c.codigo === valor);
-    if (!candidato)
+    if (!candidato) {
       throw new RevisionIncompleta(`${nombreSiu} tiene un docente que no es candidato.`);
+    }
     return {
       tipo: candidato.codigoMateria === codigoEnBase ? "vincular" : "copiar",
       nombreSiu,
@@ -110,8 +117,9 @@ export function planificarMateria(
   });
 
   const codigos = docentes.flatMap((d) => ("codigo" in d ? [d.codigo] : []));
-  if (new Set(codigos).size !== codigos.length)
+  if (new Set(codigos).size !== codigos.length) {
     throw new RevisionIncompleta(`En ${materia.codigo} hay un docente elegido dos veces.`);
+  }
 
   return {
     codigo: materia.codigo,
@@ -153,9 +161,10 @@ export function verificarPlan(plan: PlanMateria, disponibles: DocenteRegistrado[
                 !porCodigo.get(accion.codigo)!.estaCopiado
               : true;
     const desvinculo = "desvinculo" in accion ? accion.desvinculo : undefined;
-    if (!esValida || (desvinculo && !propio(desvinculo.codigo, desvinculo.nombreSiu)))
+    if (!esValida || (desvinculo && !propio(desvinculo.codigo, desvinculo.nombreSiu))) {
       throw new ConflictoAplicacion(
         `${accion.nombreSiu} en ${plan.codigo}: el docente cambió en la base desde que se preparó la revisión.`
       );
+    }
   }
 }

@@ -25,7 +25,9 @@ const REGLAS_ROL: [RegExp, Rol][] = [
 ];
 
 export function mapearRol(rolSiu: string | null): Rol | null {
-  if (!rolSiu) return null;
+  if (!rolSiu) {
+    return null;
+  }
   const rol = normalizarNombre(rolSiu).toLocaleLowerCase("es");
   return REGLAS_ROL.find(([regla]) => regla.test(rol))?.[1] ?? null;
 }
@@ -112,15 +114,23 @@ function trigramas(texto: string) {
   const resultado = new Set<string>();
   for (const palabra of palabrasNombre(texto)) {
     const rellena = `  ${palabra} `;
-    for (let i = 0; i + 3 <= rellena.length; i++) resultado.add(rellena.slice(i, i + 3));
+    for (let i = 0; i + 3 <= rellena.length; i++) {
+      resultado.add(rellena.slice(i, i + 3));
+    }
   }
   return resultado;
 }
 
 function similitud(a: Set<string>, b: Set<string>) {
-  if (a.size === 0 || b.size === 0) return 0;
+  if (a.size === 0 || b.size === 0) {
+    return 0;
+  }
   let comunes = 0;
-  for (const t of a) if (b.has(t)) comunes++;
+  for (const t of a) {
+    if (b.has(t)) {
+      comunes++;
+    }
+  }
   return comunes / (a.size + b.size - comunes);
 }
 
@@ -148,7 +158,9 @@ export function emparejarDocentes(
   for (const { nombre, rol } of docentesSiu) {
     const clave = normalizarNombre(nombre);
     const docente = porNombre.get(clave) ?? { nombreSiu: nombre, rolesSiu: [] };
-    if (rol && !docente.rolesSiu.includes(rol)) docente.rolesSiu.push(rol);
+    if (rol && !docente.rolesSiu.includes(rol)) {
+      docente.rolesSiu.push(rol);
+    }
     porNombre.set(clave, docente);
   }
 
@@ -159,18 +171,26 @@ export function emparejarDocentes(
   );
   const emparejados = new Map<string, DocenteRegistrado>();
   for (const { docente, clave } of propios) {
-    if (porNombre.has(clave)) emparejados.set(clave, docente);
+    if (porNombre.has(clave)) {
+      emparejados.set(clave, docente);
+    }
   }
   const usados = new Set([...emparejados.values()].map((d) => d.codigo));
   const sinEmparejar = [...porNombre.keys()].filter((clave) => !emparejados.has(clave));
   for (const { docente, clave } of propios) {
-    if (usados.has(docente.codigo)) continue;
+    if (usados.has(docente.codigo)) {
+      continue;
+    }
     const [actual, ...otros] = sinEmparejar.filter((c) => esRecorte(clave, c));
-    if (!actual || otros.length) continue;
+    if (!actual || otros.length) {
+      continue;
+    }
     const rivales = propios.filter(
       (p) => p.docente !== docente && !usados.has(p.docente.codigo) && esRecorte(p.clave, actual)
     );
-    if (rivales.length) continue;
+    if (rivales.length) {
+      continue;
+    }
     emparejados.set(actual, docente);
     usados.add(docente.codigo);
   }
@@ -182,8 +202,9 @@ export function emparejarDocentes(
       anterior?.nombreSiu &&
       normalizarNombre(anterior.nombreSiu) === clave &&
       palabrasNombre(anterior.nombre).some((p) => palabras.has(p) && esPalabraDistintiva(p))
-    )
+    ) {
       return { nombreSiu, rol, rolesSiu, estado: "registrado", docente: anterior };
+    }
     return { nombreSiu, rol, rolesSiu, estado: "nuevo", anterior, candidatos: [] };
   });
   const pendientes = todos.filter(
@@ -213,8 +234,9 @@ export function emparejarDocentes(
             !comunes &&
             trigramas < MIN_PUNTAJE_CANDIDATO &&
             docente.codigo !== d.anterior?.codigo
-          )
+          ) {
             return [];
+          }
           const cobertura = comunes / Math.max(1, palabras.size, tokens.size);
           const colegas = buscarColegas(
             d.nombreSiu,
@@ -240,7 +262,9 @@ export function emparejarDocentes(
         );
       const candidatos = ordenados.slice(0, MAX_CANDIDATOS);
       const anterior = ordenados.find((c) => c.codigo === d.anterior?.codigo);
-      if (anterior && !candidatos.includes(anterior)) candidatos[MAX_CANDIDATOS - 1] = anterior;
+      if (anterior && !candidatos.includes(anterior)) {
+        candidatos[MAX_CANDIDATOS - 1] = anterior;
+      }
       return [d.nombreSiu, { ...d, candidatos }] as const;
     })
   );
@@ -250,7 +274,9 @@ export function emparejarDocentes(
 export type MotivoRevision = "recortado" | "nombre-distinto" | "sin-vinculo";
 
 export function motivoRevision(docente: Pendiente): MotivoRevision {
-  if (!docente.anterior) return "sin-vinculo";
+  if (!docente.anterior) {
+    return "sin-vinculo";
+  }
   return normalizarNombre(docente.anterior.nombreSiu ?? "") === normalizarNombre(docente.nombreSiu)
     ? "nombre-distinto"
     : "recortado";
@@ -260,7 +286,9 @@ export type CambioRol = { nombreSiu: string; anterior: Rol; actual: Rol };
 
 export function cambiosDeRol(docentes: DocenteEmparejado[]): CambioRol[] {
   return docentes.flatMap((d) => {
-    if (d.estado !== "registrado") return [];
+    if (d.estado !== "registrado") {
+      return [];
+    }
     const anterior = d.docente.rol;
     return anterior && d.rol && anterior !== d.rol
       ? [{ nombreSiu: d.nombreSiu, anterior, actual: d.rol }]
@@ -280,19 +308,21 @@ export function razonesCandidato(candidato: Candidato, pendiente?: Pendiente): R
   const anterior = pendiente?.anterior;
   const razones: Razon[] = [];
   const colegas = candidato.colegas ?? [];
-  if (colegas.length)
+  if (colegas.length) {
     razones.push({
       tipo: "catedra",
       texto: `Comparte cátedra con ${colegas.length === 1 ? "1 docente" : `${colegas.length} docentes`}`,
       detalle: colegas.join(", ")
     });
-  if (candidato.nombreSiu)
+  }
+  if (candidato.nombreSiu) {
     razones.push(
       candidato.codigo === anterior?.codigo
         ? { tipo: "anterior", texto: `Vinculado antes a "${candidato.nombreSiu}"` }
         : { tipo: "vinculado", texto: `Ya vinculado a "${candidato.nombreSiu}"` }
     );
-  if (pendiente && candidato.codigo === anterior?.codigo)
+  }
+  if (pendiente && candidato.codigo === anterior?.codigo) {
     razones.push(
       motivoRevision(pendiente) === "recortado"
         ? {
@@ -306,6 +336,7 @@ export function razonesCandidato(candidato: Candidato, pendiente?: Pendiente): R
             detalle: `El vínculo con "${pendiente.nombreSiu}" es exacto, pero "${candidato.nombre}" no comparte con él ninguna palabra que no sea una partícula o muy corta.`
           }
     );
+  }
   return razones;
 }
 
@@ -315,7 +346,9 @@ export function buscarColegas(
   docentes: DocenteEmparejado[],
   colegasBase: Omit<DocenteRegistrado, "codigoMateria">[]
 ): string[] {
-  if (!colegasBase.length) return [];
+  if (!colegasBase.length) {
+    return [];
+  }
   const propio = normalizarNombre(nombreSiu);
   const conocidos = new Set(
     colegasBase.flatMap((c) => [
@@ -333,7 +366,9 @@ export function buscarColegas(
   companeros.delete(propio);
   return docentes.flatMap((d) => {
     const clave = normalizarNombre(d.nombreSiu);
-    if (!companeros.has(clave)) return [];
+    if (!companeros.has(clave)) {
+      return [];
+    }
     const previo = d.estado === "registrado" ? d.docente : d.anterior;
     const esColega =
       conocidos.has(`siu:${clave}`) ||

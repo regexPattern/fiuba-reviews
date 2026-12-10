@@ -9,7 +9,9 @@ export async function POST(request: Request) {
     return Response.json({ mensaje: "Se esperaba JSON." }, { status: 415 });
   }
   const pedido = SchemaPedidoPuntuacion.safeParse(await request.json().catch(() => null));
-  if (!pedido.success) return Response.json({ mensaje: "Pedido inválido." }, { status: 400 });
+  if (!pedido.success) {
+    return Response.json({ mensaje: "Pedido inválido." }, { status: 400 });
+  }
   try {
     return Response.json({ probabilidades: await puntuarPares(pedido.data, asistente) });
   } catch (err) {

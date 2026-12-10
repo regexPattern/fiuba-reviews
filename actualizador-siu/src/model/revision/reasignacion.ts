@@ -42,7 +42,9 @@ export function planificarReasignacion(
   const propios = disponibles.filter((d) => d.codigoMateria === anterior.codigoMateria);
   const nombre = normalizarNombre(nombreSiu);
   const titulares = propios.filter((d) => {
-    if (!d.nombreSiu) return false;
+    if (!d.nombreSiu) {
+      return false;
+    }
     const alias = normalizarNombre(d.nombreSiu);
     return alias === nombre || esRecorte(alias, nombre);
   });
