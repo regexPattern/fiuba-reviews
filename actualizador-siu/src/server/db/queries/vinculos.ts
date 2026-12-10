@@ -1,4 +1,5 @@
 import "server-only";
+import type { NombreGenerado } from "@/model/aplicacion/aplicacion";
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { ConflictoReasignacion } from "@/model/revision/reasignacion";
 import { schema, type Transaccion } from "@/server/db";
@@ -16,7 +17,7 @@ async function verificarPares(codigo: string, desde: string | null, conexion: Tr
   }
 }
 
-export async function vincularDocente(
+export async function transferirVinculo(
   { nombreSiu, de, a }: { nombreSiu: string; de: string; a: string },
   conexion: Transaccion
 ) {
@@ -115,4 +116,35 @@ export async function copiarDocente(
     WHERE c.codigo_docente = ${codigo}
   `);
   return copia.codigo;
+}
+
+export async function darDeAltaDocente(
+  { nombres, apellidos }: NombreGenerado,
+  codigoMateria: string,
+  conexion: Transaccion
+) {
+  const [alta] = await conexion
+    .insert(schema.docente)
+    .values({ nombre: apellidos, nombres: nombres.trim() || null, apellidos, codigoMateria })
+    .returning({ codigo: schema.docente.codigo });
+  return alta!.codigo;
+}
+
+export async function vincularDocente(codigo: string, nombreSiu: string, conexion: Transaccion) {
+  await conexion
+    .update(schema.docente)
+    .set({ nombreSiu, fechaVinculo: sql`now()` })
+    .where(eq(schema.docente.codigo, codigo));
+}
+
+/** Actualiza el nombre del SIU sin tocar la fecha del vínculo, porque es el mismo docente. */
+export async function revincularDocente(codigo: string, nombreSiu: string, conexion: Transaccion) {
+  await conexion.update(schema.docente).set({ nombreSiu }).where(eq(schema.docente.codigo, codigo));
+}
+
+export async function desvincularDocente(codigo: string, conexion: Transaccion) {
+  await conexion
+    .update(schema.docente)
+    .set({ nombreSiu: null, fechaVinculo: null })
+    .where(eq(schema.docente.codigo, codigo));
 }

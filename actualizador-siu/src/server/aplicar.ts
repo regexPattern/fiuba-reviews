@@ -1,15 +1,12 @@
 "use server";
 
-import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   ConflictoAplicacion,
   SchemaPlanMateria,
-  verificarPlan,
   type PlanMateria
 } from "@/model/aplicacion/aplicacion";
-import { planificarCatedras } from "@/model/aplicacion/catedras";
-import { normalizarNombre } from "@/model/nombres";
+import { aplicarMateria, type DependenciasAplicacion } from "@/model/aplicacion/ejecucion";
 import { ConflictoReasignacion } from "@/model/revision/reasignacion";
 import { aplicarCatedras, getCatedrasRegistradas } from "@/server/db/queries/catedras";
 import { getDocentesRegistrados } from "@/server/db/queries/docentes";
@@ -19,85 +16,37 @@ import {
   marcarActualizacion,
   refrescarVistas
 } from "@/server/db/queries/materias";
-import { copiarDocente, vincularDocente } from "@/server/db/queries/vinculos";
-import { db, schema, type Transaccion } from "./db";
+import {
+  copiarDocente,
+  darDeAltaDocente,
+  desvincularDocente,
+  revincularDocente,
+  transferirVinculo,
+  vincularDocente
+} from "@/server/db/queries/vinculos";
+import { db, type Transaccion } from "./db";
 import { logger } from "./logger";
 
 const log = logger.child({ scope: "aplicacion" });
 
-async function aplicarMateria(plan: PlanMateria, tx: Transaccion) {
-  const { codigo } = plan;
-  if (plan.esAlta) {
-    await darDeAltaMateria({ codigo, nombre: plan.nombre }, plan.carreras, tx);
-  } else if (plan.codigoEnBase !== codigo) {
-    const cambio = { de: plan.codigoEnBase, a: codigo, nombre: plan.nombre };
-    if (!(await cambiarCodigoMateria(cambio, tx))) {
-      throw new ConflictoAplicacion(`No se pudo pasar ${cambio.de} a ${codigo}.`);
-    }
-  }
-  verificarPlan(plan, (await getDocentesRegistrados([codigo], tx)).get(codigo) ?? []);
-
-  for (const accion of plan.docentes) {
-    if ("desvinculo" in accion && accion.desvinculo && !accion.desvinculo.mover) {
-      await tx
-        .update(schema.docente)
-        .set({ nombreSiu: null, fechaVinculo: null })
-        .where(eq(schema.docente.codigo, accion.desvinculo.codigo));
-    }
-  }
-
-  const codigos = new Map<string, string>();
-  for (const accion of plan.docentes) {
-    const { nombreSiu } = accion;
-    let destino: string;
-    if (accion.tipo === "mantener") {
-      codigos.set(normalizarNombre(nombreSiu), accion.codigo);
-      continue;
-    }
-    if (accion.tipo === "revincular") {
-      await tx
-        .update(schema.docente)
-        .set({ nombreSiu })
-        .where(eq(schema.docente.codigo, accion.codigo));
-      codigos.set(normalizarNombre(nombreSiu), accion.codigo);
-      continue;
-    }
-    if (accion.tipo === "vincular") {
-      destino = accion.codigo;
-    } else if (accion.tipo === "copiar") {
-      destino = await copiarDocente({ codigo: accion.codigo, codigoMateria: codigo }, tx);
-    } else {
-      const { nombres, apellidos } = accion.nombre;
-      const [alta] = await tx
-        .insert(schema.docente)
-        .values({
-          nombre: apellidos,
-          nombres: nombres.trim() || null,
-          apellidos,
-          codigoMateria: codigo
-        })
-        .returning({ codigo: schema.docente.codigo });
-      destino = alta!.codigo;
-    }
-    if (accion.desvinculo?.mover) {
-      await vincularDocente({ nombreSiu, de: accion.desvinculo.codigo, a: destino }, tx);
-    } else {
-      await tx
-        .update(schema.docente)
-        .set({ nombreSiu, fechaVinculo: sql`now()` })
-        .where(eq(schema.docente.codigo, destino));
-    }
-    codigos.set(normalizarNombre(nombreSiu), destino);
-  }
-
-  const catedras = planificarCatedras(
-    plan.catedras,
-    codigos,
-    await getCatedrasRegistradas(codigo, tx)
-  );
-  await aplicarCatedras(codigo, catedras, tx);
-  await marcarActualizacion(codigo, plan.cuatrimestre, tx);
-  return catedras;
+function dependenciasAplicacion(tx: Transaccion): DependenciasAplicacion {
+  return {
+    darDeAltaMateria: (materia, carreras) => darDeAltaMateria(materia, carreras, tx),
+    cambiarCodigoMateria: (cambio) => cambiarCodigoMateria(cambio, tx),
+    getDocentesRegistrados: async (codigo) =>
+      (await getDocentesRegistrados([codigo], tx)).get(codigo) ?? [],
+    darDeAltaDocente: (nombre, codigoMateria) => darDeAltaDocente(nombre, codigoMateria, tx),
+    copiarDocente: (codigo, codigoMateria) => copiarDocente({ codigo, codigoMateria }, tx),
+    vincularDocente: (codigo, nombreSiu) => vincularDocente(codigo, nombreSiu, tx),
+    revincularDocente: (codigo, nombreSiu) => revincularDocente(codigo, nombreSiu, tx),
+    desvincularDocente: (codigo) => desvincularDocente(codigo, tx),
+    transferirVinculo: async (transferencia) => {
+      await transferirVinculo(transferencia, tx);
+    },
+    getCatedrasRegistradas: (codigo) => getCatedrasRegistradas(codigo, tx),
+    aplicarCatedras: (codigo, plan) => aplicarCatedras(codigo, plan, tx),
+    marcarActualizacion: (codigo, cuatrimestre) => marcarActualizacion(codigo, cuatrimestre, tx)
+  };
 }
 
 export async function aplicarRevision(planes: PlanMateria[]) {
@@ -115,8 +64,9 @@ export async function aplicarRevision(planes: PlanMateria[]) {
           catedrasActivadas: 0,
           catedrasDesactivadas: 0
         };
+        const dependencias = dependenciasAplicacion(tx);
         for (const plan of datos.data) {
-          const catedras = await aplicarMateria(plan, tx);
+          const catedras = await aplicarMateria(plan, dependencias);
           resumen.materias++;
           resumen.catedrasCreadas += catedras.crear.length;
           resumen.catedrasActivadas += catedras.activar.length;
