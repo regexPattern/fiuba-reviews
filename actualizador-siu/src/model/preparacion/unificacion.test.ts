@@ -1,10 +1,11 @@
-import type { ComisionOfertada } from "@/model/ofertas";
+import type { ComisionOfertada, OfertaMateria } from "@/model/ofertas";
 import type { Clase, Comision, Materia, Oferta, Subcomision } from "@fiuba-reviews/parser-siu";
 import { describe, expect, it } from "vitest";
 import {
   agruparCatedras,
   determinarResolucion,
   esCuatrimestral,
+  juntarSubcomisiones,
   quitarCoordinadores,
   unificarOfertas,
   type OfertaCuatrimestral
@@ -31,10 +32,6 @@ function clase(dia: string): Clase {
   return { tipo: "Teórica", dia, inicio: "19:00", fin: "22:00", aula: null };
 }
 
-function ofertaDeVerano(carrera: string, anio: number, materias: Materia[]): Oferta {
-  return { carrera, cuatrimestre: { numero: "verano", anio }, materias };
-}
-
 function oferta(
   carrera: string,
   cuatrimestre: `${1 | 2}C${number}`,
@@ -42,6 +39,10 @@ function oferta(
 ): OfertaCuatrimestral {
   const [numero, anio] = cuatrimestre.split("C").map(Number);
   return { carrera, cuatrimestre: { numero: numero === 1 ? 1 : 2, anio: anio! }, materias };
+}
+
+function ofertaDeVerano(carrera: string, anio: number, materias: Materia[]): Oferta {
+  return { carrera, cuatrimestre: { numero: "verano", anio }, materias };
 }
 
 function ofertada(carrera: string, comision: Comision): ComisionOfertada {
@@ -53,96 +54,22 @@ function materia(codigo: string, comisiones: Comision[]): Materia {
 }
 
 describe("esCuatrimestral", () => {
-  it("incluye las ofertas de cuatrimestres regulares y descarta las de cursos de verano", () => {
-    const primero = oferta("Informática", "1C2027", []);
-    const segundo = oferta("Informática", "2C2026", []);
-    const verano = ofertaDeVerano("Informática", 2027, []);
-
-    expect([primero, verano, segundo].filter(esCuatrimestral)).toEqual([primero, segundo]);
+  it("considera cuatrimestrales al primer y al segundo cuatrimestre, pero no a los cursos de verano", () => {
+    expect(esCuatrimestral(oferta("Informática", "1C2027", []))).toBe(true);
+    expect(esCuatrimestral(oferta("Informática", "2C2026", []))).toBe(true);
+    expect(esCuatrimestral(ofertaDeVerano("Informática", 2027, []))).toBe(false);
   });
 });
 
-describe("unificarOfertas", () => {
-  it("se queda con la oferta más reciente de cada materia", () => {
-    const materias = unificarOfertas([
-      oferta("Informática", "2C2026", [materia("CB002", [comision("CURSO 2", ["B"])])]),
-      oferta("Civil", "1C2026", [
-        materia("CB002", [comision("CURSO 1", ["A"])]),
-        materia("CB001", [comision("CURSO 1", ["C"])])
-      ]),
-      oferta("Química", "2C2025", [materia("CB002", [comision("CURSO 0", ["Z"])])])
-    ]);
+describe("juntarSubcomisiones", () => {
+  it("suma a la comisión los docentes y las clases de sus subcomisiones", () => {
+    const juntada = juntarSubcomisiones(
+      comision("CURSO 01", ["A"], [subcomision("CURSO 01A", ["B"], ["Lunes"])])
+    );
 
-    expect(materias.map((m) => [m.codigo, m.cuatrimestre, m.carreras])).toEqual([
-      ["CB001", { numero: 1, anio: 2026 }, ["Civil"]],
-      ["CB002", { numero: 2, anio: 2026 }, ["Informática"]]
-    ]);
-    expect(materias[1]?.comisiones.map((c) => c.nombre)).toEqual(["CURSO 2"]);
-  });
-
-  it("descarta las comisiones de cuatrimestres anteriores aunque aparezcan después", () => {
-    const [materiaUnificada] = unificarOfertas([
-      oferta("Petróleo", "1C2026", [materia("CB002", [comision("CURSO 1", ["A"])])]),
-      oferta("Petróleo", "2C2025", [materia("CB002", [comision("CURSO 9", ["Z"])])])
-    ]);
-
-    expect(materiaUnificada?.comisiones.map((c) => c.nombre)).toEqual(["CURSO 1"]);
-    expect(materiaUnificada?.carreras).toEqual(["Petróleo"]);
-  });
-
-  it("descarta las comisiones de otras carreras de un cuatrimestre anterior aunque tengan más cátedras", () => {
-    const [materiaUnificada] = unificarOfertas([
-      oferta("Civil", "1C2026", [
-        materia(
-          "CB002",
-          ["A", "B", "C", "D", "E", "F", "G", "H"].map((d, i) => comision(`CURSO ${i}`, [d]))
-        )
-      ]),
-      oferta("Informática", "2C2026", [
-        materia("CB002", [comision("CURSO 1", ["A"]), comision("CURSO 2", ["B"])])
-      ])
-    ]);
-
-    expect(materiaUnificada?.cuatrimestre).toEqual({ numero: 2, anio: 2026 });
-    expect(materiaUnificada?.carreras).toEqual(["Informática"]);
-    expect(materiaUnificada?.comisiones.map((c) => [c.nombre, c.carrera])).toEqual([
-      ["CURSO 1", "Informática"],
-      ["CURSO 2", "Informática"]
-    ]);
-  });
-
-  it("junta las comisiones de las carreras que ofrecen la materia en el mismo cuatrimestre", () => {
-    const [materiaUnificada] = unificarOfertas([
-      oferta("Civil", "1C2026", [
-        materia("CB002", [comision("CURSO 1", ["A"]), comision("CURSO 2", ["B"])])
-      ]),
-      oferta("Química", "1C2026", [materia("CB002", [comision("CURSO 2", ["C"])])])
-    ]);
-
-    expect(materiaUnificada?.carreras).toEqual(["Civil", "Química"]);
-    expect(materiaUnificada?.comisiones.map((c) => [c.nombre, c.carrera])).toEqual([
-      ["CURSO 1", "Civil"],
-      ["CURSO 2", "Civil"],
-      ["CURSO 2", "Química"]
-    ]);
-  });
-
-  it("junta las subcomisiones de cada comisión", () => {
-    const [materiaUnificada] = unificarOfertas([
-      oferta("Informática", "2C2026", [
-        materia("TA048", [
-          comision(
-            "CURSO 01",
-            [],
-            [subcomision("CURSO 01A", ["B"]), subcomision("CURSO 01", ["A"])]
-          )
-        ])
-      ])
-    ]);
-
-    expect(
-      materiaUnificada?.comisiones.map((c) => [c.nombre, c.docentes.map((d) => d.nombre)])
-    ).toEqual([["CURSO 01", ["B", "A"]]]);
+    expect(juntada.docentes.map((d) => d.nombre)).toEqual(["A", "B"]);
+    expect(juntada.clases.map((c) => c.dia)).toEqual(["Lunes"]);
+    expect(juntada.subcomisiones).toEqual([]);
   });
 });
 
@@ -269,27 +196,27 @@ describe("agruparCatedras", () => {
 });
 
 describe("determinarResolucion", () => {
-  function resolver(...ofertas: OfertaCuatrimestral[]) {
-    const [materiaUnificada] = unificarOfertas(ofertas);
-    return materiaUnificada && determinarResolucion(materiaUnificada);
+  function resolver(...comisiones: ComisionOfertada[]) {
+    const materiaUnificada: OfertaMateria = {
+      codigo: "CB002",
+      nombre: "Materia CB002",
+      cuatrimestre: { numero: 1, anio: 2026 },
+      carreras: [...new Set(comisiones.map((c) => c.carrera))],
+      comisiones
+    };
+    return determinarResolucion(materiaUnificada);
   }
 
-  it("toma la oferta más reciente si la ofrece una sola carrera en ese cuatrimestre", () => {
-    expect(
-      resolver(
-        oferta("Civil", "2C2026", [materia("CB002", [comision("CURSO 1", ["A"])])]),
-        oferta("Química", "1C2026", [materia("CB002", [comision("CURSO 1", ["B"])])])
-      )
-    ).toBe("oferta-mas-reciente");
+  it("toma la oferta más reciente si la materia la ofrece una sola carrera", () => {
+    expect(resolver(ofertada("Civil", comision("CURSO 1", ["A"])))).toBe("oferta-mas-reciente");
   });
 
   it("indica que coinciden si todas las carreras ven las mismas cátedras", () => {
     expect(
       resolver(
-        oferta("Civil", "1C2026", [
-          materia("CB002", [comision("CURSO 1", ["A"]), comision("CONDICIONALES", ["A", "B"])])
-        ]),
-        oferta("Química", "1C2026", [materia("CB002", [comision("CURSO 7", ["A"])])])
+        ofertada("Civil", comision("CURSO 1", ["A"])),
+        ofertada("Civil", comision("CONDICIONALES", ["A", "B"])),
+        ofertada("Química", comision("CURSO 7", ["A"]))
       )
     ).toBe("coincidentes");
   });
@@ -297,10 +224,9 @@ describe("determinarResolucion", () => {
   it("indica una unión si las carreras ven cátedras distintas", () => {
     expect(
       resolver(
-        oferta("Civil", "1C2026", [
-          materia("CB002", [comision("CURSO 1", ["A"]), comision("CURSO 2", ["B"])])
-        ]),
-        oferta("Química", "1C2026", [materia("CB002", [comision("CURSO 1", ["A"])])])
+        ofertada("Civil", comision("CURSO 1", ["A"])),
+        ofertada("Civil", comision("CURSO 2", ["B"])),
+        ofertada("Química", comision("CURSO 1", ["A"]))
       )
     ).toBe("union");
   });
@@ -308,9 +234,92 @@ describe("determinarResolucion", () => {
   it("indica discrepancias si una comisión tiene docentes distintos según la carrera", () => {
     expect(
       resolver(
-        oferta("Civil", "1C2026", [materia("CB002", [comision("CURSO 1", ["A"])])]),
-        oferta("Química", "1C2026", [materia("CB002", [comision("CURSO 1", ["A", "B"])])])
+        ofertada("Civil", comision("CURSO 1", ["A"])),
+        ofertada("Química", comision("CURSO 1", ["A", "B"]))
       )
     ).toBe("discrepancias");
+  });
+});
+
+describe("unificarOfertas", () => {
+  it("junta las comisiones de las carreras que ofrecen la materia en el mismo cuatrimestre", () => {
+    const [materiaUnificada] = unificarOfertas([
+      oferta("Civil", "1C2026", [
+        materia("CB002", [comision("CURSO 1", ["A"]), comision("CURSO 2", ["B"])])
+      ]),
+      oferta("Química", "1C2026", [materia("CB002", [comision("CURSO 2", ["C"])])])
+    ]);
+
+    expect(materiaUnificada?.carreras).toEqual(["Civil", "Química"]);
+    expect(materiaUnificada?.comisiones.map((c) => [c.nombre, c.carrera])).toEqual([
+      ["CURSO 1", "Civil"],
+      ["CURSO 2", "Civil"],
+      ["CURSO 2", "Química"]
+    ]);
+  });
+
+  it("se queda con la oferta más reciente de cada materia", () => {
+    const materias = unificarOfertas([
+      oferta("Informática", "2C2026", [materia("CB002", [comision("CURSO 2", ["B"])])]),
+      oferta("Civil", "1C2026", [
+        materia("CB002", [comision("CURSO 1", ["A"])]),
+        materia("CB001", [comision("CURSO 1", ["C"])])
+      ]),
+      oferta("Química", "2C2025", [materia("CB002", [comision("CURSO 0", ["Z"])])])
+    ]);
+
+    expect(materias.map((m) => [m.codigo, m.cuatrimestre, m.carreras])).toEqual([
+      ["CB001", { numero: 1, anio: 2026 }, ["Civil"]],
+      ["CB002", { numero: 2, anio: 2026 }, ["Informática"]]
+    ]);
+    expect(materias[1]?.comisiones.map((c) => c.nombre)).toEqual(["CURSO 2"]);
+  });
+
+  it("descarta las comisiones de cuatrimestres anteriores aunque aparezcan después", () => {
+    const [materiaUnificada] = unificarOfertas([
+      oferta("Petróleo", "1C2026", [materia("CB002", [comision("CURSO 1", ["A"])])]),
+      oferta("Petróleo", "2C2025", [materia("CB002", [comision("CURSO 9", ["Z"])])])
+    ]);
+
+    expect(materiaUnificada?.comisiones.map((c) => c.nombre)).toEqual(["CURSO 1"]);
+    expect(materiaUnificada?.carreras).toEqual(["Petróleo"]);
+  });
+
+  it("descarta las comisiones de otras carreras de un cuatrimestre anterior aunque tengan más cátedras", () => {
+    const [materiaUnificada] = unificarOfertas([
+      oferta("Civil", "1C2026", [
+        materia(
+          "CB002",
+          ["A", "B", "C", "D", "E", "F", "G", "H"].map((d, i) => comision(`CURSO ${i}`, [d]))
+        )
+      ]),
+      oferta("Informática", "2C2026", [
+        materia("CB002", [comision("CURSO 1", ["A"]), comision("CURSO 2", ["B"])])
+      ])
+    ]);
+
+    expect(materiaUnificada?.cuatrimestre).toEqual({ numero: 2, anio: 2026 });
+    expect(materiaUnificada?.carreras).toEqual(["Informática"]);
+    expect(materiaUnificada?.comisiones.map((c) => [c.nombre, c.carrera])).toEqual([
+      ["CURSO 1", "Informática"],
+      ["CURSO 2", "Informática"]
+    ]);
+  });
+
+  it("junta las subcomisiones y quita los coordinadores de cada comisión", () => {
+    const conCoordinador: Comision = {
+      ...comision("CURSO 01", ["A"], [subcomision("CURSO 01A", ["B"])]),
+      docentes: [
+        { nombre: "A", rol: null },
+        { nombre: "C", rol: "Coordinador/a" }
+      ]
+    };
+    const [materiaUnificada] = unificarOfertas([
+      oferta("Informática", "2C2026", [materia("TA048", [conCoordinador])])
+    ]);
+
+    expect(
+      materiaUnificada?.comisiones.map((c) => [c.nombre, c.docentes.map((d) => d.nombre)])
+    ).toEqual([["CURSO 01", ["A", "B"]]]);
   });
 });
