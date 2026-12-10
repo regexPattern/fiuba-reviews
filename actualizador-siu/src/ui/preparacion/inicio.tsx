@@ -13,7 +13,7 @@ export function Inicio({
 }) {
   return (
     <main className="mx-auto w-full max-w-4xl space-y-4 px-6 pt-8">
-      <header className="space-y-1">
+      <div className="space-y-1">
         <h1 className="text-2xl/8 font-medium tracking-tight">
           Actualizador de oferta de comisiones
         </h1>
@@ -24,7 +24,8 @@ export function Inicio({
           con los que ya están registrados. Además, les asigna su código del SIU a las materias que
           todavía están sin identificar desde Dolly y las versiones anteriores de FIUBA Reviews.
         </p>
-      </header>
+      </div>
+
       <button
         type="button"
         disabled={estaPreparando}
@@ -42,6 +43,7 @@ export function Inicio({
           alternativo="Preparando…"
         />
       </button>
+
       {error && (
         <p role="alert" className="flex items-start gap-2 text-sm text-red-700">
           <AlertCircle size={18} aria-hidden="true" className="mt-px shrink-0" />
