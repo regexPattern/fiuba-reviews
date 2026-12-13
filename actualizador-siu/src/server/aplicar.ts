@@ -3,8 +3,8 @@
 import { z } from "zod";
 import {
   ConflictoAplicacion,
-  SchemaPlanMateria,
-  type PlanMateria
+  SchemaPlanificacionMateria,
+  type PlanificacionMateria
 } from "@/model/aplicacion/aplicacion";
 import { aplicarMateria, type DependenciasAplicacion } from "@/model/aplicacion/ejecucion";
 import { ConflictoReasignacion } from "@/model/revision/reasignacion";
@@ -44,13 +44,13 @@ function dependenciasAplicacion(tx: Transaccion): DependenciasAplicacion {
       await transferirVinculo(transferencia, tx);
     },
     getCatedrasRegistradas: (codigo) => getCatedrasRegistradas(codigo, tx),
-    aplicarCatedras: (codigo, plan) => aplicarCatedras(codigo, plan, tx),
+    aplicarCatedras: (codigo, planificacion) => aplicarCatedras(codigo, planificacion, tx),
     marcarActualizacion: (codigo, cuatrimestre) => marcarActualizacion(codigo, cuatrimestre, tx)
   };
 }
 
-export async function aplicarRevision(planes: PlanMateria[]) {
-  const datos = z.array(SchemaPlanMateria).min(1).safeParse(planes);
+export async function aplicarRevision(planificaciones: PlanificacionMateria[]) {
+  const datos = z.array(SchemaPlanificacionMateria).min(1).safeParse(planificaciones);
   if (!datos.success) {
     return { ok: false, error: "La revisión no es válida." } as const;
   }
@@ -65,8 +65,8 @@ export async function aplicarRevision(planes: PlanMateria[]) {
           catedrasDesactivadas: 0
         };
         const dependencias = dependenciasAplicacion(tx);
-        for (const plan of datos.data) {
-          const catedras = await aplicarMateria(plan, dependencias);
+        for (const planificacion of datos.data) {
+          const catedras = await aplicarMateria(planificacion, dependencias);
           resumen.materias++;
           resumen.catedrasCreadas += catedras.crear.length;
           resumen.catedrasActivadas += catedras.activar.length;

@@ -38,12 +38,12 @@ describe("agruparPorDocentes", () => {
 
 describe("planificarCatedras", () => {
   it("reutiliza la cátedra con los mismos docentes aunque cambien los nombres o el orden", () => {
-    const plan = planificarCatedras(
+    const planificacion = planificarCatedras(
       [catedra(["Gómez  Ana", "Ayudante"], ["PEREZ JUAN", "Profesor Titular"])],
       codigos,
       [registrada("c1", false, "d1", "d2")]
     );
-    expect(plan).toEqual({
+    expect(planificacion).toEqual({
       activar: [
         {
           codigo: "c1",
@@ -59,11 +59,11 @@ describe("planificarCatedras", () => {
   });
 
   it("crea la cátedra si cambió algún docente y desactiva la anterior", () => {
-    const plan = planificarCatedras([catedra(["PEREZ JUAN"], ["LOPEZ LUIS"])], codigos, [
+    const planificacion = planificarCatedras([catedra(["PEREZ JUAN"], ["LOPEZ LUIS"])], codigos, [
       registrada("c1", true, "d1", "d2")
     ]);
-    expect(plan.activar).toEqual([]);
-    expect(plan.crear).toEqual([
+    expect(planificacion.activar).toEqual([]);
+    expect(planificacion.crear).toEqual([
       {
         docentes: [
           { codigo: "d1", rol: null },
@@ -71,23 +71,23 @@ describe("planificarCatedras", () => {
         ]
       }
     ]);
-    expect(plan.desactivar).toEqual(["c1"]);
+    expect(planificacion.desactivar).toEqual(["c1"]);
   });
 
   it("no reutiliza una cátedra que tiene un docente de más", () => {
-    const plan = planificarCatedras([catedra(["PEREZ JUAN"])], codigos, [
+    const planificacion = planificarCatedras([catedra(["PEREZ JUAN"])], codigos, [
       registrada("c1", false, "d1", "d2")
     ]);
-    expect(plan.activar).toEqual([]);
-    expect(plan.crear).toHaveLength(1);
+    expect(planificacion.activar).toEqual([]);
+    expect(planificacion.crear).toHaveLength(1);
   });
 
   it("prefiere la activa entre cátedras repetidas de la base", () => {
-    const plan = planificarCatedras([catedra(["PEREZ JUAN"])], codigos, [
+    const planificacion = planificarCatedras([catedra(["PEREZ JUAN"])], codigos, [
       registrada("c1", false, "d1"),
       registrada("c2", true, "d1")
     ]);
-    expect(plan.activar.map((c) => c.codigo)).toEqual(["c2"]);
-    expect(plan.desactivar).toEqual([]);
+    expect(planificacion.activar.map((c) => c.codigo)).toEqual(["c2"]);
+    expect(planificacion.desactivar).toEqual([]);
   });
 });

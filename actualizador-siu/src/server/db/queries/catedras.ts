@@ -1,5 +1,5 @@
 import "server-only";
-import type { CatedraRegistrada, PlanCatedras } from "@/model/aplicacion/catedras";
+import type { CatedraRegistrada, PlanificacionCatedras } from "@/model/aplicacion/catedras";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { schema, type Transaccion as Conexion } from "@/server/db";
 
@@ -24,7 +24,7 @@ export async function getCatedrasRegistradas(
 
 export async function aplicarCatedras(
   codigoMateria: string,
-  { activar, crear, desactivar }: PlanCatedras,
+  { activar, crear, desactivar }: PlanificacionCatedras,
   conexion: Conexion
 ) {
   if (desactivar.length) {

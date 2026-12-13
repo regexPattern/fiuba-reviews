@@ -6,7 +6,7 @@ export type CatedraRegistrada = { codigo: string; activa: boolean; docentes: str
 
 export type DocenteEnCatedra = { codigo: string; rol: Rol | null };
 
-export type PlanCatedras = {
+export type PlanificacionCatedras = {
   activar: { codigo: string; docentes: DocenteEnCatedra[] }[];
   crear: { docentes: DocenteEnCatedra[] }[];
   desactivar: string[];
@@ -52,7 +52,7 @@ export function planificarCatedras(
   catedras: Pick<Catedra, "docentes">[],
   codigos: ReadonlyMap<string, string>,
   registradas: CatedraRegistrada[]
-): PlanCatedras {
+): PlanificacionCatedras {
   const registradasPorFirma = new Map<string, CatedraRegistrada>();
   for (const registrada of registradas.toSorted((a, b) => Number(b.activa) - Number(a.activa))) {
     const firma = firmar(registrada.docentes);
@@ -61,18 +61,18 @@ export function planificarCatedras(
     }
   }
 
-  const plan: PlanCatedras = { activar: [], crear: [], desactivar: [] };
+  const planificacion: PlanificacionCatedras = { activar: [], crear: [], desactivar: [] };
   for (const [firma, docentes] of agruparPorDocentes(catedras, codigos)) {
     const registrada = registradasPorFirma.get(firma);
     if (registrada) {
-      plan.activar.push({ codigo: registrada.codigo, docentes });
+      planificacion.activar.push({ codigo: registrada.codigo, docentes });
     } else {
-      plan.crear.push({ docentes });
+      planificacion.crear.push({ docentes });
     }
   }
-  const activadas = new Set(plan.activar.map((c) => c.codigo));
-  plan.desactivar = registradas
+  const activadas = new Set(planificacion.activar.map((c) => c.codigo));
+  planificacion.desactivar = registradas
     .filter((c) => c.activa && !activadas.has(c.codigo))
     .map((c) => c.codigo);
-  return plan;
+  return planificacion;
 }

@@ -4,7 +4,7 @@ import type { NombrePropuesto } from "@/model/revision/nombres-generados";
 import type { Confirmacion } from "@/model/revision/revision";
 import { AlertCircle, Database } from "@withicons/react/line";
 import { useState, useTransition } from "react";
-import { planificarMateria, type PlanMateria } from "@/model/aplicacion/aplicacion";
+import { planificarMateria, type PlanificacionMateria } from "@/model/aplicacion/aplicacion";
 import {
   aplicarProbabilidades,
   armarPedido,
@@ -74,9 +74,9 @@ export function RevisionMaterias({
 
   function aplicar() {
     setError(undefined);
-    let planes: PlanMateria[];
+    let planificaciones: PlanificacionMateria[];
     try {
-      planes = materias
+      planificaciones = materias
         .filter((m) => revisadas.has(m.codigo))
         .map((materia) =>
           planificarMateria(
@@ -95,7 +95,7 @@ export function RevisionMaterias({
     }
     iniciarAplicacion(async () => {
       try {
-        const respuesta = await aplicarRevision(planes);
+        const respuesta = await aplicarRevision(planificaciones);
         if (respuesta.ok) {
           onAplicada(respuesta);
         } else {

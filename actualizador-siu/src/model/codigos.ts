@@ -8,14 +8,14 @@ export type MateriaRegistrada = MateriaConCodigo & {
 
 export type CambioCodigo = { de: string; a: string; nombre: string };
 
-export type PlanCodigos = {
+export type PlanificacionCodigos = {
   cambios: CambioCodigo[];
   ambiguos: (MateriaConCodigo & { candidatos: string[] })[];
   sinRegistrar: MateriaConCodigo[];
   pendientes: MateriaConCodigo[];
 };
 
-export type SincronizacionCodigos = Omit<PlanCodigos, "cambios"> & {
+export type SincronizacionCodigos = Omit<PlanificacionCodigos, "cambios"> & {
   aplicados: CambioCodigo[];
   fallidos: (CambioCodigo & { error: string })[];
 };
@@ -27,7 +27,7 @@ export function esNoIdentificada(codigo: string) {
 export function planificarCodigos(
   ofertadas: MateriaConCodigo[],
   registradas: MateriaRegistrada[]
-): PlanCodigos {
+): PlanificacionCodigos {
   const codigosRegistrados = new Set(registradas.map((m) => m.codigo));
   const codigosOfertados = new Set(ofertadas.map((m) => m.codigo));
   const noIdentificadas = registradas.filter(
@@ -53,7 +53,12 @@ export function planificarCodigos(
     }
   }
 
-  const plan: PlanCodigos = { cambios: [], ambiguos: [], sinRegistrar: [], pendientes: [] };
+  const planificacion: PlanificacionCodigos = {
+    cambios: [],
+    ambiguos: [],
+    sinRegistrar: [],
+    pendientes: []
+  };
   const nombres = new Map(ofertadas.map((m) => [m.codigo, m.nombre]));
 
   for (const [codigo, lista] of candidatas) {
@@ -61,19 +66,19 @@ export function planificarCodigos(
     const [unica] = lista;
 
     if (!unica) {
-      plan.sinRegistrar.push({ codigo, nombre });
+      planificacion.sinRegistrar.push({ codigo, nombre });
     } else if (lista.length === 1 && reclamos.get(unica.codigo) === 1) {
-      plan.cambios.push({ de: unica.codigo, a: codigo, nombre: unica.nombre });
+      planificacion.cambios.push({ de: unica.codigo, a: codigo, nombre: unica.nombre });
     } else {
-      plan.ambiguos.push({ codigo, nombre, candidatos: lista.map((p) => p.codigo) });
+      planificacion.ambiguos.push({ codigo, nombre, candidatos: lista.map((p) => p.codigo) });
     }
   }
 
-  plan.pendientes = noIdentificadas
+  planificacion.pendientes = noIdentificadas
     .filter((p) => !reclamos.has(p.codigo))
     .map(({ codigo, nombre }) => ({ codigo, nombre }));
 
-  return plan;
+  return planificacion;
 }
 
 export type DependenciasCodigos = {
@@ -86,8 +91,8 @@ export async function sincronizarCodigos(
   ofertadas: MateriaConCodigo[],
   { getMateriasRegistradas, cambiarCodigo, refrescarVistas }: DependenciasCodigos
 ): Promise<SincronizacionCodigos> {
-  const plan = planificarCodigos(ofertadas, await getMateriasRegistradas());
-  const { cambios, ...resto } = plan;
+  const planificacion = planificarCodigos(ofertadas, await getMateriasRegistradas());
+  const { cambios, ...resto } = planificacion;
   const sincronizacion: SincronizacionCodigos = { ...resto, aplicados: [], fallidos: [] };
 
   for (const cambio of cambios) {

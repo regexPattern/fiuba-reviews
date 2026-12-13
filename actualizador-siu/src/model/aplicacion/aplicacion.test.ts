@@ -6,7 +6,7 @@ import {
   planificarDocente,
   planificarMateria,
   RevisionIncompleta,
-  verificarPlan
+  verificarPlanificacion
 } from "./aplicacion";
 
 function uuid(n: number) {
@@ -140,7 +140,7 @@ describe("planificarMateria", () => {
   it("planifica cada docente con lo elegido y el nombre generado para su nombre del SIU", () => {
     const propio = registrado(2, null);
 
-    const plan = planificarMateria(
+    const planificacion = planificarMateria(
       materia(
         emparejado("GOMEZ ANA", registrado(1, "GOMEZ ANA")),
         nuevo("LOPEZ LUIS", [propio]),
@@ -152,19 +152,19 @@ describe("planificarMateria", () => {
       { "PEREZ JUAN": perez }
     );
 
-    expect(plan.docentes.map((d) => [d.nombreSiu, d.tipo])).toEqual([
+    expect(planificacion.docentes.map((d) => [d.nombreSiu, d.tipo])).toEqual([
       ["GOMEZ ANA", "mantener"],
       ["LOPEZ LUIS", "vincular"],
       ["PEREZ JUAN", "alta"]
     ]);
-    expect(plan.codigoEnBase).toBe("TA001");
-    expect(plan.esAlta).toBe(false);
+    expect(planificacion.codigoEnBase).toBe("TA001");
+    expect(planificacion.esAlta).toBe(false);
   });
 
   it("toma como propios a los docentes de la no identificada vinculada al decidir los códigos", () => {
     const propio = registrado(1, null, "XX001");
 
-    const plan = planificarMateria(
+    const planificacion = planificarMateria(
       materia(nuevo("PEREZ JUAN", [propio])),
       { codigo: "TA001", accion: "vincular", de: "XX001" },
       { "PEREZ JUAN": propio.codigo },
@@ -172,14 +172,20 @@ describe("planificarMateria", () => {
       {}
     );
 
-    expect(plan.codigoEnBase).toBe("XX001");
-    expect(plan.docentes[0]).toMatchObject({ tipo: "vincular" });
+    expect(planificacion.codigoEnBase).toBe("XX001");
+    expect(planificacion.docentes[0]).toMatchObject({ tipo: "vincular" });
   });
 
   it("marca como alta la materia que se decidió dar de alta", () => {
-    const plan = planificarMateria(materia(), { codigo: "TA001", accion: "alta" }, {}, {}, {});
+    const planificacion = planificarMateria(
+      materia(),
+      { codigo: "TA001", accion: "alta" },
+      {},
+      {},
+      {}
+    );
 
-    expect(plan.esAlta).toBe(true);
+    expect(planificacion.esAlta).toBe(true);
   });
 
   it("falla si el mismo docente quedó elegido para dos nombres", () => {
@@ -197,10 +203,10 @@ describe("planificarMateria", () => {
   });
 });
 
-describe("verificarPlan", () => {
+describe("verificarPlanificacion", () => {
   const anterior = registrado(1, "PEREZ J");
   const otro = registrado(2, null);
-  const plan = planificarMateria(
+  const planificacion = planificarMateria(
     materia(nuevo("PEREZ JUAN", [anterior, otro], anterior)),
     undefined,
     { "PEREZ JUAN": otro.codigo },
@@ -209,16 +215,16 @@ describe("verificarPlan", () => {
   );
 
   it("acepta los docentes que siguen como estaban", () => {
-    expect(() => verificarPlan(plan, [anterior, otro])).not.toThrow();
+    expect(() => verificarPlanificacion(planificacion, [anterior, otro])).not.toThrow();
   });
 
   it("falla si el docente del vínculo anterior ya no tiene ese nombre del SIU", () => {
-    expect(() => verificarPlan(plan, [{ ...anterior, nombreSiu: null }, otro])).toThrow(
-      ConflictoAplicacion
-    );
+    expect(() =>
+      verificarPlanificacion(planificacion, [{ ...anterior, nombreSiu: null }, otro])
+    ).toThrow(ConflictoAplicacion);
   });
 
   it("falla si el elegido ya no está en la materia", () => {
-    expect(() => verificarPlan(plan, [anterior])).toThrow(ConflictoAplicacion);
+    expect(() => verificarPlanificacion(planificacion, [anterior])).toThrow(ConflictoAplicacion);
   });
 });

@@ -44,7 +44,7 @@ const SchemaAccionDocente = z.discriminatedUnion("tipo", [
 ]);
 export type AccionDocente = z.infer<typeof SchemaAccionDocente>;
 
-export const SchemaPlanMateria = z.object({
+export const SchemaPlanificacionMateria = z.object({
   codigo: texto,
   nombre: texto,
   codigoEnBase: texto,
@@ -56,7 +56,7 @@ export const SchemaPlanMateria = z.object({
     z.object({ docentes: z.array(z.object({ nombre: texto, rol: z.string().nullable() })) })
   )
 });
-export type PlanMateria = z.infer<typeof SchemaPlanMateria>;
+export type PlanificacionMateria = z.infer<typeof SchemaPlanificacionMateria>;
 
 export class RevisionIncompleta extends Error {}
 
@@ -114,7 +114,7 @@ export function planificarMateria(
   elegidos: Record<string, string>,
   reasignaciones: Record<string, string>,
   nombres: Record<string, NombreGenerado>
-): PlanMateria {
+): PlanificacionMateria {
   const codigoEnBase = decision?.accion === "vincular" ? decision.de : materia.codigo;
   const docentes = materia.docentes.map((d) =>
     planificarDocente(
@@ -147,12 +147,15 @@ export function planificarMateria(
 
 export class ConflictoAplicacion extends Error {}
 
-export function verificarPlan(plan: PlanMateria, disponibles: DocenteRegistrado[]) {
+export function verificarPlanificacion(
+  planificacion: PlanificacionMateria,
+  disponibles: DocenteRegistrado[]
+) {
   const porCodigo = new Map(disponibles.map((d) => [d.codigo, d]));
   const esPropio = (codigo: string, nombreSiu?: string | null) => {
     const docente = porCodigo.get(codigo);
     return (
-      docente?.codigoMateria === plan.codigo &&
+      docente?.codigoMateria === planificacion.codigo &&
       (nombreSiu === undefined ||
         normalizarNombre(docente.nombreSiu ?? "") === normalizarNombre(nombreSiu ?? ""))
     );
@@ -174,11 +177,11 @@ export function verificarPlan(plan: PlanMateria, disponibles: DocenteRegistrado[
     }
   };
 
-  for (const accion of plan.docentes) {
+  for (const accion of planificacion.docentes) {
     const desvinculo = "desvinculo" in accion ? accion.desvinculo : undefined;
     if (!esValida(accion) || (desvinculo && !esPropio(desvinculo.codigo, desvinculo.nombreSiu))) {
       throw new ConflictoAplicacion(
-        `${accion.nombreSiu} en ${plan.codigo}: el docente cambió en la base desde que se preparó la revisión.`
+        `${accion.nombreSiu} en ${planificacion.codigo}: el docente cambió en la base desde que se preparó la revisión.`
       );
     }
   }

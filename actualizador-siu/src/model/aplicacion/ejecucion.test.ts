@@ -1,7 +1,7 @@
 import type { CatedraRegistrada } from "./catedras";
 import type { DocenteRegistrado } from "@/model/docentes";
 import { describe, expect, it } from "vitest";
-import { ConflictoAplicacion, type AccionDocente, type PlanMateria } from "./aplicacion";
+import { ConflictoAplicacion, type AccionDocente, type PlanificacionMateria } from "./aplicacion";
 import { aplicarMateria, type DependenciasAplicacion } from "./ejecucion";
 
 function uuid(n: number) {
@@ -12,10 +12,10 @@ function registrado(n: number, nombreSiu: string | null, codigoMateria = "TA001"
   return { codigo: uuid(n), nombre: `Docente ${n}`, nombreSiu, codigoMateria } as DocenteRegistrado;
 }
 
-function plan(
+function planificacion(
   docentes: AccionDocente[],
-  { esAlta = false, codigoEnBase = "TA001" }: Partial<PlanMateria> = {}
-): PlanMateria {
+  { esAlta = false, codigoEnBase = "TA001" }: Partial<PlanificacionMateria> = {}
+): PlanificacionMateria {
   return {
     codigo: "TA001",
     nombre: "Materia",
@@ -87,7 +87,7 @@ describe("aplicarMateria", () => {
     });
 
     await aplicarMateria(
-      plan([
+      planificacion([
         { tipo: "mantener", nombreSiu: "GOMEZ ANA", codigo: uuid(1) },
         { tipo: "vincular", nombreSiu: "LOPEZ LUIS", codigo: uuid(2) },
         { tipo: "copiar", nombreSiu: "DIAZ EVA", codigo: uuid(3) },
@@ -115,7 +115,7 @@ describe("aplicarMateria", () => {
     const { dependencias, escrituras } = base({ docentes: [registrado(1, "PEREZ J")] });
 
     await aplicarMateria(
-      plan([
+      planificacion([
         {
           tipo: "revincular",
           nombreSiu: "PEREZ JUAN",
@@ -141,7 +141,7 @@ describe("aplicarMateria", () => {
     });
 
     await aplicarMateria(
-      plan([
+      planificacion([
         {
           tipo: "vincular",
           nombreSiu: "PEREZ JUAN",
@@ -172,7 +172,7 @@ describe("aplicarMateria", () => {
     });
 
     await aplicarMateria(
-      plan([
+      planificacion([
         {
           tipo: "vincular",
           nombreSiu: "PEREZ JUAN",
@@ -188,24 +188,24 @@ describe("aplicarMateria", () => {
 
   it("da de alta la materia o le cambia el código antes de tocar los docentes", async () => {
     const alta = base();
-    await aplicarMateria(plan([], { esAlta: true }), alta.dependencias);
+    await aplicarMateria(planificacion([], { esAlta: true }), alta.dependencias);
     expect(alta.escrituras[0]).toBe("alta de materia TA001");
 
     const cambio = base();
-    await aplicarMateria(plan([], { codigoEnBase: "XX001" }), cambio.dependencias);
+    await aplicarMateria(planificacion([], { codigoEnBase: "XX001" }), cambio.dependencias);
     expect(cambio.escrituras[0]).toBe("cambio de código XX001 a TA001");
   });
 
   it("falla sin escribir los docentes si no se pudo cambiar el código o la base cambió", async () => {
     const sinCambio = base({ cambiaCodigo: false });
     await expect(
-      aplicarMateria(plan([], { codigoEnBase: "XX001" }), sinCambio.dependencias)
+      aplicarMateria(planificacion([], { codigoEnBase: "XX001" }), sinCambio.dependencias)
     ).rejects.toThrow(ConflictoAplicacion);
 
     const desactualizada = base({ docentes: [] });
     await expect(
       aplicarMateria(
-        plan([{ tipo: "vincular", nombreSiu: "LOPEZ LUIS", codigo: uuid(2) }]),
+        planificacion([{ tipo: "vincular", nombreSiu: "LOPEZ LUIS", codigo: uuid(2) }]),
         desactualizada.dependencias
       )
     ).rejects.toThrow(ConflictoAplicacion);

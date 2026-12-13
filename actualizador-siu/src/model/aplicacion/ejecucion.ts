@@ -3,12 +3,12 @@ import type { DocenteRegistrado } from "@/model/docentes";
 import { normalizarNombre } from "@/model/nombres";
 import {
   ConflictoAplicacion,
-  verificarPlan,
+  verificarPlanificacion,
   type AccionDocente,
   type NombreGenerado,
-  type PlanMateria
+  type PlanificacionMateria
 } from "./aplicacion";
-import { planificarCatedras, type CatedraRegistrada, type PlanCatedras } from "./catedras";
+import { planificarCatedras, type CatedraRegistrada, type PlanificacionCatedras } from "./catedras";
 
 export type DependenciasAplicacion = {
   darDeAltaMateria: (materia: MateriaConCodigo, carreras: string[]) => Promise<void>;
@@ -21,10 +21,10 @@ export type DependenciasAplicacion = {
   desvincularDocente: (codigo: string) => Promise<void>;
   transferirVinculo: (transferencia: { nombreSiu: string; de: string; a: string }) => Promise<void>;
   getCatedrasRegistradas: (codigoMateria: string) => Promise<CatedraRegistrada[]>;
-  aplicarCatedras: (codigoMateria: string, plan: PlanCatedras) => Promise<void>;
+  aplicarCatedras: (codigoMateria: string, planificacion: PlanificacionCatedras) => Promise<void>;
   marcarActualizacion: (
     codigoMateria: string,
-    cuatrimestre: PlanMateria["cuatrimestre"]
+    cuatrimestre: PlanificacionMateria["cuatrimestre"]
   ) => Promise<void>;
 };
 
@@ -60,30 +60,33 @@ async function aplicarAccion(
 }
 
 export async function aplicarMateria(
-  plan: PlanMateria,
+  planificacion: PlanificacionMateria,
   dependencias: DependenciasAplicacion
-): Promise<PlanCatedras> {
-  const { codigo } = plan;
-  if (plan.esAlta) {
-    await dependencias.darDeAltaMateria({ codigo, nombre: plan.nombre }, plan.carreras);
-  } else if (plan.codigoEnBase !== codigo) {
-    const cambio = { de: plan.codigoEnBase, a: codigo, nombre: plan.nombre };
+): Promise<PlanificacionCatedras> {
+  const { codigo } = planificacion;
+  if (planificacion.esAlta) {
+    await dependencias.darDeAltaMateria(
+      { codigo, nombre: planificacion.nombre },
+      planificacion.carreras
+    );
+  } else if (planificacion.codigoEnBase !== codigo) {
+    const cambio = { de: planificacion.codigoEnBase, a: codigo, nombre: planificacion.nombre };
     if (!(await dependencias.cambiarCodigoMateria(cambio))) {
       throw new ConflictoAplicacion(`No se pudo pasar ${cambio.de} a ${codigo}.`);
     }
   }
-  verificarPlan(plan, await dependencias.getDocentesRegistrados(codigo));
+  verificarPlanificacion(planificacion, await dependencias.getDocentesRegistrados(codigo));
 
   // Se desvincula antes de vincular porque el nombre del SIU es único por materia y otro docente
   // puede tomar el que se libera.
-  for (const accion of plan.docentes) {
+  for (const accion of planificacion.docentes) {
     if ("desvinculo" in accion && accion.desvinculo && !accion.desvinculo.mover) {
       await dependencias.desvincularDocente(accion.desvinculo.codigo);
     }
   }
 
   const codigos = new Map<string, string>();
-  for (const accion of plan.docentes) {
+  for (const accion of planificacion.docentes) {
     codigos.set(
       normalizarNombre(accion.nombreSiu),
       await aplicarAccion(accion, codigo, dependencias)
@@ -91,11 +94,11 @@ export async function aplicarMateria(
   }
 
   const catedras = planificarCatedras(
-    plan.catedras,
+    planificacion.catedras,
     codigos,
     await dependencias.getCatedrasRegistradas(codigo)
   );
   await dependencias.aplicarCatedras(codigo, catedras);
-  await dependencias.marcarActualizacion(codigo, plan.cuatrimestre);
+  await dependencias.marcarActualizacion(codigo, planificacion.cuatrimestre);
   return catedras;
 }
