@@ -14,4 +14,4 @@ Contexto único: un `GLOSSARY.md` y `docs/adr/` en la raíz del repo. Ver `docs/
 
 ## Contribuir
 
-Flujo de trabajo (se trabaja sobre `main`), commits y convenciones de código: ver `CONTRIBUTING.md`.
+Flujo de trabajo (trunk-based development sobre `main`), commits y convenciones de código: ver `CONTRIBUTING.md`.
