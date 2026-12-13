@@ -1,6 +1,6 @@
 # Actualizador SIU
 
-Leé primero `../AGENTS.md` (root del monorepo); lo de este archivo se suma a eso.
+Leé primero `../AGENTS.md` y `../CONTRIBUTING.md` (root del monorepo); lo de este archivo se suma a eso.
 
 Herramienta administrativa local, sin autenticación, que aplica a la base las ofertas de comisiones que mandan los usuarios desde el SIU. Tres etapas: **preparación** (leer ofertas y emparejar docentes), **revisión** (decidir códigos de materia y revisar cátedras y docentes) y **aplicación** (escribir el resultado en la base).
 
