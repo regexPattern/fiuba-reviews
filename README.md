@@ -1,3 +1,17 @@
 # FIUBA Reviews
 
+[FIUBA Reviews](https://fiuba-reviews.regexpattern.dev) es un sitio donde los estudiantes de la Facultad de Ingeniería de la UBA califican y comentan a los docentes de cada materia. La idea es que, antes de inscribirte a una materia, podás ver qué cátedras la dictan y qué opinan de cada docente quienes ya la cursaron.
+
 ![FIUBA Reviews](https://assets.regexpattern.dev/fiuba-reviews/README.webp)
+
+El sitio arrancó con los comentarios y calificaciones heredados de [Dolly](https://github.com/lugfi/dolly), el sitio de reseñas que había cuando yo entré a la facultad.
+
+## Acerca del repositorio
+
+Este proyecto es un monorepo de pnpm con dos aplicaciones y algunos paquetes compartidos.
+
+- `sitio-web/` es el sitio público. Muestra las materias, las cátedras y sus docentes, recibe las reseñas y las ofertas que mandan los estudiantes, y genera con IA un resumen de los comentarios de cada docente. Es en su mayor parte una página con generación estática parcial y cacheo de consultas dinámicas.
+- `actualizador-siu/` es una herramienta de administración que se usa para incorporar las ofertas de comisiones del SIU a la base de datos de FIUBA Reviews.
+- `packages/db/` tiene el esquema de Postgres y las migraciones, con Drizzle.
+- `packages/parser-siu/` convierte el texto copiado del SIU en datos estructurados. Sos libre de ocupar este paquete si estás construyendo alguna app que lea la oferta del SIU.
+- `packages/logger/` es el logger común usado en las dos aplicaciones.
