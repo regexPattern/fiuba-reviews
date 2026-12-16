@@ -61,7 +61,9 @@ export default function Page() {
  * Se resta uno para que el "+" siga siendo cierto cuando el total ya es redondo.
  */
 function redondearHaciaAbajo(cantidad: number) {
-  if (cantidad <= 10) return Math.max(cantidad - 1, 0);
+  if (cantidad <= 10) {
+    return Math.max(cantidad - 1, 0);
+  }
   const paso = 10 ** (Math.floor(Math.log10(cantidad - 1)) - 1);
   return Math.floor((cantidad - 1) / paso) * paso;
 }

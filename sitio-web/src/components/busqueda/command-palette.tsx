@@ -32,7 +32,9 @@ export function CommandPalette({ materias }: { materias: MateriaBuscador[] }) {
         !event.isComposing
       ) {
         event.preventDefault();
-        if (event.repeat) return;
+        if (event.repeat) {
+          return;
+        }
         setAbierto((abierto) => !abierto);
       }
     }

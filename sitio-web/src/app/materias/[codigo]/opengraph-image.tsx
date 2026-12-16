@@ -15,7 +15,9 @@ export async function generateStaticParams() {
 export default async function Image({ params }: { params: Promise<{ codigo: string }> }) {
   const { codigo } = await params;
   const materia = await getMateria(codigo);
-  if (!materia) notFound();
+  if (!materia) {
+    notFound();
+  }
 
   return crearImagenOpenGraph(materia);
 }

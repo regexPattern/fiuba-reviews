@@ -23,7 +23,9 @@ export function MazoPolaroids({ capturas }: { capturas: Captura[] }) {
   const actual = capturas[primera];
 
   function handleClick() {
-    if (saliendo) return;
+    if (saliendo) {
+      return;
+    }
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setPrimera((primera + 1) % capturas.length);

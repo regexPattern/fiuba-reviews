@@ -12,7 +12,9 @@ import "./globals.css";
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
-    if (!esErrorDelServidor(error)) posthog.captureException(error);
+    if (!esErrorDelServidor(error)) {
+      posthog.captureException(error);
+    }
   }, [error]);
 
   return (

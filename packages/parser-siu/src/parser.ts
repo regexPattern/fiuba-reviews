@@ -10,7 +10,9 @@ const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "
 export function parsearOfertas(text: string): Oferta[] {
   const lines = text.split(/\r?\n/).map((line) => line.trim());
   const carrera = lines.map((line) => line.match(/^Propuesta: (.+)$/)?.[1]).find(Boolean);
-  if (!carrera) return [];
+  if (!carrera) {
+    return [];
+  }
 
   const ofertas: Oferta[] = [];
   let oferta: Oferta | undefined;
@@ -56,7 +58,9 @@ export function parsearOfertas(text: string): Oferta[] {
       destino.docentes = parsearDocentes(docentes[1]!);
     } else if (destino) {
       const clase = parsearClase(line);
-      if (clase) destino.clases.push(clase);
+      if (clase) {
+        destino.clases.push(clase);
+      }
     }
   }
 
@@ -69,7 +73,9 @@ export function parsearMetadata(text: string): Metadata[] {
 }
 
 function parsearDocentes(text: string): Docente[] {
-  if (text === "Sin docentes") return [];
+  if (text === "Sin docentes") {
+    return [];
+  }
   return text.split(", ").map((docente) => {
     const [nombre, rol] = docente.replace(/\)$/, "").split(" (");
     return { nombre: nombre!.trim(), rol: rol ?? null };
@@ -78,10 +84,14 @@ function parsearDocentes(text: string): Docente[] {
 
 function parsearClase(line: string): Clase | null {
   const [tipo, dia, horario, aula] = line.split("\t").map((field) => field.trim());
-  if (!tipo || !dia || !horario || !DIAS.includes(dia)) return null;
+  if (!tipo || !dia || !horario || !DIAS.includes(dia)) {
+    return null;
+  }
 
   const [inicio, fin] = horario.split(" a ");
-  if (!inicio || !fin) return null;
+  if (!inicio || !fin) {
+    return null;
+  }
 
   return { tipo, dia, inicio, fin, aula: aula || null };
 }

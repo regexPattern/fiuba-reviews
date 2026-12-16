@@ -78,7 +78,9 @@ export function FormularioCalificacion({
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (enviando) return;
+    if (enviando) {
+      return;
+    }
     setIntentoEnviar(true);
 
     if (faltantes.length > 0) {

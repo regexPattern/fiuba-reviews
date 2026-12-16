@@ -13,7 +13,9 @@ export { NIVELES, type Nivel } from "./niveles";
 export function crearLogger({ nivel, legible }: { nivel: Nivel; legible: boolean }): Logger {
   /* Sacamos `base` porque `pid` y `hostname` no aportan en local ni en serverless functions. */
   const opciones = { level: nivel, base: undefined };
-  if (legible) return pino(opciones, crearSalidaLegible());
+  if (legible) {
+    return pino(opciones, crearSalidaLegible());
+  }
   return pino(
     /*
      * Se imprime el nombre nivel, no el código para filtrar en la plataforma que retiene los logs
@@ -31,7 +33,9 @@ export function crearLogger({ nivel, legible }: { nivel: Nivel; legible: boolean
 function crearSalidaJson() {
   return pino.multistream(
     [
-      /* Stream síncronos, como recomienda pino para serverless functions. Con escritura asíncrona. */
+      /**
+       * Stream síncronos, como recomienda pino para serverless functions. Con escritura asíncrona.
+       */
       { level: "debug", stream: pino.destination({ fd: 1, sync: true }) },
       { level: "error", stream: pino.destination({ fd: 2, sync: true }) }
     ],

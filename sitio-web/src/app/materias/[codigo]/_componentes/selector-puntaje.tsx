@@ -24,7 +24,9 @@ export function SelectorPuntaje({
   const mostrado = resaltado ?? valor ?? 0;
 
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== "mouse" || event.buttons !== 0) return;
+    if (event.pointerType !== "mouse" || event.buttons !== 0) {
+      return;
+    }
     setResaltado(calcularPuntaje(event));
   }
 

@@ -12,7 +12,9 @@ export async function getCatedrasMateria(codigo: string) {
   cacheLife("max");
 
   const materia = await getMateria(codigo);
-  if (!materia) return [];
+  if (!materia) {
+    return [];
+  }
 
   /* Una materia que usa equivalencias muestra las cátedras de esas otras materias. */
   cacheTag(tags.materia(codigo), ...materia.codigosMateriasFuente.map(tags.catedras));
@@ -89,7 +91,9 @@ export async function getCatedra(codigo: string) {
       .orderBy(desc(cu.anio), desc(cu.numero), desc(c.codigo))
   ]);
 
-  if (docentes.length === 0) return null;
+  if (docentes.length === 0) {
+    return null;
+  }
 
   const comentariosPorDocente = Map.groupBy(comentarios, (comentario) => comentario.codigoDocente);
 
@@ -112,7 +116,9 @@ export async function getFormasCatedras(codigoMateria: string) {
   cacheLife("max");
 
   const materia = await getMateria(codigoMateria);
-  if (!materia) return {};
+  if (!materia) {
+    return {};
+  }
 
   const { catedraMostrada: cm, catedraDocente: cd, docente: d, comentario: c } = schema;
   const { cuatrimestre: cu, prioridadRol: pr } = schema;

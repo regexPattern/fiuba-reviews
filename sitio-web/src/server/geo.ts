@@ -14,12 +14,16 @@ const log = logger.child({ scope: "geo" });
  * header.
  */
 export async function esPaisPermitido(): Promise<boolean> {
-  if (process.env.NODE_ENV === "development") return true;
+  if (process.env.NODE_ENV === "development") {
+    return true;
+  }
 
   const h = await headers();
   const pais = h.get("x-vercel-ip-country");
 
-  if (pais === PAIS_PERMITIDO) return true;
+  if (pais === PAIS_PERMITIDO) {
+    return true;
+  }
 
   log.info({ pais, region: h.get("x-vercel-ip-country-region") }, "Envío rechazado por país.");
 

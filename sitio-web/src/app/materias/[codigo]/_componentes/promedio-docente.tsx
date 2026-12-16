@@ -60,9 +60,15 @@ export function PromedioDocente({
 type NivelPuntaje = "muyBueno" | "bueno" | "regular" | "malo";
 
 function nivelPuntaje(puntaje: number): NivelPuntaje {
-  if (puntaje >= 4.5) return "muyBueno";
-  if (puntaje >= 3.5) return "bueno";
-  if (puntaje >= 2.5) return "regular";
+  if (puntaje >= 4.5) {
+    return "muyBueno";
+  }
+  if (puntaje >= 3.5) {
+    return "bueno";
+  }
+  if (puntaje >= 2.5) {
+    return "regular";
+  }
   return "malo";
 }
 

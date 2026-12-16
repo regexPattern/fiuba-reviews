@@ -59,7 +59,9 @@ export async function getMateria(codigo: string) {
     .where(eq(m.codigo, codigo))
     .limit(1);
 
-  if (!materia) return null;
+  if (!materia) {
+    return null;
+  }
 
   const { cuatrimestreNumero: numero, cuatrimestreAnio: anio, ...resto } = materia;
 

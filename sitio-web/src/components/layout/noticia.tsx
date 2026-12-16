@@ -13,7 +13,8 @@ const SCRIPT = `try {
 } catch {}`;
 
 /*
- * No se llama "anuncio" porque los bloqueadores de publicidad pueden ocultar elementos con ese nombre.
+ * No se llama "anuncio" porque los bloqueadores de publicidad pueden ocultar elementos con ese
+ * nombre.
  *
  * Va en el flujo, así no tapa el comienzo de la página, y queda sticky debajo del header. En el
  * app shell no es sticky para no pisar la barra sticky de mobile, y en escritorio se oculta porque

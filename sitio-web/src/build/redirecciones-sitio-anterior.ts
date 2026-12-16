@@ -23,7 +23,7 @@ export async function obtenerRedireccionesSitioAnterior(
     /* Los códigos van dentro de una regex de `path-to-regexp`, así que se descartan los raros. */
     const codigos = materias.map(({ codigo }) => codigo).filter((c) => /^[A-Z0-9]+$/.test(c));
 
-    if (codigos.length === 0) return [];
+    if (codigos.length === 0) {return [];}
 
     return [
       {

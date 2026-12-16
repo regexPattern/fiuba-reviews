@@ -8,7 +8,9 @@ export async function TituloMateria({ params }: Pick<LayoutProps<"/materias/[cod
   const { codigo } = await params;
   const materia = await getMateria(codigo);
 
-  if (!materia) notFound();
+  if (!materia) {
+    notFound();
+  }
 
   return (
     <span className="flex items-baseline gap-2">
@@ -26,7 +28,9 @@ export async function SidebarMateria({
   const { codigo } = await params;
   const [materia, catedras] = await Promise.all([getMateria(codigo), getCatedrasMateria(codigo)]);
 
-  if (!materia) notFound();
+  if (!materia) {
+    notFound();
+  }
 
   return (
     <>

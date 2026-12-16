@@ -74,11 +74,15 @@ export async function getOfertasCarreras() {
           : null;
 
       let estado: EstadoOferta;
-      if (recibida) estado = "en-proceso";
-      else if (!procesada) estado = "sin-oferta";
-      else if (ultimoCuatrimestre && esMismoCuatrimestre(procesada, ultimoCuatrimestre))
+      if (recibida) {
+        estado = "en-proceso";
+      } else if (!procesada) {
+        estado = "sin-oferta";
+      } else if (ultimoCuatrimestre && esMismoCuatrimestre(procesada, ultimoCuatrimestre)) {
         estado = "al-dia";
-      else estado = "desactualizada";
+      } else {
+        estado = "desactualizada";
+      }
 
       return {
         codigo,

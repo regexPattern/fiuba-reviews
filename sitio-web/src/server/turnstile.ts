@@ -26,7 +26,9 @@ export async function esTokenTurnstileValido(token: unknown): Promise<boolean> {
 
   /* En Vercel, el primer valor es la IP del cliente. */
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (ip) body.set("remoteip", ip);
+  if (ip) {
+    body.set("remoteip", ip);
+  }
 
   try {
     const respuesta = await fetch(URL_SITEVERIFY, {

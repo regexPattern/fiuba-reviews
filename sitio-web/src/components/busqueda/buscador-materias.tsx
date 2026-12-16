@@ -95,8 +95,9 @@ export function BuscadorMaterias({
          */
         onTouchMove={() => {
           const activo = document.activeElement;
-          if (activo instanceof HTMLInputElement && activo.hasAttribute("cmdk-input"))
+          if (activo instanceof HTMLInputElement && activo.hasAttribute("cmdk-input")) {
             activo.blur();
+          }
         }}
       >
         {resultados.length === 0 && (
@@ -108,8 +109,11 @@ export function BuscadorMaterias({
             asChild
             value={materia.codigo}
             onSelect={() => {
-              if (esClick.current) esClick.current = false;
-              else router.push(`/materias/${materia.codigo}`);
+              if (esClick.current) {
+                esClick.current = false;
+              } else {
+                router.push(`/materias/${materia.codigo}`);
+              }
               onSelect?.();
             }}
             /*

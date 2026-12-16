@@ -21,7 +21,9 @@ export function leerMetadataOferta(
     (m): m is MetadataCuatrimestre => m.cuatrimestre.numero !== "verano"
   );
 
-  if (metadata) return { metadata };
+  if (metadata) {
+    return { metadata };
+  }
   return { error: periodos.length > 0 ? MENSAJE_OFERTA_VERANO : MENSAJE_OFERTA_NO_RECONOCIDA };
 }
 

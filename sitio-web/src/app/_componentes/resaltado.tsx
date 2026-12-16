@@ -10,7 +10,9 @@ export function Resaltado({ children, delay = 300 }: { children: ReactNode; dela
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    if (!ref.current) return;
+    if (!ref.current) {
+      return;
+    }
 
     const annotation = annotate(ref.current, {
       type: "highlight",

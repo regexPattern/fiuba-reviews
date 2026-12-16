@@ -28,7 +28,9 @@ export async function actualizarResumenDocente(
     .where(eq(d.codigo, codigoDocente))
     .limit(1);
 
-  if (!docente) return "sin cambios";
+  if (!docente) {
+    return "sin cambios";
+  }
 
   const comentarios = (
     await db

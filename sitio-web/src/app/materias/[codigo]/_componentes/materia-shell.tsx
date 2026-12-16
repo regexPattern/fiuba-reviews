@@ -30,7 +30,9 @@ export function MateriaShell({
   useLayoutEffect(() => {
     const shell = shellRef.current;
     const barra = barraRef.current;
-    if (!shell || !barra) return;
+    if (!shell || !barra) {
+      return;
+    }
 
     /*
      * Guarda el alto de la barra sticky en `--materia-sticky-height`, que usan los `scroll-mt-*`

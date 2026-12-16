@@ -13,7 +13,9 @@ export async function generateMetadata({
   const { codigo } = await params;
   const materia = await getMateria(codigo);
 
-  if (!materia) return {};
+  if (!materia) {
+    return {};
+  }
 
   return { title: `${materia.codigo} • ${materia.nombre}` };
 }

@@ -135,12 +135,16 @@ export function FormularioOferta({ ofertas }: { ofertas: OfertaCarrera[] }) {
       setEditado(false);
       const token = await turnstileRef.current?.obtenerToken().catch(() => null);
 
-      if (!token) return { estado: "error", mensaje: MENSAJE_ERROR_TURNSTILE };
+      if (!token) {
+        return { estado: "error", mensaje: MENSAJE_ERROR_TURNSTILE };
+      }
 
       formData.set("turnstile", token);
       const resultado = await conDuracionMinima(enviarOferta(anterior, formData));
       turnstileRef.current?.reset();
-      if (resultado.estado === "enviada") setContenido("");
+      if (resultado.estado === "enviada") {
+        setContenido("");
+      }
       return resultado;
     },
     INICIAL

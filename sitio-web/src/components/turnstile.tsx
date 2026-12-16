@@ -40,10 +40,16 @@ export function Turnstile({
 
   useImperativeHandle(ref, () => ({
     obtenerToken() {
-      if (tokenRef.current) return Promise.resolve(tokenRef.current);
-      if (falloRef.current) return Promise.reject(new Error(MENSAJE_ERROR_TURNSTILE));
+      if (tokenRef.current) {
+        return Promise.resolve(tokenRef.current);
+      }
+      if (falloRef.current) {
+        return Promise.reject(new Error(MENSAJE_ERROR_TURNSTILE));
+      }
       /* Si falta resolver el challenge, se lo muestra por si quedó fuera de la pantalla. */
-      if (visible) contenedorRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      if (visible) {
+        contenedorRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
       return new Promise((resolve, reject) => esperasRef.current.push({ resolve, reject }));
     },
     reset() {
@@ -60,7 +66,9 @@ export function Turnstile({
   function resolver(token: string) {
     tokenRef.current = token;
     falloRef.current = false;
-    for (const { resolve } of esperasRef.current.splice(0)) resolve(token);
+    for (const { resolve } of esperasRef.current.splice(0)) {
+      resolve(token);
+    }
   }
 
   function rechazar() {

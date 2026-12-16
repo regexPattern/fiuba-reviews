@@ -17,7 +17,9 @@ export async function DetalleCatedra({ codigo }: { codigo: string }) {
     getCuatrimestresCalificables()
   ]);
 
-  if (!catedra) notFound();
+  if (!catedra) {
+    notFound();
+  }
 
   const cuatrimestres = calificables.map(({ numero, anio }) => ({ numero, anio }));
 

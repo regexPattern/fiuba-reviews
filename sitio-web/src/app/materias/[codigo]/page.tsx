@@ -9,7 +9,9 @@ import { SkeletonCatedra } from "./_componentes/skeleton-catedra";
 export async function generateMetadata({ params }: PageProps<"/materias/[codigo]">) {
   const { codigo } = await params;
   const materia = await getMateria(codigo);
-  if (!materia) notFound();
+  if (!materia) {
+    notFound();
+  }
 
   const titulo = `${materia.codigo} • ${materia.nombre}`;
   return {

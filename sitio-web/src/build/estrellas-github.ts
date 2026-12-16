@@ -15,10 +15,10 @@ export async function obtenerEstrellasGithub(repo: string): Promise<number | nul
       },
       signal: AbortSignal.timeout(10_000)
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {throw new Error(`HTTP ${res.status}`);}
 
     const { stargazers_count: estrellas } = (await res.json()) as { stargazers_count: unknown };
-    if (typeof estrellas !== "number") throw new Error("Respuesta sin `stargazers_count`.");
+    if (typeof estrellas !== "number") {throw new Error("Respuesta sin `stargazers_count`.");}
 
     return estrellas;
   } catch (error) {

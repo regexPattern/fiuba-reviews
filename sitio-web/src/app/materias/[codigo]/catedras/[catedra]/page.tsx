@@ -39,7 +39,9 @@ async function Catedra({
 
   /* 404 si la cátedra no es de esta materia (o de sus equivalentes), aunque
    * exista. */
-  if (!catedras.some((c) => c.codigo === catedra)) notFound();
+  if (!catedras.some((c) => c.codigo === catedra)) {
+    notFound();
+  }
 
   return <DetalleCatedra codigo={catedra} />;
 }

@@ -28,7 +28,9 @@ export const MENSAJE_COMENTARIO_CORTO = `Escribí al menos ${MIN_PALABRAS_COMENT
  * cuentan como palabras. El vacío es válido porque el comentario es opcional.
  */
 export function esComentarioCorto(comentario: string) {
-  if (comentario.trim() === "") return false;
+  if (comentario.trim() === "") {
+    return false;
+  }
   const palabras = comentario.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
   return palabras < MIN_PALABRAS_COMENTARIO;
 }

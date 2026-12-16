@@ -26,7 +26,9 @@ export function crearIndiceDeBusqueda<T>(items: T[], keys: (keyof T & string)[])
 
   return (query: string): FuseResult<T>[] => {
     const palabras = normalizar(query).split(/\s+/).filter(Boolean);
-    if (palabras.length === 0) return items.map((item, refIndex) => ({ item, refIndex }));
+    if (palabras.length === 0) {
+      return items.map((item, refIndex) => ({ item, refIndex }));
+    }
 
     const exactas: FuseResult<T>[] = [];
     const aproximadas: FuseResult<T>[] = [];

@@ -94,8 +94,11 @@ export async function enviarCalificacion(
     .where(eq(schema.catedraDocente.codigoDocente, codigoDocente));
 
   for (const { codigo } of catedras) {
-    if (codigo === codigoCatedraActual) updateTag(tags.catedra(codigo));
-    else revalidateTag(tags.catedra(codigo), "max");
+    if (codigo === codigoCatedraActual) {
+      updateTag(tags.catedra(codigo));
+    } else {
+      revalidateTag(tags.catedra(codigo), "max");
+    }
   }
   revalidateTag(tags.catedras(docente.codigoMateria), "max");
 
@@ -107,10 +110,14 @@ export async function enviarCalificacion(
           codigoDocente,
           generarResumenConOpenAI
         );
-        if (resultado !== "generado") return;
+        if (resultado !== "generado") {
+          return;
+        }
 
         log.info({ codigoDocente }, "Resumen de comentarios generado.");
-        for (const { codigo } of catedras) revalidateTag(tags.catedra(codigo), "max");
+        for (const { codigo } of catedras) {
+          revalidateTag(tags.catedra(codigo), "max");
+        }
       } catch (error) {
         log.error({ codigoDocente, err: error }, "Error al generar el resumen de comentarios.");
       }

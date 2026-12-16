@@ -11,7 +11,9 @@ export function Hero({ className = "", children }: { className?: string; childre
    */
   function handlePointerMove(event: PointerEvent<HTMLElement>) {
     const resaltado = resaltadoRef.current;
-    if (event.pointerType !== "mouse" || !resaltado) return;
+    if (event.pointerType !== "mouse" || !resaltado) {
+      return;
+    }
 
     const { left, top } = resaltado.getBoundingClientRect();
     resaltado.style.setProperty("--x", `${event.clientX - left}px`);
@@ -20,7 +22,9 @@ export function Hero({ className = "", children }: { className?: string; childre
   }
 
   function handlePointerLeave() {
-    if (resaltadoRef.current) resaltadoRef.current.dataset.activo = "false";
+    if (resaltadoRef.current) {
+      resaltadoRef.current.dataset.activo = "false";
+    }
   }
 
   return (
