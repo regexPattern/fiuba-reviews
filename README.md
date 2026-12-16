@@ -4,7 +4,7 @@
 
 ![FIUBA Reviews](https://assets.regexpattern.dev/fiuba-reviews/README.webp)
 
-El sitio arrancó con los comentarios y calificaciones heredados de [Dolly FIUBA](https://github.com/lugfi/dolly), el sitio de reseñas que había cuando yo entré a la facultad.
+El sitio arrancó con los comentarios y calificaciones heredados de [Dolly FIUBA](https://github.com/lugfi/dolly), el sitio de reseñas que había cuando yo entré a la facultad. En 2023 empecé a proponerle mejoras y, con el [aval de sus autores](https://github.com/lugfi/dolly/issues/80), terminó siendo un proyecto nuevo casi desde cero. Ahora que Dolly cerró, FIUBA Reviews intenta continuar su legado como una herramienta de y para los futuros ingenieros e ingenieras de la FIUBA.
 
 ## Acerca del repositorio
 
