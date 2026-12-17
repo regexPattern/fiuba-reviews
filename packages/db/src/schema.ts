@@ -18,11 +18,6 @@ import {
   uuid
 } from "drizzle-orm/pg-core";
 
-/*
- * Los nombres de las restricciones e índices se declaran explícitos porque son los que Postgres
- * les dio al crear la base, antes de usar drizzle-kit, y no coinciden con los que generaría.
- */
-
 export const cuatrimestre = snakeCase.table(
   "cuatrimestre",
   {
@@ -278,7 +273,6 @@ const COLUMNAS_PUNTAJE = [
   "responde_mails"
 ];
 
-/** A pesar del nombre, guarda todas las calificaciones, no solo las que vienen de Dolly. */
 export const calificacionDolly = snakeCase.table(
   "calificacion_dolly",
   {
@@ -302,9 +296,6 @@ export const calificacionDolly = snakeCase.table(
       foreignColumns: [docente.codigo]
     }),
     index("calificacion_dolly_codigo_docente_idx").on(t.codigoDocente),
-    /*
-     * El texto tiene que ser idéntico al que devuelve Postgres para que drizzle-kit no los recree.
-     */
     ...COLUMNAS_PUNTAJE.map((columna) =>
       check(
         `calificacion_dolly_${columna}_check`,
@@ -374,8 +365,6 @@ export const resumenCalificacionesDocente = snakeCase.table(
     }).onDelete("cascade")
   ]
 );
-
-/* Las vistas las crean las migraciones escritas a mano, por eso drizzle-kit no las gestiona. */
 
 export const materiaVigente = snakeCase
   .materializedView("materia_vigente", {

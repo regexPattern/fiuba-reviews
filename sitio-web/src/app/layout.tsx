@@ -15,16 +15,13 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" }
 };
 
-/*
- * `viewportFit: "cover"` hace que la página ocupe toda la pantalla, incluso debajo del notch y
- * de la barra flotante de Safari (iOS 26+). Por eso cada elemento pegado a un borde (header,
- * drawers, footers) suma `env(safe-area-inset-*)` a su padding para no quedar tapado.
- */
+// `viewportFit: "cover"` hace que la página ocupe toda la pantalla, incluso debajo del notch y de
+// la barra flotante de Safari (iOS 26+). Por eso cada elemento pegado a un borde (header, drawers,
+// footers) suma `env(safe-area-inset-*)` a su padding para no quedar tapado.
 export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // `suppressHydrationWarning`: el script de `Noticia` modifica `<html>` antes de hidratar.
     <html lang="es-AR" suppressHydrationWarning>
       <body className="relative flex min-h-dvh flex-col bg-white font-sans antialiased">
         <MateriasVigentesProvider>

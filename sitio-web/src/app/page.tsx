@@ -56,34 +56,30 @@ export default function Page() {
   );
 }
 
-/**
- * Redondea hacia abajo a dos cifras significativas, para mostrar "+12.000" en vez del total exacto.
- * Se resta uno para que el "+" siga siendo cierto cuando el total ya es redondo.
- */
-function redondearHaciaAbajo(cantidad: number) {
-  if (cantidad <= 10) {
-    return Math.max(cantidad - 1, 0);
-  }
-  const paso = 10 ** (Math.floor(Math.log10(cantidad - 1)) - 1);
-  return Math.floor((cantidad - 1) / paso) * paso;
-}
-
 async function Estadisticas() {
   const { comentarios, calificaciones, docentes, materias } = await getEstadisticas();
+
+  function floor(cantidad: number) {
+    if (cantidad <= 10) {
+      return Math.max(cantidad - 1, 0);
+    }
+    const paso = 10 ** (Math.floor(Math.log10(cantidad - 1)) - 1);
+    return Math.floor((cantidad - 1) / paso) * paso;
+  }
 
   return (
     <TarjetaEstadisticas
       items={[
         {
-          valor: <Contador valor={redondearHaciaAbajo(comentarios)} prefix="+" />,
+          valor: <Contador valor={floor(comentarios)} prefix="+" />,
           label: "comentarios"
         },
         {
-          valor: <Contador valor={redondearHaciaAbajo(calificaciones)} prefix="+" />,
+          valor: <Contador valor={floor(calificaciones)} prefix="+" />,
           label: "calificaciones"
         },
         {
-          valor: <Contador valor={redondearHaciaAbajo(docentes)} prefix="+" />,
+          valor: <Contador valor={floor(docentes)} prefix="+" />,
           label: "docentes calificados"
         },
         { valor: <Contador valor={materias} />, label: "materias" }
