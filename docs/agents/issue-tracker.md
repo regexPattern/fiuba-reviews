@@ -10,9 +10,3 @@ Los issues y las especificaciones que se comparten viven en [GitHub Issues de FI
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** Las propuestas por PR se revisan en el propio PR. El triage de las skills se aplica a GitHub Issues.
-
-## Wayfinding operations
-
-- Creá el mapa como un issue con la etiqueta `wayfinder:map` y cada decisión como un sub-issue con la etiqueta `wayfinder:<tipo>` que indique la skill.
-- Registrá los bloqueos con las dependencias de GitHub. Para elegir el próximo ticket, recorré los sub-issues del mapa en orden y elegí el primero que esté abierto, sin asignar y con todos los bloqueantes cerrados.
-- Reclamá el ticket con `gh issue edit <número> --add-assignee @me`. Al resolverlo, registrá la decisión en un comentario, cerrá el sub-issue y enlazalo desde el mapa con un resumen breve.
