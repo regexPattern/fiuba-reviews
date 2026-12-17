@@ -10,8 +10,8 @@ El sitio arrancó con los comentarios y calificaciones heredados de [Dolly FIUBA
 
 Este proyecto es un monorepo de pnpm con dos aplicaciones y algunos paquetes compartidos.
 
-- [`sitio-web/`](sitio-web) es el sitio público. En su mayor parte se genera de forma estática parcial, con cacheo de consultas dinámicas.
-- [`actualizador-siu/`](actualizador-siu) es una herramienta de administración que se usa para incorporar las ofertas de comisiones del SIU a la base de datos de FIUBA Reviews.
+- [`apps/sitio-web/`](apps/sitio-web) es el sitio público. En su mayor parte se genera de forma estática parcial, con cacheo de consultas dinámicas.
+- [`apps/actualizador-siu/`](apps/actualizador-siu) es una herramienta de administración que se usa para incorporar las ofertas de comisiones del SIU a la base de datos de FIUBA Reviews.
 - [`packages/db/`](packages/db) tiene el esquema de Postgres y las migraciones, con Drizzle.
 - [`packages/parser-siu/`](packages/parser-siu) convierte el texto copiado del SIU en datos estructurados. Sos libre de ocupar este paquete si estás construyendo alguna app que lea la oferta del SIU.
 - [`packages/logger/`](packages/logger) es el logger común usado en las dos aplicaciones.

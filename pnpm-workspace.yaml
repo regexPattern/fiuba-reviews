@@ -1,6 +1,5 @@
 packages:
-  - sitio-web
-  - actualizador-siu
+  - apps/*
   - packages/*
 
 catalog:

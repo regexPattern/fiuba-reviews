@@ -29,19 +29,19 @@
   },
   "overrides": [
     {
-      "files": ["sitio-web/**"],
+      "files": ["apps/sitio-web/**"],
       "options": {
         "sortTailwindcss": {
-          "stylesheet": "./sitio-web/src/app/globals.css",
+          "stylesheet": "./apps/sitio-web/src/app/globals.css",
           "functions": ["cn", "clsx", "cva"]
         }
       }
     },
     {
-      "files": ["actualizador-siu/**"],
+      "files": ["apps/actualizador-siu/**"],
       "options": {
         "sortTailwindcss": {
-          "stylesheet": "./actualizador-siu/src/app/globals.css",
+          "stylesheet": "./apps/actualizador-siu/src/app/globals.css",
           "functions": ["cn", "clsx", "cva"]
         }
       }

@@ -200,20 +200,20 @@ importers:
         specifier: ^1.94.0
         version: 1.94.0
 
-  actualizador-siu:
+  apps/actualizador-siu:
     dependencies:
       '@base-ui/react':
         specifier: ^1.9.0
         version: 1.9.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@fiuba-reviews/db':
         specifier: workspace:*
-        version: link:../packages/db
+        version: link:../../packages/db
       '@fiuba-reviews/logger':
         specifier: workspace:*
-        version: link:../packages/logger
+        version: link:../../packages/logger
       '@fiuba-reviews/parser-siu':
         specifier: workspace:*
-        version: link:../packages/parser-siu
+        version: link:../../packages/parser-siu
       '@fontsource-variable/geist':
         specifier: ^5.3.0
         version: 5.3.0
@@ -279,54 +279,7 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(@edge-runtime/vm@3.2.0)(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.27.0)(jiti@2.7.0)(tsx@4.21.0))
 
-  packages/db:
-    dependencies:
-      drizzle-orm:
-        specifier: 'catalog:'
-        version: 1.0.0-rc.6(postgres@4.1.1)(valibot@1.5.0(typescript@5.9.3))(zod@4.6.7)
-      postgres:
-        specifier: 'catalog:'
-        version: 4.1.1
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      drizzle-kit:
-        specifier: 'catalog:'
-        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(postgres@4.1.1)(valibot@1.5.0(typescript@5.9.3))(zod@4.6.7))
-      typescript:
-        specifier: 'catalog:'
-        version: 5.9.3
-
-  packages/logger:
-    dependencies:
-      pino:
-        specifier: ^10.4.0
-        version: 10.4.0
-      pino-pretty:
-        specifier: ^13.2.0
-        version: 13.2.0
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: 'catalog:'
-        version: 5.9.3
-
-  packages/parser-siu:
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: 'catalog:'
-        version: 5.9.3
-      vitest:
-        specifier: ^5.1.1
-        version: 5.1.1(@edge-runtime/vm@3.2.0)(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.27.0)(jiti@2.7.0)(tsx@4.21.0))
-
-  sitio-web:
+  apps/sitio-web:
     dependencies:
       '@ai-sdk/openai':
         specifier: ^4.0.125
@@ -336,13 +289,13 @@ importers:
         version: 1.9.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@fiuba-reviews/db':
         specifier: workspace:*
-        version: link:../packages/db
+        version: link:../../packages/db
       '@fiuba-reviews/logger':
         specifier: workspace:*
-        version: link:../packages/logger
+        version: link:../../packages/logger
       '@fiuba-reviews/parser-siu':
         specifier: workspace:*
-        version: link:../packages/parser-siu
+        version: link:../../packages/parser-siu
       '@fontsource-variable/geist':
         specifier: ^5.3.0
         version: 5.3.0
@@ -431,6 +384,53 @@ importers:
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.1
+        version: 5.1.1(@edge-runtime/vm@3.2.0)(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.27.0)(jiti@2.7.0)(tsx@4.21.0))
+
+  packages/db:
+    dependencies:
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(postgres@4.1.1)(valibot@1.5.0(typescript@5.9.3))(zod@4.6.7)
+      postgres:
+        specifier: 'catalog:'
+        version: 4.1.1
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      drizzle-kit:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(postgres@4.1.1)(valibot@1.5.0(typescript@5.9.3))(zod@4.6.7))
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/logger:
+    dependencies:
+      pino:
+        specifier: ^10.4.0
+        version: 10.4.0
+      pino-pretty:
+        specifier: ^13.2.0
+        version: 13.2.0
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/parser-siu:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
       typescript:
         specifier: 'catalog:'
         version: 5.9.3

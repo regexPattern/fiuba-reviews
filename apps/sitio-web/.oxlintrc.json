@@ -1,6 +1,6 @@
 {
-  "$schema": "../node_modules/oxlint/configuration_schema.json",
-  "extends": ["../.oxlintrc.json"],
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../../.oxlintrc.json"],
   "jsPlugins": ["eslint-plugin-comment-length", "eslint-plugin-better-tailwindcss"],
   "settings": {
     "better-tailwindcss": {
