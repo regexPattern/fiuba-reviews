@@ -1,32 +1,18 @@
-# Issue tracker: Markdown local
+# Issue tracker en GitHub
 
-Los issues y specs de este repo viven como archivos markdown en `.scratch/`.
+Los issues y las especificaciones que se comparten viven en [GitHub Issues de FIUBA Reviews](https://github.com/regexPattern/fiuba-reviews/issues). Son públicos. Usá `gh` con `--repo regexPattern/fiuba-reviews` para apuntar al repositorio correcto incluso desde un fork. Si el trabajo contiene contexto reservado, consultá con `regexPattern` antes de publicarlo.
 
-Los valores que leen las skills (`Status:`, `Type:`, `Blocked by:` y sus valores) se mantienen en inglés; el contenido de los issues se escribe en español.
+- **Consultar**. Usá `gh issue view <número> --json number,title,body,labels,comments,state,blockedBy`. Revisá el alcance, los criterios de aceptación y los bloqueos antes de implementar. Para encontrar issues existentes, usá `gh issue list` con los filtros que correspondan.
+- **Publicar**. Si te piden registrar trabajo, buscá duplicados y usá `gh issue create --title "<título>" --body-file <archivo>`. Escribí el problema, el resultado esperado y, cuando corresponda, los criterios de aceptación en español. Si una skill te pide publicar una spec, ponela en el cuerpo del issue.
+- **Dividir trabajo**. Si partís de un issue existente, creá los tickets con `gh issue create --parent <número>`. Para dependencias, usá `--blocked-by` al crear el issue o `gh issue edit <número> --add-blocked-by <bloqueante>`.
+- **Actualizar**. Usá `gh issue edit` para aplicar el [mapeo de triage](triage-labels.md). Cuando corresponda actualizar un issue con el resultado, usá `gh issue comment <número> --body-file <archivo>` para resumir el cambio y enlazar el PR. Si te piden cerrarlo, registrá el motivo y ejecutá `gh issue close <número>`.
 
-## Convenciones
+## Pull requests as a triage surface
 
-- Un directorio por feature: `.scratch/<feature-slug>/`
-- La spec es `.scratch/<feature-slug>/spec.md`
-- Los issues de implementación son un archivo por ticket en `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numerados desde `01`; nunca un único archivo con todos los tickets
-- El estado de triage se registra con una línea `Status:` cerca del inicio de cada issue (ver `triage-labels.md` para los valores)
-- Los comentarios y el historial de conversación se agregan al final del archivo bajo un encabezado `## Comentarios`
+**PRs as a request surface: no.** Las propuestas por PR se revisan en el propio PR. El triage de las skills se aplica a GitHub Issues.
 
-## Cuando una skill dice "publish to the issue tracker"
+## Wayfinding operations
 
-Crear un archivo nuevo en `.scratch/<feature-slug>/` (creando el directorio si hace falta).
-
-## Cuando una skill dice "fetch the relevant ticket"
-
-Leer el archivo en la ruta indicada. Normalmente el usuario pasa la ruta o el número del issue directamente.
-
-## Operaciones de wayfinding
-
-Las usa `/wayfinder`. El **mapa** es un archivo con un archivo **hijo** por ticket.
-
-- **Mapa**: `.scratch/<effort>/map.md` (con las secciones Notas / Decisiones hasta ahora / Niebla).
-- **Ticket hijo**: `.scratch/<effort>/issues/NN-<slug>.md`, numerado desde `01`, con la pregunta en el cuerpo. Una línea `Type:` registra el tipo de ticket (`research`/`prototype`/`grilling`/`task`); una línea `Status:` registra `claimed`/`resolved`.
-- **Bloqueos**: una línea `Blocked by: NN, NN` cerca del inicio. Un ticket está desbloqueado cuando todos los archivos que lista están `resolved`.
-- **Frontera**: recorrer `.scratch/<effort>/issues/` buscando archivos abiertos, desbloqueados y sin reclamar; gana el de menor número.
-- **Reclamar**: poner `Status: claimed` y guardar antes de cualquier trabajo.
-- **Resolver**: agregar la respuesta bajo un encabezado `## Respuesta`, poner `Status: resolved` y luego agregar un puntero de contexto (resumen + enlace) a Decisiones hasta ahora en `map.md`.
+- Creá el mapa como un issue con la etiqueta `wayfinder:map` y cada decisión como un sub-issue con la etiqueta `wayfinder:<tipo>` que indique la skill.
+- Registrá los bloqueos con las dependencias de GitHub. Para elegir el próximo ticket, recorré los sub-issues del mapa en orden y elegí el primero que esté abierto, sin asignar y con todos los bloqueantes cerrados.
+- Reclamá el ticket con `gh issue edit <número> --add-assignee @me`. Al resolverlo, registrá la decisión en un comentario, cerrá el sub-issue y enlazalo desde el mapa con un resumen breve.

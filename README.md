@@ -15,3 +15,7 @@ Este proyecto es un monorepo de pnpm con dos aplicaciones y algunos paquetes com
 - [`packages/db/`](packages/db) tiene el esquema de Postgres y las migraciones, con Drizzle.
 - [`packages/parser-siu/`](packages/parser-siu) convierte el texto copiado del SIU en datos estructurados. Sos libre de ocupar este paquete si estás construyendo alguna app que lea la oferta del SIU.
 - [`packages/logger/`](packages/logger) es el logger común usado en las dos aplicaciones.
+
+## Contribuir
+
+Consultá la [guía de contribución](CONTRIBUTING.md) para proponer un cambio por pull request.

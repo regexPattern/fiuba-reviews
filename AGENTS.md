@@ -2,16 +2,16 @@
 
 ### Issue tracker
 
-Los issues y specs viven como archivos markdown locales en `.scratch/<feature>/`. Ver `docs/agents/issue-tracker.md`.
+Los issues y las specs que se comparten viven en GitHub Issues. Para consultar o publicar trabajo, seguí el [flujo de GitHub](docs/agents/issue-tracker.md).
 
 ### Triage labels
 
-Vocabulario por defecto de cinco roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), registrado como línea `Status:` en cada issue. Ver `docs/agents/triage-labels.md`.
+Para interpretar o aplicar un rol de triage, consultá el [mapeo de etiquetas de GitHub](docs/agents/triage-labels.md).
 
 ### Domain docs
 
-Contexto único: un `GLOSSARY.md` y `docs/adr/` en la raíz del repo. Ver `docs/agents/domain.md`.
+Todo el monorepo comparte un `GLOSSARY.md` y los ADR de `docs/adr/`. Consultá la [documentación de dominio](docs/agents/domain.md) antes de explorar código o proponer cambios.
 
 ## Contribuir
 
-Flujo de trabajo (trunk-based development sobre `main`), commits y convenciones de código: ver `CONTRIBUTING.md`.
+Antes de trabajar, leé [CONTRIBUTING.md](CONTRIBUTING.md) y las instrucciones del paquete que vas a tocar.
