@@ -27,7 +27,7 @@ Relación entre una materia de un plan vigente y una materia de un plan anterior
 _Evitar_: correlativa
 
 **Docente**:
-Una persona en tanto enseña una materia concreta. La misma persona en dos materias son dos docentes distintos, aunque las materias sean equivalentes.
+Representación de una persona en una **Materia** concreta, a la que se asocian sus **Reseñas**. Una misma persona puede figurar como docente en varias materias, incluso si son equivalentes entre sí.
 _Evitar_: profesor, profe
 
 **Nombre corto**:
@@ -47,7 +47,7 @@ Asociación entre un docente ya registrado y su nombre SIU. Hace falta porque lo
 _Evitar_: emparejamiento, match
 
 **Copia**:
-Docente de una materia del plan vigente creado a partir del docente de una de sus equivalencias, con todas sus reseñas. Desde entonces ambos docentes son independientes.
+**Docente** de una **Materia** del plan vigente creado a partir del docente de una de sus **Equivalencias** al reconocer que corresponden a la misma persona. La copia conserva las **Reseñas** del docente de origen y, desde ese momento, cada docente recibe sus propias reseñas.
 _Evitar_: migración
 
 **Cátedra**:
@@ -133,7 +133,7 @@ Reemplazo del código provisorio de una materia no identificada por el real, cua
 _Evitar_: parche, corrección de código
 
 **Candidato**:
-Docente ya registrado que podría corresponder a un nombre SIU, de la misma materia o de una de sus equivalencias. Cuando el docente no tiene nombre SIU, se lo reconoce comparando su nombre corto con el nombre SIU.
+**Docente** ya registrado, de la misma **Materia** o de una de sus **Equivalencias**, que podría corresponder a la persona identificada por un **Nombre SIU**. Cuando al candidato le falta ese dato, se compara su **Nombre corto** con el nombre publicado.
 _Evitar_: sugerencia, match
 
 **Alta**:
