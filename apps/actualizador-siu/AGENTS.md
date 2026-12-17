@@ -15,7 +15,7 @@ El código se separa por capa y, dentro de cada capa, por etapa (`preparacion/`,
 
 ## Logs
 
-El modelo loguea el paso a paso en `debug` con `model/log.ts`; el server loguea en `info` y `warn` los hitos de cada etapa.
+El modelo loguea el paso a paso en `debug` con `model/log.ts`. El server loguea en `info` y `warn` los hitos de cada etapa.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
