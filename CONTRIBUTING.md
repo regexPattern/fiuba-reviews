@@ -2,21 +2,21 @@
 
 ## Flujo de trabajo
 
-1. Trabajá en una rama. Si necesitás un fork, creá la rama ahí.
-2. Antes de pedir revisión, corré `pnpm format:check`, `pnpm lint`, `pnpm typecheck` y `pnpm test`. GitHub Actions ejecuta esos mismos chequeos en los PRs a `main`.
-3. Abrí un PR a `main` y explicá qué problema resuelve, qué cambió y cómo lo verificaste. Podés proponer el cambio directamente en el PR.
+Trabajá como quieras. Para proponer un cambio, abrí un PR a `main` y explicá qué problema resuelve, qué cambió y cómo lo verificaste. No hace falta abrir un issue antes.
+
+Antes de pedir revisión, corré `pnpm format:check`, `pnpm lint`, `pnpm typecheck` y `pnpm test`. GitHub Actions ejecuta esos mismos chequeos en los PRs a `main`.
 
 - Procurá que cada commit sea chico y autocontenido.
 - Los mensajes siguen Conventional Commits en español, con la descripción en minúscula y en infinitivo.
 
 Si querés saber en qué hace falta ayuda o conversar una idea antes de empezar, mirá los [issues de FIUBA Reviews](https://github.com/regexPattern/fiuba-reviews/issues).
 
-## Vocabulario
+## Convenciones
 
-El dominio se nombra con los términos de `GLOSSARY.md`, en el código, los tests, la UI y los mensajes de commit. No se usan los sinónimos que el glosario marca para evitar.
-
-## Convenciones de código
-
-- Comentarios para lógica y decisiones no obvias.
-- El dominio se nombra en español. Los nombres estándar de React, UI y capas técnicas van en inglés (`label`, `formAction`, `onX` en props, `handleX` en sus handlers, `model`, `server`, `ui`).
-- Logs con `logger` de `@/server/logger`: `log.info({ ...campos }, "ofertas leídas")`. Mensaje en minúscula y sin puntuación final. Dos ideas se separan con coma.
+- Escribí en castellano rioplatense informal, con voseo. Vale para la UI, la documentación, los comentarios y los PRs.
+- Nombrá el dominio con los términos de `GLOSSARY.md`, nunca con los sinónimos que marca para evitar. Vale para el código, los tests, la UI y los commits.
+- El dominio va en español. Los nombres estándar de React, de UI y de las capas técnicas van en inglés (`label`, `formAction`, `onX` en props, `handleX` en sus handlers, `model`, `server`, `ui`).
+- Un comentario solo puede decir lo que el código no dice. Hay tres casos, y cualquier otro comentario se borra:
+  - una restricción de una dependencia externa que no controlamos,
+  - el porqué de una decisión no obvia,
+  - una etiqueta de datos, como el nombre de la materia junto a un código SIU.

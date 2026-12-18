@@ -16,4 +16,4 @@ Consultá la [guía de contribución](CONTRIBUTING.md) para proponer un cambio p
 
 ## Licencia
 
-Todo el código de este repositorio es de código abierto y se distribuye bajo la [licencia MIT](LICENSE). Sos totalmente libre de tomar lo que querrás de él, sea para continuar este proyecto o para empezar uno totalmente nuevo.
+Todo el código de este repositorio es de código abierto y se distribuye bajo la [licencia MIT](LICENSE). Podés tomar lo que quieras de él, sea para continuar este proyecto o para empezar uno nuevo.
