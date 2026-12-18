@@ -25,7 +25,7 @@ export async function esPaisPermitido(): Promise<boolean> {
     return true;
   }
 
-  log.info({ pais, region: h.get("x-vercel-ip-country-region") }, "Envío rechazado por país.");
+  log.info({ pais, region: h.get("x-vercel-ip-country-region") }, "envío rechazado por país");
 
   return false;
 }

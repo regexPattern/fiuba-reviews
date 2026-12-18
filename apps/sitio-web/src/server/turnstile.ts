@@ -35,12 +35,12 @@ export async function esTokenTurnstileValido(token: unknown): Promise<boolean> {
     const resultado = (await respuesta.json()) as { success: boolean; "error-codes": string[] };
 
     if (!resultado.success) {
-      log.warn({ errores: resultado["error-codes"] }, "Token de Turnstile rechazado.");
+      log.warn({ errores: resultado["error-codes"] }, "token de Turnstile rechazado");
     }
 
     return resultado.success;
   } catch (error) {
-    log.error({ err: error }, "Error al verificar el token de Turnstile.");
+    log.error({ err: error }, "no se pudo verificar el token de Turnstile");
     return false;
   }
 }

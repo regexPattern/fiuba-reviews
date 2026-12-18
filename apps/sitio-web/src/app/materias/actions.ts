@@ -71,7 +71,7 @@ export async function enviarCalificacion(
       }
     });
   } catch (error) {
-    log.error({ codigoDocente, err: error }, "Error al guardar la calificación.");
+    log.error({ codigoDocente, err: error }, "no se pudo guardar la calificación");
 
     return {
       estado: "error",
@@ -79,7 +79,7 @@ export async function enviarCalificacion(
     };
   }
 
-  log.info({ codigoDocente, conComentario: comentario !== null }, "Calificación guardada.");
+  log.info({ codigoDocente, conComentario: comentario !== null }, "calificación guardada");
 
   const catedras = await db
     .select({ codigo: schema.catedraDocente.codigoCatedra })
@@ -107,12 +107,12 @@ export async function enviarCalificacion(
           return;
         }
 
-        log.info({ codigoDocente }, "Resumen de comentarios generado.");
+        log.info({ codigoDocente }, "resumen de comentarios generado");
         for (const { codigo } of catedras) {
           revalidateTag(tags.catedra(codigo), "max");
         }
       } catch (error) {
-        log.error({ codigoDocente, err: error }, "Error al generar el resumen de comentarios.");
+        log.error({ codigoDocente, err: error }, "no se pudo generar el resumen de comentarios");
       }
     });
   }

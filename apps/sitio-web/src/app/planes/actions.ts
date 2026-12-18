@@ -108,7 +108,7 @@ export async function enviarOferta(
   } catch (error) {
     log.error(
       { codigoCarrera: carrera.codigo, codigoCuatrimestre: cuatrimestre.codigo, err: error },
-      "Error al guardar la oferta."
+      "no se pudo guardar la oferta"
     );
 
     return {
@@ -119,7 +119,7 @@ export async function enviarOferta(
 
   log.info(
     { codigoCarrera: carrera.codigo, codigoCuatrimestre: cuatrimestre.codigo },
-    "Oferta guardada."
+    "oferta guardada"
   );
 
   updateTag(tags.ofertas);

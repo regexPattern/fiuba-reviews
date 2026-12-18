@@ -14,7 +14,7 @@ export async function obtenerEstrellasGithub(repo: string): Promise<number | nul
 
     return estrellas;
   } catch (error) {
-    console.warn("No se pudieron obtener las estrellas del repo.", error);
+    console.warn("no se pudieron obtener las estrellas del repo", error);
     return null;
   }
 }
