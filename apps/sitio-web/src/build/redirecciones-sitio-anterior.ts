@@ -3,13 +3,6 @@ import { createDb, schema } from "@fiuba-reviews/db";
 
 type Redireccion = Awaited<ReturnType<NonNullable<NextConfig["redirects"]>>>[number];
 
-/**
- * Devuelve la redirección de las rutas `/materia/<codigo>/...` del sitio anterior a
- * `/materias/<codigo>` (sin la cátedra, porque cambian entre cuatrimestres), para las materias
- * vigentes al momento del build. Así la CDN responde el 301 sin invocar una función.
- *
- * El resto de las rutas viejas las atiende `app/materia/[...ruta]/route.ts`, que responde 410.
- */
 export async function obtenerRedireccionesSitioAnterior(
   databaseUrl: string
 ): Promise<Redireccion[]> {

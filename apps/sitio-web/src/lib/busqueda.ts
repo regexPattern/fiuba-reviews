@@ -1,12 +1,9 @@
 import Fuse, { type FuseResult } from "fuse.js";
 import { normalizar } from "./utils";
 
-/** Índices `[inicio, fin]` (inclusivo) del texto que matchea la query de
- * búsqueda. Sirven para resaltar el match en la UI. */
+/** Índices `[inicio, fin]` (inclusivo) del texto que matchea la query de búsqueda. */
 export type Rango = readonly [number, number];
 
-/** Crea el índice para búsquedas fuzzy sobre los `items` según las `keys`, y
- * devuelve la función de búsqueda. */
 export function crearIndiceDeBusqueda<T>(items: T[], keys: (keyof T & string)[]) {
   const fuse = new Fuse(items, {
     keys,
@@ -20,8 +17,6 @@ export function crearIndiceDeBusqueda<T>(items: T[], keys: (keyof T & string)[])
     useExtendedSearch: true
   });
 
-  /* Las palabras de la query no tienen espacios, así que unir las keys con uno
-   * no genera matches entre keys distintas. */
   const textos = items.map((item) => keys.map((k) => normalizar(String(item[k] ?? ""))).join(" "));
 
   return (query: string): FuseResult<T>[] => {

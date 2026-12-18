@@ -6,10 +6,6 @@ import { db, schema } from "@/server/db";
 
 const MAX_CUATRIMESTRES_CALIFICABLES = 2;
 
-/**
- * Devuelve los cuatrimestres que se pueden elegir al calificar: los últimos registrados en la base,
- * del más nuevo al más viejo.
- */
 export async function getCuatrimestresCalificables() {
   "use cache";
   cacheLife("max");

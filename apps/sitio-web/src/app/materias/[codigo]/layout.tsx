@@ -20,16 +20,11 @@ export async function generateMetadata({
   return { title: `${materia.codigo} • ${materia.nombre}` };
 }
 
-/**
- * Exige que toda la ruta se genere en el build. Los datos se actualizan
- * invalidando por tag (ver `server/cache.ts`).
- */
 export const ensureStatic = "navigation";
 
 export default function Layout({ params, children }: LayoutProps<"/materias/[codigo]">) {
   return (
     <FormasCatedrasProvider>
-      {/* Aparte y en su propio `<Suspense>`, para no demorar el resto del layout ni la page. */}
       <Suspense fallback={null}>
         <FormasCatedras params={params} />
       </Suspense>

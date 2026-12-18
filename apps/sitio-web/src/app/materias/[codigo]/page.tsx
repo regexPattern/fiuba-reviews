@@ -38,7 +38,6 @@ export default function Page({ params }: PageProps<"/materias/[codigo]">) {
   );
 }
 
-/** Sin cátedra elegida se muestra la primera del listado. */
 async function PrimeraCatedra({ params }: Pick<PageProps<"/materias/[codigo]">, "params">) {
   const { codigo } = await params;
   const [primera] = await getCatedrasMateria(codigo);

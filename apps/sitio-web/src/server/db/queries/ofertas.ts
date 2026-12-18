@@ -5,12 +5,6 @@ import { type Cuatrimestre, esMismoCuatrimestre, esPosterior } from "@/lib/cuatr
 import { tags } from "@/server/cache";
 import { db, schema } from "@/server/db";
 
-/**
- * - `al-dia`: la oferta procesada es la del último cuatrimestre registrado.
- * - `en-proceso`: llegó una oferta más nueva que la procesada y todavía no se aplicó.
- * - `desactualizada`: la oferta procesada es de un cuatrimestre anterior.
- * - `sin-oferta`: nunca se procesó una oferta de la carrera.
- */
 export type EstadoOferta = "al-dia" | "en-proceso" | "desactualizada" | "sin-oferta";
 
 export type OfertaCarrera = {
@@ -18,7 +12,6 @@ export type OfertaCarrera = {
   nombre: string;
   planVigente: number | null;
   procesada: Cuatrimestre | null;
-  /** Oferta recibida más nueva que la procesada, pendiente de procesar. */
   recibida: Cuatrimestre | null;
   estado: EstadoOferta;
 };
@@ -41,7 +34,6 @@ async function ultimoPorCarrera(
   return new Map(filas.map((f) => [f.codigoCarrera, f.cuatrimestre]));
 }
 
-/** Devuelve el estado de la oferta de comisiones de cada carrera, ordenadas por nombre. */
 export async function getOfertasCarreras() {
   "use cache";
   cacheLife("max");

@@ -74,7 +74,6 @@ function Fila({ oferta }: { oferta: OfertaCarrera }) {
           </span>
         )}
       </th>
-      {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
       <td className="px-4 py-2.5 text-right align-top">
         <span className="flex flex-col items-end gap-1">
           {oferta.procesada ? (

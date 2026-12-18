@@ -1,11 +1,3 @@
-/**
- * Devuelve la cantidad de estrellas del repo en GitHub, o `null` si la API falla. Se llama una sola
- * vez en el build: si se consultara al renderizar, su vencimiento limitaría el de todas las páginas
- * (el footer está en el layout raíz).
- *
- * Sin `GITHUB_TOKEN` la API permite 60 requests por hora por IP, y las IPs del build de Vercel son
- * compartidas, así que sin token es probable que falle.
- */
 export async function obtenerEstrellasGithub(repo: string): Promise<number | null> {
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}`, {

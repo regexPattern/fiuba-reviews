@@ -24,7 +24,6 @@ export function BotonCalificar({
   cuatrimestres,
   className
 }: {
-  /** Cátedra desde la que se califica, que se actualiza al instante para quien calificó. */
   codigoCatedra: string;
   docente: { codigo: string; nombre: string };
   cuatrimestres: Cuatrimestre[];
@@ -37,10 +36,6 @@ export function BotonCalificar({
   const [enviando, startTransition] = useTransition();
   const enviado = useRef(false);
   const turnstileRef = useRef<TurnstileHandle>(null);
-  /*
-   * `48rem` es el breakpoint `md` de Tailwind, el mismo que usa el resto del sitio. El `false` del
-   * SSR no se llega a ver, porque el panel se abre recién después de hidratar.
-   */
   const esDesktop = useMediaQuery("(min-width: 48rem)");
 
   function handleSubmit(calificacion: BorradorCalificacion) {
@@ -70,10 +65,6 @@ export function BotonCalificar({
   const rootProps = {
     open: abierto,
     onOpenChange: setAbierto,
-    /*
-     * Después de enviar, el borrador se borra al terminar de cerrarse, así el
-     * formulario no se vacía durante la animación.
-     */
     onOpenChangeComplete: (abierto: boolean) => {
       if (!abierto && enviado.current) {
         enviado.current = false;

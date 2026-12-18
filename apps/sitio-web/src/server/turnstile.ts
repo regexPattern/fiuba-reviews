@@ -13,10 +13,6 @@ const MAX_CARACTERES_TOKEN = 2048;
 
 const log = logger.child({ scope: "turnstile" });
 
-/**
- * Indica si el token de Turnstile es válido. Cada token se puede verificar una sola vez, así que
- * después el cliente tiene que generar otro.
- */
 export async function esTokenTurnstileValido(token: unknown): Promise<boolean> {
   if (typeof token !== "string" || token === "" || token.length > MAX_CARACTERES_TOKEN) {
     return false;

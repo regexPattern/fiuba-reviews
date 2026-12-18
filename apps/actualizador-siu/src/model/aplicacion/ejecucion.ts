@@ -77,8 +77,6 @@ export async function aplicarMateria(
   }
   verificarPlanificacion(planificacion, await dependencias.getDocentesRegistrados(codigo));
 
-  // Se desvincula antes de vincular porque el nombre del SIU es único por materia y otro docente
-  // puede tomar el que se libera.
   for (const accion of planificacion.docentes) {
     if ("desvinculo" in accion && accion.desvinculo && !accion.desvinculo.mover) {
       await dependencias.desvincularDocente(accion.desvinculo.codigo);

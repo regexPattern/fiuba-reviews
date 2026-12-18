@@ -2,11 +2,6 @@ import type { Clase, Docente, Metadata, Oferta } from "./tipos";
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
-/**
- * Una oferta por cada período lectivo de la página, en el orden en que aparecen (con el filtro
- * en `Todos` puede haber varios). Los períodos que no son cuatrimestres ni cursos de verano se
- * descartan, porque no se pueden representar. Vacío si el texto no es una oferta del SIU.
- */
 export function parsearOfertas(text: string): Oferta[] {
   const lines = text.split(/\r?\n/).map((line) => line.trim());
   const carrera = lines.map((line) => line.match(/^Propuesta: (.+)$/)?.[1]).find(Boolean);
@@ -67,7 +62,6 @@ export function parsearOfertas(text: string): Oferta[] {
   return ofertas;
 }
 
-/** Como `parsearOfertas`, pero solo la carrera y el cuatrimestre de cada período. */
 export function parsearMetadata(text: string): Metadata[] {
   return parsearOfertas(text).map(({ carrera, cuatrimestre }) => ({ carrera, cuatrimestre }));
 }

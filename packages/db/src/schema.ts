@@ -82,7 +82,6 @@ export const planMateria = snakeCase.table(
   {
     codigoPlan: integer().notNull(),
     codigoMateria: text().notNull(),
-    /** Es `null` en las materias dadas de alta desde la oferta del SIU, que no trae este dato. */
     electiva: boolean()
   },
   (t) => [
@@ -127,7 +126,6 @@ export const equivalencia = snakeCase.table(
   ]
 );
 
-/** Oferta de comisiones de una carrera en un cuatrimestre, ya procesada. */
 export const ofertaComisiones = snakeCase.table(
   "oferta_comisiones",
   {
@@ -153,7 +151,6 @@ export const ofertaComisiones = snakeCase.table(
   ]
 );
 
-/** Oferta tal cual la pegaron desde el SIU, pendiente de procesar. */
 export const ofertaComisionesRaw = snakeCase.table(
   "oferta_comisiones_raw",
   {
@@ -201,14 +198,12 @@ export const docente = snakeCase.table(
   {
     codigo: uuid().defaultRandom().primaryKey(),
     nombre: text().notNull(),
-    /** Junto con `apellidos`, es `null` hasta que se genera el nombre a partir del del SIU. */
     nombres: text(),
     apellidos: text(),
     codigoMateria: text().notNull(),
     resumenComentarios: text(),
     volumenUltimoResumen: integer(),
     nombreSiu: text(),
-    /** Cuándo se vinculó `nombreSiu`; los comentarios posteriores pueden ser de otro docente. */
     fechaVinculo: timestamp({ withTimezone: true, mode: "string" })
   },
   (t) => [
@@ -226,7 +221,6 @@ export const catedraDocente = snakeCase.table(
   {
     codigoCatedra: uuid().notNull(),
     codigoDocente: uuid().notNull(),
-    /** El mismo docente puede tener un rol distinto en cada cátedra. */
     rol: text()
   },
   (t) => [

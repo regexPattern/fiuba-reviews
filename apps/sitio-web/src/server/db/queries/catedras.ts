@@ -6,7 +6,6 @@ import { tags } from "@/server/cache";
 import { db, schema } from "@/server/db";
 import { getMateria } from "./materias";
 
-/** Devuelve las cátedras de una materia, de mejor a peor calificación y después por nombre. */
 export async function getCatedrasMateria(codigo: string) {
   "use cache";
   cacheLife("max");
@@ -16,7 +15,6 @@ export async function getCatedrasMateria(codigo: string) {
     return [];
   }
 
-  /* Una materia que usa equivalencias muestra las cátedras de esas otras materias. */
   cacheTag(tags.materia(codigo), ...materia.codigosMateriasFuente.map(tags.catedras));
 
   const cm = schema.catedraMostrada;
@@ -37,7 +35,6 @@ export async function getCatedrasMateria(codigo: string) {
 
 export type CatedraListada = Awaited<ReturnType<typeof getCatedrasMateria>>[number];
 
-/** Devuelve los docentes de una cátedra con sus promedios y comentarios, o `null` si no existe. */
 export async function getCatedra(codigo: string) {
   "use cache";
   cacheLife("max");
@@ -106,11 +103,6 @@ export async function getCatedra(codigo: string) {
   };
 }
 
-/**
- * Devuelve, por cada cátedra de la materia, el largo de lo que se muestra de sus docentes (nombre,
- * rol, resumen y comentarios visibles), en el mismo orden que `getCatedra`. Sirve para que el
- * skeleton del detalle se parezca al contenido real.
- */
 export async function getFormasCatedras(codigoMateria: string) {
   "use cache";
   cacheLife("max");

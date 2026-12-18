@@ -3,7 +3,6 @@
 import NumberFlow from "@number-flow/react";
 import { useEffect, useState } from "react";
 
-/** Fracción del total desde la que arranca el contador. */
 const FRACCION_INICIAL = 0.9;
 
 export function Contador({ valor, prefix }: { valor: number; prefix?: string }) {

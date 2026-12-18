@@ -103,10 +103,6 @@ function Docente({
 function ResumenIA({ resumen }: { resumen: string }) {
   return (
     <div className="overflow-hidden relieve bg-white">
-      {/*
-       * `px-6` alinea el texto con el de los comentarios, que tienen el ícono
-       * de comillas adelante.
-       */}
       <p className="px-6 py-5 text-base/relaxed text-stone-700">{resumen}</p>
       <footer className="flex items-center gap-2 border-t border-stone-200 bg-stone-50 px-3 py-2 rotulo text-stone-500">
         <Sparkles size={18} aria-hidden="true" className="shrink-0" />

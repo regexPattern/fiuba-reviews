@@ -9,7 +9,6 @@ const CANTIDAD_CATEDRAS_GENERICAS = 5;
 const LARGO_NOMBRE_GENERICO = 24;
 const LARGO_DESCRIPCION_GENERICA = 120;
 
-/* Largos de los nombres de las cátedras, para que las filas no queden todas iguales. */
 const LARGOS_NOMBRES_CATEDRAS = [34, 26, 40, 30, 22, 36];
 
 function useMateriaDeLaUrl() {

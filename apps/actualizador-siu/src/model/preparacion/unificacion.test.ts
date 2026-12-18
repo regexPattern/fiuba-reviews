@@ -114,10 +114,6 @@ describe("quitarCoordinadores", () => {
     ).toEqual(["RUIZ MARIA"]);
   });
 
-  /*
-   * En la oferta de Petróleo (2C 2025 y 1C 2026), SARALEGUI ANDREA BEATRIZ es coordinadora en casi
-   * todas las comisiones y adjunta en CURSO 03.
-   */
   it("deja al coordinador que también tiene otro rol en la comisión", () => {
     expect(
       quitarCoordinadores(

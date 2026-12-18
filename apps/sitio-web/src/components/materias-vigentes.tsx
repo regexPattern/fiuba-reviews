@@ -16,11 +16,6 @@ const MateriasContext = createContext<{
   registrar: (materias: MateriaVigente[]) => void;
 }>({ materias: new Map(), registrar: () => {} });
 
-/*
- * La lista llega con el header, que está en el App Shell de todas las rutas, así que ya está en el
- * navegador al navegar a una materia. La usan los skeletons de la materia, que también son parte
- * del App Shell y no pueden traer datos de la materia de la URL.
- */
 export function MateriasVigentesProvider({ children }: { children: ReactNode }) {
   const [lista, setLista] = useState<MateriaVigente[]>([]);
   const materias = useMemo(() => new Map(lista.map((m) => [m.codigo, m])), [lista]);
@@ -37,7 +32,6 @@ export function RegistrarMateriasVigentes({ materias }: { materias: MateriaVigen
   return null;
 }
 
-/** Devuelve la materia vigente con ese código, si ya se cargó la lista. */
 export function useMateriaVigente(codigo: string) {
   return useContext(MateriasContext).materias.get(codigo);
 }

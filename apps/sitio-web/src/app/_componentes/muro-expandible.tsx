@@ -11,7 +11,6 @@ export function MuroExpandible({ children }: { children: ReactNode }) {
   function handleToggle() {
     setExpandido(!expandido);
 
-    /* Al contraer, el botón sube y puede quedar fuera de la pantalla. */
     if (expandido) {
       requestAnimationFrame(() => botonRef.current?.scrollIntoView({ block: "nearest" }));
     }

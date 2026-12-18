@@ -72,7 +72,6 @@ describe("búsqueda de materias", () => {
       [{ nombre: "Gonzales-Pérez" }, { nombre: "González-Amoreo" }, { nombre: "Fernández" }],
       ["nombre"]
     );
-    /* "Gonzales" está antes en la lista, pero es solo parecido. */
     expect(buscar("gonzalez").map(({ item }) => item.nombre)).toEqual([
       "González-Amoreo",
       "Gonzales-Pérez"

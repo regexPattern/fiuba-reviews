@@ -20,7 +20,6 @@ export function ListaCatedras({
   catedras: CatedraListada[];
 }) {
   const { onNavigate } = useMateriaShell();
-  /* Sin cátedra en la URL, la página muestra la primera. */
   const activa = useParams<{ catedra?: string }>().catedra ?? catedras[0]?.codigo;
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query);

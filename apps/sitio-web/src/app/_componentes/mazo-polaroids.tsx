@@ -7,7 +7,6 @@ import dollyOveja from "@/assets/dolly-oveja.png";
 
 export type Captura = { imagen: StaticImageData; alt: string };
 
-/* Desde la foto de arriba hacia el fondo del mazo. */
 const POSICIONES = [
   "translate(0, 0) rotate(-2deg)",
   "translate(10px, 7px) rotate(2deg)",

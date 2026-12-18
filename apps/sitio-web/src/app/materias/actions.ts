@@ -18,7 +18,6 @@ const log = logger.child({ scope: "enviarCalificacion" });
 
 type ResultadoCalificacion = { estado: "enviada" } | { estado: "error"; mensaje: string };
 
-/** Guarda la calificación de un docente y, si tiene, su comentario. */
 export async function enviarCalificacion(
   entrada: unknown,
   tokenTurnstile: unknown,
@@ -82,12 +81,6 @@ export async function enviarCalificacion(
 
   log.info({ codigoDocente, conComentario: comentario !== null }, "Calificación guardada.");
 
-  /*
-   * Invalida cada cátedra del docente, porque cambian sus promedios y comentarios, y el listado de
-   * cátedras de la materia, porque puede cambiar el orden. Solo se expira al instante la cátedra
-   * desde la que se calificó, para que quien calificó vea su comentario. El resto se sigue
-   * sirviendo mientras se regenera, así nadie espera la regeneración al visitarla.
-   */
   const catedras = await db
     .select({ codigo: schema.catedraDocente.codigoCatedra })
     .from(schema.catedraDocente)

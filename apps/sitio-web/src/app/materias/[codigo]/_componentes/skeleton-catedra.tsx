@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useState } from "react";
 
 type FormasCatedras = {
-  /** Por materia, la cátedra que se muestra en su página, sin cátedra en la URL. */
   primeras: Record<string, string | undefined>;
   formas: Record<string, FormaDocente[]>;
 };
@@ -64,7 +63,6 @@ const FORMA_GENERICA: FormaDocente = {
   cantidadOcultos: 0
 };
 
-/* Lo que se agrega al final de cada comentario: el cuatrimestre y el espacio que lo separa. */
 const LARGO_CUATRIMESTRE = 8;
 
 export function SkeletonCatedra() {
@@ -156,7 +154,6 @@ export function Relleno({
   );
 }
 
-/** Devuelve un texto de `largo` caracteres con palabras de largo parecido al del castellano. */
 function crearTextoDeRelleno(largo: number) {
   return "xxxxx ".repeat(Math.ceil(largo / 6)).slice(0, Math.max(largo, 1));
 }

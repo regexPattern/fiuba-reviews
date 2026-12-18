@@ -6,7 +6,6 @@ import { env } from "@/env";
 import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 
 export type TurnstileHandle = {
-  /** Devuelve el token actual o espera al próximo, si todavía se está generando. */
   obtenerToken(): Promise<string>;
   /** Descarta el token actual y genera otro. Hay que llamarlo después de cada envío. */
   reset(): void;
@@ -15,9 +14,6 @@ export type TurnstileHandle = {
 type Espera = { resolve(token: string): void; reject(error: Error): void };
 
 /**
- * Widget de Turnstile que solo se muestra si Cloudflare necesita que el usuario interactúe. El
- * token se genera apenas se monta, así en general ya está listo al enviar.
- *
  * La espera del token se resuelve acá porque `getResponsePromise` de la librería rechaza si el
  * token todavía no está, por ejemplo mientras el usuario resuelve el challenge.
  */
@@ -27,7 +23,6 @@ export function Turnstile({
   className
 }: {
   ref: Ref<TurnstileHandle>;
-  /** Se ve en las analíticas de Turnstile para distinguir los formularios. */
   accion: string;
   className?: string;
 }) {
@@ -46,7 +41,6 @@ export function Turnstile({
       if (falloRef.current) {
         return Promise.reject(new Error(MENSAJE_ERROR_TURNSTILE));
       }
-      /* Si falta resolver el challenge, se lo muestra por si quedó fuera de la pantalla. */
       if (visible) {
         contenedorRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }

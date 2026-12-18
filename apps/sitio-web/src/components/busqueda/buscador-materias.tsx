@@ -35,15 +35,6 @@ export function BuscadorMaterias({
   const resultados = todos.slice(0, MAX_RESULTADOS);
   const restantes = todos.length - resultados.length;
 
-  /*
-   * Cuando cambia el texto del input, cmdk resalta el primer resultado, pero
-   * por el debounce la lista todavía es la de la búsqueda anterior. Cuando
-   * llegan los resultados nuevos, el ítem resaltado puede no estar o no ser el
-   * primero.
-   *
-   * Por eso la selección se guarda junto con la búsqueda en la que se hizo. Si
-   * la búsqueda cambió, se resalta el primer resultado nuevo.
-   */
   const [seleccion, setSeleccion] = useState({ query: debouncedQuery, codigo: "" });
   const seleccionada =
     (seleccion.query === debouncedQuery && seleccion.codigo) || (resultados[0]?.item.codigo ?? "");
@@ -116,10 +107,6 @@ export function BuscadorMaterias({
               }
               onSelect?.();
             }}
-            /*
-             * Se usa `scroll-m*` porque al navegar con las flechas, cmdk hace `scrollIntoView`. Con
-             * estos márgenes, el ítem respeta el `p-2` de la lista y los 3px del relieve de abajo.
-             */
             className="item-lista cursor-pointer scroll-mt-2 scroll-mb-[calc(--spacing(2)+3px)] select-none data-[selected=true]:item-lista-activo"
           >
             <Link

@@ -5,10 +5,6 @@ import { type PointerEvent, type ReactNode, useRef } from "react";
 export function Hero({ className = "", children }: { className?: string; children: ReactNode }) {
   const resaltadoRef = useRef<HTMLDivElement>(null);
 
-  /*
-   * La posición se escribe en el DOM vía ref y no en estado: pointermove se dispara decenas de
-   * veces por segundo y cada setState re-renderizaría el componente.
-   */
   function handlePointerMove(event: PointerEvent<HTMLElement>) {
     const resaltado = resaltadoRef.current;
     if (event.pointerType !== "mouse" || !resaltado) {

@@ -8,12 +8,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: url("/") },
-
-    /*
-     * Solo se indexan las materias y no sus cátedras, porque las cátedras
-     * cambian de un cuatrimestre a otro y los buscadores quedarían con links
-     * rotos.
-     */
     ...materias.map(({ codigo }) => ({ url: url(`/materias/${codigo}`) }))
   ];
 }

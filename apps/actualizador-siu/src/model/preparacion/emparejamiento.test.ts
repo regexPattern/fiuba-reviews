@@ -45,7 +45,6 @@ function sincronizacion(
   };
 }
 
-/** Devuelve dependencias fake sobre una base con los docentes y comentarios dados. */
 function base({
   docentes = [],
   comentarios = {},

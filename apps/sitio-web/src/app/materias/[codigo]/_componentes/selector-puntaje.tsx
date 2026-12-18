@@ -33,11 +33,6 @@ export function SelectorPuntaje({
   return (
     <Field.Root invalid={invalido} className="group">
       <Slider.Root
-        /*
-         * El mínimo es 0 y no MIN_PUNTAJE porque el slider necesita un valor
-         * aun sin puntaje. El 0 solo representa la ausencia de puntaje y nunca
-         * se guarda.
-         */
         min={0}
         max={MAX_PUNTAJE}
         step={0.5}
@@ -84,10 +79,6 @@ export function SelectorPuntaje({
   );
 }
 
-/*
- * Devuelve el puntaje correspondiente a la posición del puntero sobre las estrellas, redondeado
- * hacia arriba a media estrella.
- */
 function calcularPuntaje(event: PointerEvent<HTMLElement>) {
   const { left, width } = event.currentTarget.getBoundingClientRect();
   const crudo = ((event.clientX - left) / width) * MAX_PUNTAJE;

@@ -7,7 +7,6 @@ import { env } from "@/env";
 
 const FORMATO_ESTRELLAS = new Intl.NumberFormat("es-AR");
 
-/* Se obtiene en el build (ver `next.config.ts`); vacío si falló la API de GitHub. */
 const ESTRELLAS = process.env.ESTRELLAS_GITHUB ? Number(process.env.ESTRELLAS_GITHUB) : null;
 
 const CONTACTOS: { label: string; href: string; icono: ReactNode; conEstrellas?: boolean }[] = [

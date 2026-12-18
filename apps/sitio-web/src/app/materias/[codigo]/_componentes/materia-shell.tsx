@@ -34,11 +34,6 @@ export function MateriaShell({
       return;
     }
 
-    /*
-     * Guarda el alto de la barra sticky en `--materia-sticky-height`, que usan los `scroll-mt-*`
-     * para que la barra no tape a los docentes al ir a un anchor. Se vuelve a medir cuando cambia
-     * el alto, que depende del ancho de la pantalla, del texto y de las fuentes.
-     */
     const actualizar = () =>
       shell.style.setProperty(
         "--materia-sticky-height",

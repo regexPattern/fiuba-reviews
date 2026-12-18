@@ -1,11 +1,9 @@
 import { Megaphone } from "@withicons/react/line";
 import { BotonCerrarNoticia } from "./boton-cerrar-noticia";
 
-/* Cambiar el id hace que la noticia nueva les aparezca también a quienes cerraron la anterior. */
 const NOTICIA_ID = "actualizacion-ofertas-2026-2c";
 const CLAVE_NOTICIA_CERRADA = `noticia-cerrada:${NOTICIA_ID}`;
 
-/* Corre durante el parseo, antes del primer paint, así la noticia cerrada no llega a verse. */
 const SCRIPT = `try {
   if (localStorage.getItem(${JSON.stringify(CLAVE_NOTICIA_CERRADA)})) {
     document.documentElement.dataset.noticiaCerrada = "";
@@ -15,10 +13,6 @@ const SCRIPT = `try {
 /*
  * No se llama "anuncio" porque los bloqueadores de publicidad pueden ocultar elementos con ese
  * nombre.
- *
- * Va en el flujo, así no tapa el comienzo de la página, y queda sticky debajo del header. En el
- * app shell no es sticky para no pisar la barra sticky de mobile, y en escritorio se oculta porque
- * el shell ocupa todo el viewport y se mete debajo del header.
  */
 export function Noticia() {
   return (

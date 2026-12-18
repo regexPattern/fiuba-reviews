@@ -17,11 +17,6 @@ export function ComentariosOcultos({
   function handleToggle() {
     setAbiertos(!abiertos);
 
-    /*
-     * Al ocultar, los comentarios desaparecen y el botón sube, a veces fuera
-     * de la pantalla. Se scrollea hasta el botón para que el usuario no quede
-     * viendo el docente siguiente.
-     */
     if (abiertos) {
       requestAnimationFrame(() => botonRef.current?.scrollIntoView({ block: "nearest" }));
     }
@@ -29,7 +24,6 @@ export function ComentariosOcultos({
 
   return (
     <>
-      {/* En el HTML aunque esté oculto, así el contenido se prerenderiza igual. */}
       <div id={id} hidden={!abiertos}>
         {children}
       </div>

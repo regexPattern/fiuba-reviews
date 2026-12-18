@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parsearMetadata, parsearOfertas } from "./parser";
 
-/** Resume la oferta en cantidades. Las clases incluyen las de las subcomisiones. */
 function resumir(oferta: Oferta) {
   const comisiones = oferta.materias.flatMap((m) => m.comisiones);
   const subcomisiones = comisiones.flatMap((c) => c.subcomisiones);

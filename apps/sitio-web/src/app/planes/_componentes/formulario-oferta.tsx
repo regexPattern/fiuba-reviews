@@ -22,13 +22,6 @@ import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 import { conDuracionMinima } from "@/lib/utils";
 import { type ResultadoOferta, enviarOferta } from "../actions";
 
-/**
- * - `neutro`: todavía no se pegó nada.
- * - `ok`: la oferta se puede enviar.
- * - `aviso`: lo pegado no es una oferta del SIU o la carrera no está registrada.
- * - `error`: el servidor rechazó la oferta o falló al guardarla.
- * - `gracias`: ya tenemos esa oferta o una más nueva.
- */
 type VarianteEstado = "neutro" | "ok" | "aviso" | "error" | "gracias";
 
 const VARIANTES_ESTADO: Record<VarianteEstado, { icono: typeof Paste; clases: string }> = {
@@ -41,10 +34,6 @@ const VARIANTES_ESTADO: Record<VarianteEstado, { icono: typeof Paste; clases: st
 
 const INICIAL: ResultadoOferta = { estado: "inicial" };
 
-/**
- * Valida lo pegado para avisar antes de enviar si la carrera, el cuatrimestre o la oferta tienen
- * algún problema. El servidor lo vuelve a validar en `enviarOferta`.
- */
 function validarOferta(
   contenido: string,
   ofertas: OfertaCarrera[]
@@ -72,7 +61,6 @@ function validarOferta(
     };
   }
 
-  /* `recibida` solo está si es más nueva que `procesada`. */
   const ultima = carrera.recibida ?? carrera.procesada;
   const nombre = <span className="font-medium">{carrera.nombre}</span>;
 
@@ -127,7 +115,6 @@ function Estado({ variante, children }: { variante: VarianteEstado; children: Re
 
 export function FormularioOferta({ ofertas }: { ofertas: OfertaCarrera[] }) {
   const [contenido, setContenido] = useState("");
-  /* El resultado del servidor solo se muestra hasta que se vuelve a editar lo pegado. */
   const [editado, setEditado] = useState(false);
   const turnstileRef = useRef<TurnstileHandle>(null);
   const [resultado, formAction, enviando] = useActionState(

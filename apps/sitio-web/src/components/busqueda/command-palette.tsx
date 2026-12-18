@@ -8,7 +8,6 @@ import { BuscadorMaterias, type MateriaBuscador } from "./buscador-materias";
 
 const EVENTO_ABRIR_BUSCADOR = "abrir-buscador";
 
-/** Abre el buscador del header desde cualquier parte de la página. */
 export function abrirBuscador() {
   window.dispatchEvent(new Event(EVENTO_ABRIR_BUSCADOR));
 }
@@ -56,10 +55,6 @@ export function CommandPalette({ materias }: { materias: MateriaBuscador[] }) {
     <Dialog.Root
       open={abierto}
       onOpenChange={setAbierto}
-      /*
-       * La búsqueda se borra al terminar de cerrarse, así el texto no desaparece durante la
-       * animación.
-       */
       onOpenChangeComplete={(abierto) => !abierto && setQuery("")}
     >
       <Dialog.Trigger

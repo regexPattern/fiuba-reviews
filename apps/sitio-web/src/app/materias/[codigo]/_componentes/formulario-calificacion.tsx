@@ -27,7 +27,6 @@ import {
 import { type Cuatrimestre, formatearCuatrimestre } from "@/lib/cuatrimestres";
 import { SelectorPuntaje } from "./selector-puntaje";
 
-/** Lo que se va completando en el panel de calificación, antes de enviarlo. */
 export type BorradorCalificacion = {
   puntajes: Partial<Record<Criterio, number>>;
   cuatrimestre: Cuatrimestre | null;
@@ -60,7 +59,6 @@ export function FormularioCalificacion({
   const formRef = useRef<HTMLFormElement>(null);
   const selectRef = useRef<HTMLButtonElement>(null);
   const comentarioRef = useRef<HTMLTextAreaElement>(null);
-  /* Los errores se muestran recién después del primer intento de enviar. */
   const [intentoEnviar, setIntentoEnviar] = useState(false);
   const cuatrimestres = useMemo(
     () =>

@@ -16,18 +16,10 @@ export type ResultadoOferta =
   | { estado: "enviada"; carrera: string; cuatrimestre: Cuatrimestre }
   | { estado: "error"; mensaje: string };
 
-/*
- * La página del SIU ronda los 100 000 caracteres en las carreras más grandes (ver los fixtures de
- * `parser-siu`), entonces le damos el doble para dejar margen.
- */
 const MAX_CARACTERES_OFERTA = 200_000;
 
 const log = logger.child({ scope: "enviarOferta" });
 
-/**
- * Guarda una oferta pegada desde el SIU para procesarla después. La carrera y el cuatrimestre se
- * vuelven a leer del contenido, sin confiar en lo que detectó el cliente.
- */
 export async function enviarOferta(
   _anterior: ResultadoOferta,
   formData: FormData
@@ -81,10 +73,6 @@ export async function enviarOferta(
     };
   }
 
-  /*
-   * Busca si ya hay una oferta de este cuatrimestre o de uno más nuevo, tanto entre las procesadas
-   * como entre las que esperan ser procesadas, así no se reciben duplicadas ni viejas.
-   */
   const { numero, anio } = metadata.cuatrimestre;
   const existentes = await Promise.all(
     [schema.ofertaComisiones, schema.ofertaComisionesRaw].map((tabla) =>
@@ -134,7 +122,6 @@ export async function enviarOferta(
     "Oferta guardada."
   );
 
-  /* Invalida la tabla de ofertas, para que muestre esta como "en proceso". */
   updateTag(tags.ofertas);
 
   return {

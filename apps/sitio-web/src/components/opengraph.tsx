@@ -81,7 +81,6 @@ function DetalleMateria({ codigo, nombre }: Materia) {
   );
 }
 
-/** Se lee en el build para que la imagen se pueda prerenderizar. */
 async function cargarFuentes() {
   "use cache";
   cacheLife("max");
@@ -91,7 +90,6 @@ async function cargarFuentes() {
     "@fontsource/geist/files/geist-latin-600-normal.woff",
     "@fontsource/geist-mono/files/geist-mono-latin-500-normal.woff"
   ];
-  // La caché no serializa `Buffer`, pero sí `ArrayBuffer`.
   return Promise.all(
     archivos.map(async (archivo) => {
       const { buffer, byteOffset, byteLength } = await readFile(new URL(archivo, import.meta.url));

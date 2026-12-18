@@ -7,13 +7,8 @@ export type GenerarResumen = (entrada: {
   comentarios: string[];
 }) => Promise<string>;
 
-/**
- * `descartado` indica que se generó un resumen pero, mientras tanto, otra ejecución guardó uno que
- * abarca al menos el mismo volumen.
- */
 export type ResultadoResumen = "generado" | "sin cambios" | "descartado";
 
-/** Genera o regenera el resumen de comentarios de un docente, si la heurística lo pide. */
 export async function actualizarResumenDocente(
   db: Db,
   codigoDocente: string,
@@ -48,10 +43,6 @@ export async function actualizarResumenDocente(
 
   const resumen = await generarResumen({ nombreDocente: docente.nombre, comentarios });
 
-  /*
-   * Si entran dos comentarios seguidos, las dos generaciones pueden terminar en cualquier orden.
-   * Solo se guarda un resumen si abarca más volumen que el guardado, para no pisar uno más nuevo.
-   */
   const actualizados = await db
     .update(d)
     .set({ resumenComentarios: resumen, volumenUltimoResumen: volumen })
