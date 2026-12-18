@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "oxc", "unicorn", "react", "nextjs", "jsx-a11y"],
-  "jsPlugins": ["eslint-plugin-comment-length"],
+  "jsPlugins": ["eslint-plugin-comment-length", "./tools/oxlint/fiuba-reviews.mjs"],
   "categories": {
     "correctness": "error"
   },
@@ -10,7 +10,8 @@
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
     "comment-length/limit-single-line-comments": ["warn", { "maxLength": 100 }],
-    "comment-length/limit-multi-line-comments": ["warn", { "maxLength": 100 }]
+    "comment-length/limit-multi-line-comments": ["warn", { "maxLength": 100 }],
+    "fiuba-reviews/formato-de-log": "error"
   },
   "ignorePatterns": ["**/.next/**", "**/out/**", "**/build/**", "**/next-env.d.ts"]
 }
