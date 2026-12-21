@@ -21,7 +21,7 @@ function Porcentaje({ puntaje, probabilidad }: { puntaje?: number; probabilidad?
   return (
     <span
       className="ml-auto flex shrink-0 items-center gap-1 text-stone-500"
-      title={esIa ? "Probabilidad según la IA" : "Puntaje por parecido del nombre"}
+      title={esIa ? "Probabilidad según la IA" : "Puntaje de coincidencia"}
     >
       <span className="w-[4ch] text-right font-mono text-xs tabular-nums">{porcentaje(valor)}</span>
       <Icono size={12} aria-hidden="true" className={esIa ? "text-fiuba" : undefined} />
@@ -31,7 +31,7 @@ function Porcentaje({ puntaje, probabilidad }: { puntaje?: number; probabilidad?
 
 function IconoRespaldo({ candidato }: { candidato: Candidato }) {
   return candidato.colegas?.length ? (
-    <Users size={14} aria-label="Respaldado por la cátedra" className="shrink-0 text-fiuba" />
+    <Users size={14} aria-label="Colegas de cátedra en común" className="shrink-0 text-fiuba" />
   ) : null;
 }
 
@@ -116,7 +116,7 @@ export function SelectorDocente({
               {candidatos.length > 0 && (
                 <Select.Group className="mt-1 border-t border-stone-200 pt-1">
                   <Select.GroupLabel className="px-2 pt-1.5 pb-1 rotulo text-stone-500">
-                    Candidatos por probabilidad
+                    Candidatos
                   </Select.GroupLabel>
                   {candidatos.map((c) => (
                     <Select.Item
@@ -126,7 +126,7 @@ export function SelectorDocente({
                       title={[
                         c.nombreSiu && `SIU viejo: ${c.nombreSiu}`,
                         ...razonesCandidato(c, { nombreSiu, anterior, motivo }).map((r) => r.texto),
-                        `Probabilidad: ${Math.round(c.puntaje * 100)}%`,
+                        `Puntaje: ${porcentaje(c.puntaje)}`,
                         c.probabilidad !== undefined &&
                           `Probabilidad según la IA: ${porcentaje(c.probabilidad)}`
                       ]

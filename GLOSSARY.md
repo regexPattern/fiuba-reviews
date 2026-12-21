@@ -136,6 +136,9 @@ _Evitar_: cambio de código, parche, corrección de código
 **Docente** ya registrado, de la misma **Materia** o de una de sus **Equivalencias**, que podría corresponder a la persona identificada por un **Nombre SIU**. Cuando al candidato le falta ese dato, se compara su **Nombre corto** con el nombre publicado.
 _Evitar_: sugerencia, match
 
+**Colegas en común**:
+Docentes que comparten una **Cátedra** con el **Nombre SIU** en la **Oferta** y que también figuran junto al **Candidato** en cátedras registradas en la base, sean activas o históricas.
+
 **Alta**:
 Registro de un docente o materia nuevos, cuando ninguno existente les corresponde.
 _Evitar_: creación, inserción

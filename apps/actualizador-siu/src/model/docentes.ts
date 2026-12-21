@@ -101,8 +101,8 @@ export function razonesCandidato(
   if (colegas.length) {
     razones.push({
       tipo: "catedra",
-      texto: `Comparte cátedra con ${colegas.length === 1 ? "1 docente" : `${colegas.length} docentes`}`,
-      detalle: colegas.join(", ")
+      texto: `${colegas.length} ${colegas.length === 1 ? "colega" : "colegas"} de cátedra en común (SIU y base)`,
+      detalle: `${colegas.join(", ")}. La comparación incluye las cátedras que ya no están activas en la base.`
     });
   }
   if (candidato.nombreSiu) {

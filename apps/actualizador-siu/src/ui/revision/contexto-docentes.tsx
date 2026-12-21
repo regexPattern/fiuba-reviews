@@ -2,9 +2,10 @@
 
 import type { Candidato, DocenteRegistrado, MotivoRevision } from "@/model/docentes";
 import type { ComentarioSeleccionado, ContextoDocente } from "@/model/menciones";
+import { Tooltip } from "@base-ui/react/tooltip";
 import { AlertTriangle, History, Link, Users } from "@withicons/react/line";
 import { Quote } from "@withicons/react/plush";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { razonesCandidato, type Razon } from "@/model/docentes";
 import { Anillo } from "@/ui/shared/progreso";
 
@@ -74,17 +75,9 @@ export function ContextoDocentes({
                   {c.codigoMateria}
                 </span>
               </h3>
-              <p
-                className="flex shrink-0 items-center gap-2"
-                title="Probabilidad: promedio del parecido y las palabras en común, más el bono por colegas; máximo 100%."
-              >
-                <span className="font-mono text-base text-stone-700 tabular-nums">
-                  {porcentaje(c.puntaje)}
-                </span>
-                <Anillo porcion={c.puntaje} />
-              </p>
+              <Puntaje candidato={c} />
             </header>
-            <Desglose candidato={c} pendiente={{ nombreSiu, anterior, motivo }} />
+            <RazonesCandidato candidato={c} pendiente={{ nombreSiu, anterior, motivo }} />
             {estado.tipo === "error" ? (
               <p role="alert" className="text-sm text-yellow-800">
                 {estado.mensaje}
@@ -115,18 +108,55 @@ const porcentaje = (valor: number) => `${Math.round(valor * 100)}%`;
 const CLASES_PILL =
   "inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-sm text-stone-700";
 
-function Senal({ etiqueta, valor, titulo }: { etiqueta: string; valor: string; titulo?: string }) {
+function Puntaje({ candidato }: { candidato: Candidato }) {
+  const idDesglose = useId();
+  const { puntaje, desglose } = candidato;
+  const total = porcentaje(puntaje);
+  const bono = Math.round(desglose.bonoColegas * 100);
+
   return (
-    <li className={CLASES_PILL} title={titulo}>
-      {etiqueta}
-      <span className="border-l border-stone-200 pl-1.5 font-mono text-stone-500 tabular-nums">
-        {valor}
-      </span>
-    </li>
+    <Tooltip.Root>
+      <Tooltip.Trigger
+        delay={250}
+        aria-label={`Puntaje de ${candidato.nombre}, ${total}`}
+        aria-describedby={idDesglose}
+        className="flex shrink-0 cursor-help items-center gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fiuba"
+      >
+        <span className="grid text-right">
+          <span className="text-xs text-stone-600">Puntaje</span>
+          <span className="font-mono text-base text-stone-700 tabular-nums">{total}</span>
+        </span>
+        <Anillo porcion={puntaje} />
+      </Tooltip.Trigger>
+      <Tooltip.Portal keepMounted>
+        <Tooltip.Positioner side="bottom" align="end" sideOffset={6} className="z-50">
+          <Tooltip.Popup
+            id={idDesglose}
+            role="tooltip"
+            className="max-w-(--available-width) rounded-md bg-stone-900 px-3 py-2 text-sm text-white shadow-md"
+          >
+            <dl className="space-y-1">
+              <Senal etiqueta="Parecido del nombre" valor={porcentaje(desglose.trigramas)} />
+              <Senal etiqueta="Palabras en común" valor={porcentaje(desglose.cobertura)} />
+              <Senal etiqueta="Bono por colegas" valor={`${bono > 0 ? "+" : ""}${bono} puntos`} />
+            </dl>
+          </Tooltip.Popup>
+        </Tooltip.Positioner>
+      </Tooltip.Portal>
+    </Tooltip.Root>
   );
 }
 
-function Desglose({
+function Senal({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4">
+      <dt>{etiqueta}</dt>
+      <dd className="font-mono whitespace-nowrap tabular-nums">{valor}</dd>
+    </div>
+  );
+}
+
+function RazonesCandidato({
   candidato,
   pendiente
 }: {
@@ -134,55 +164,29 @@ function Desglose({
   pendiente: { nombreSiu: string; anterior?: DocenteRegistrado; motivo: MotivoRevision };
 }) {
   const razones = razonesCandidato(candidato, pendiente);
-  const { desglose } = candidato;
+  if (razones.length === 0) {
+    return null;
+  }
   return (
-    <div className="space-y-3 text-sm">
-      {razones.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5">
-          {razones.map(({ tipo, texto, detalle }) => {
-            const Icono = ICONOS_RAZON[tipo];
-            return (
-              <li
-                key={tipo}
-                title={detalle}
-                className={
-                  tipo === "revision"
-                    ? "inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-amber-50 px-3 py-1 text-sm text-amber-800"
-                    : CLASES_PILL
-                }
-              >
-                <Icono size={14} aria-hidden="true" className="shrink-0" />
-                {texto}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <div className="space-y-2">
-        <ul className="flex flex-wrap gap-1.5">
-          <Senal
-            etiqueta="Parecido"
-            valor={porcentaje(desglose.trigramas)}
-            titulo="Parecido del nombre por trigramas"
-          />
-          <Senal
-            etiqueta="Palabras"
-            valor={porcentaje(desglose.cobertura)}
-            titulo="Proporción de palabras del nombre en común"
-          />
-          {desglose.bonoColegas > 0 && (
-            <Senal
-              etiqueta="Colegas"
-              valor={`+${porcentaje(desglose.bonoColegas)}`}
-              titulo={candidato.colegas?.join(", ")}
-            />
-          )}
-          {candidato.probabilidad !== undefined && (
-            <Senal etiqueta="IA" valor={porcentaje(candidato.probabilidad)} />
-          )}
-        </ul>
-      </div>
-    </div>
+    <ul className="flex flex-wrap gap-1.5">
+      {razones.map(({ tipo, texto, detalle }) => {
+        const Icono = ICONOS_RAZON[tipo];
+        return (
+          <li
+            key={tipo}
+            title={detalle}
+            className={
+              tipo === "revision"
+                ? "inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-amber-50 px-3 py-1 text-sm text-amber-800"
+                : CLASES_PILL
+            }
+          >
+            <Icono size={14} aria-hidden="true" className="shrink-0" />
+            {texto}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
