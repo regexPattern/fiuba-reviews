@@ -123,14 +123,11 @@ export function RevisionMaterias({
       <p className="rotulo text-fiuba-oscuro">Paso 2 de 2</p>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <aside className="flex max-h-[45%] min-h-0 shrink-0 flex-col border-b border-stone-200 md:max-h-none md:w-80 md:border-r md:border-b-0">
-          <header className="space-y-1 pr-6 pb-4">
+          <header className="pr-6 pb-4">
             <h1 className="flex flex-wrap items-center gap-2 text-xl/8 font-medium tracking-tight">
               Materias resueltas
               <Progreso resueltos={revisadas.size} total={materias.length} />
             </h1>
-            <p className="text-sm text-stone-600">
-              Revisá cómo quedaron agrupadas las cátedras y a qué docentes de la base corresponden.
-            </p>
           </header>
           <ListaMaterias
             materias={materias}
@@ -138,12 +135,7 @@ export function RevisionMaterias({
             revisadas={revisadas}
             onSelect={setCodigoActivo}
           />
-          <footer className="space-y-2 border-t border-stone-200 py-4 pr-6">
-            {revisadas.size > 0 && revisadas.size < materias.length && (
-              <p className="text-sm text-stone-500">
-                Solo se aplican las materias resueltas; las demás quedan como están.
-              </p>
-            )}
+          <footer className="space-y-2 border-t border-stone-200 p-4">
             {error && (
               <p role="alert" className="flex items-start gap-2 text-sm text-red-700">
                 <AlertCircle size={18} aria-hidden="true" className="mt-px shrink-0" />
