@@ -63,6 +63,10 @@ export function RevisionCodigos({
         <header className="space-y-1 pt-8">
           <p className="rotulo text-fiuba-oscuro">Paso 1 de 2</p>
           <h1 className="text-2xl/8 font-medium tracking-tight">Resumen de la preparación</h1>
+          <p className="text-stone-600">
+            Revisá qué se encontró en las ofertas del SIU y resolvé los casos que requieren una
+            decisión.
+          </p>
         </header>
         <ResumenPreparacion estadisticas={preparacion.estadisticas} />
         <div className="min-w-0 space-y-10">
@@ -74,7 +78,7 @@ export function RevisionCodigos({
                 total={sincronizacionCodigos.sinRegistrar.length}
               />
             }
-            descripcion="Vincular le asigna este código a una materia de la base todavía sin identificar. Dar de alta crea la materia en el plan vigente de sus carreras. Omitir la deja fuera de esta ejecución."
+            descripcion="Vinculá cada materia con una sin identificar, dala de alta en el plan vigente u omitila por esta vez."
           >
             {sincronizacionCodigos.sinRegistrar.length ? (
               <ul className="space-y-2">
@@ -143,7 +147,7 @@ export function RevisionCodigos({
             <Seccion
               titulo="Materias todavía sin identificar"
               contador={<Cantidad valor={pendientes.length} />}
-              descripcion="Materias de los planes vigentes que todavía no tienen su código del SIU y que ninguna materia de la oferta reclama. Quedan sin cambios."
+              descripcion="Estas materias conservan su código provisorio."
             >
               <ul className="flex flex-wrap gap-2">
                 {pendientes.map((m) => (
