@@ -20,7 +20,7 @@ export function ResumenPreparacion({
       <Indicador>{contar(materias, "materia para revisar", "materias para revisar")}</Indicador>
       <Indicador>
         {contar(catedras, "cátedra agrupada", "cátedras agrupadas")} y{" "}
-        {contar(docentes, "docente distinto", "docentes distintos")}
+        {contar(docentes, "docente distinto encontrado", "docentes distintos encontrados")}
       </Indicador>
     </ul>
   );
