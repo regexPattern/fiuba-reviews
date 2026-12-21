@@ -1,12 +1,105 @@
+import type { NombrePropuesto } from "./nombres-generados";
+import type { AccionDocente, PlanificacionMateria } from "@/model/aplicacion/aplicacion";
 import type { SincronizacionCodigos } from "@/model/codigos";
-import type { MateriaEnRevision } from "@/model/docentes";
-import type { MateriaPreparada } from "@/model/preparacion/preparacion";
+import type { Catedra, MateriaListada } from "@/model/ofertas";
+import type { Preparacion } from "@/model/preparacion/preparacion";
+import {
+  cambiosDeRol,
+  type CambioRol,
+  type DocenteEmparejado,
+  type DocenteNuevo,
+  type DocenteRegistrado,
+  type MotivoRevision
+} from "@/model/docentes";
+import { nombreCortoPorDefecto, normalizarNombre, type NombreGenerado } from "@/model/nombres";
+import { mapearRol, prioridadRol } from "@/model/roles";
+import { clavePar, type Probabilidades } from "./puntuacion";
+
+export const DOCENTE_NUEVO = "nuevo";
+
+export class RevisionIncompleta extends Error {}
+
+export type MateriaEnRevision = MateriaListada & {
+  codigoEnBase: string;
+  esAlta: boolean;
+  docentes: DocenteEmparejado[];
+};
 
 export type Decision =
   | { codigo: string; accion: "alta" | "omitir" }
   | { codigo: string; accion: "vincular"; de: string };
 
 export type Confirmacion = { decisiones: Decision[]; apartarConflictos: boolean };
+
+export type DestinoTransferencia = {
+  nombre: string;
+  codigoMateria?: string;
+};
+
+export type TransferenciaVinculo = {
+  anterior: DocenteRegistrado;
+  destino: DestinoTransferencia;
+  reasignar: boolean;
+};
+
+export type DocentePendiente = {
+  docente: DocenteNuevo;
+  elegido: string;
+  transferencia: TransferenciaVinculo | null;
+  estaResuelto: boolean;
+};
+
+export type IntegranteCatedra = {
+  nombreSiu: string;
+  nombreCorto: string;
+  pendiente: boolean;
+  motivo?: MotivoRevision;
+};
+
+export type CatedraEnRevision = {
+  comisiones: string[];
+  integrantes: IntegranteCatedra[];
+  nombre: string;
+  estaResuelta: boolean;
+};
+
+export type ResumenMateria = {
+  materia: MateriaEnRevision;
+  resueltos: number;
+  totalDocentes: number;
+  estaLista: boolean;
+  usados: Set<string>;
+  vinculados: DocentePendiente[];
+  vinculadosElegidos: number;
+  sinVincular: DocentePendiente[];
+  sinVincularElegidos: number;
+  altas: string[];
+  altasConNombre: number;
+  nombres: Readonly<Record<string, NombrePropuesto>>;
+  catedras: CatedraEnRevision[];
+  catedrasResueltas: number;
+  cambiosDeRol: CambioRol[];
+  tienePendientesIa: boolean;
+  puedeDeshacerIa: boolean;
+};
+
+type PrevioIa = {
+  readonly docentes: DocenteEmparejado[];
+  readonly elegidos: Readonly<Record<string, string>>;
+};
+
+type RevisionMateria = {
+  readonly materia: MateriaEnRevision;
+  readonly elegidos: Readonly<Record<string, string>>;
+  readonly reasignados: ReadonlySet<string>;
+  readonly nombres: Readonly<Record<string, NombrePropuesto>>;
+  readonly previoIa?: PrevioIa;
+};
+
+export type EstadoRevision = {
+  readonly orden: readonly string[];
+  readonly materias: Readonly<Record<string, RevisionMateria>>;
+};
 
 export function resolverDecisiones(
   sincronizacionCodigos: SincronizacionCodigos,
@@ -23,9 +116,13 @@ export function resolverDecisiones(
   const sinRegistrar = new Set(sincronizacionCodigos.sinRegistrar.map((m) => m.codigo));
   const noIdentificadas = new Set(sincronizacionCodigos.pendientes.map((m) => m.codigo));
   const vinculos = new Map<string, string>();
+  const altas = new Set<string>();
   for (const decision of decisiones) {
     if (!sinRegistrar.delete(decision.codigo)) {
       throw new Error("La decisión no corresponde a una materia pendiente.");
+    }
+    if (decision.accion === "alta") {
+      altas.add(decision.codigo);
     }
     if (decision.accion === "omitir") {
       apartados.add(decision.codigo);
@@ -40,18 +137,602 @@ export function resolverDecisiones(
   if (sinRegistrar.size) {
     throw new Error("Faltan decisiones sobre materias sin registrar.");
   }
-  return { apartados, vinculos };
+  return { apartados, vinculos, altas };
 }
 
-export function resolverRevision(
-  materias: MateriaPreparada[],
-  sincronizacionCodigos: SincronizacionCodigos,
+export function iniciarRevision(
+  preparacion: Pick<Preparacion, "materias" | "sincronizacionCodigos">,
   confirmacion: Confirmacion
-): MateriaEnRevision[] {
-  const { apartados, vinculos } = resolverDecisiones(sincronizacionCodigos, confirmacion);
-  return materias.flatMap(({ docentes, ...materia }) =>
-    apartados.has(materia.codigo)
-      ? []
-      : [{ ...materia, docentes: docentes[vinculos.get(materia.codigo) ?? materia.codigo] ?? [] }]
+): EstadoRevision {
+  const { apartados, vinculos, altas } = resolverDecisiones(
+    preparacion.sincronizacionCodigos,
+    confirmacion
   );
+  const orden: string[] = [];
+  const materias: Record<string, RevisionMateria> = {};
+  for (const { docentes, ...resto } of preparacion.materias) {
+    if (apartados.has(resto.codigo)) {
+      continue;
+    }
+    const codigoEnBase = vinculos.get(resto.codigo) ?? resto.codigo;
+    const materia: MateriaEnRevision = {
+      ...resto,
+      codigoEnBase,
+      esAlta: altas.has(resto.codigo),
+      docentes: docentes[codigoEnBase] ?? []
+    };
+    orden.push(materia.codigo);
+    materias[materia.codigo] = {
+      materia,
+      elegidos: {},
+      reasignados: new Set(),
+      nombres: {}
+    };
+  }
+  return { orden, materias };
+}
+
+function actualizarMateria(
+  estado: EstadoRevision,
+  codigoMateria: string,
+  actualizar: (actual: RevisionMateria) => RevisionMateria
+): EstadoRevision {
+  const actual = estado.materias[codigoMateria];
+  if (!actual) {
+    return estado;
+  }
+  const siguiente = actualizar(actual);
+  if (siguiente === actual) {
+    return estado;
+  }
+  return {
+    ...estado,
+    materias: { ...estado.materias, [codigoMateria]: siguiente }
+  };
+}
+
+export function elegirDocente(
+  estado: EstadoRevision,
+  codigoMateria: string,
+  nombreSiu: string,
+  valor: string
+): EstadoRevision {
+  return actualizarMateria(estado, codigoMateria, (actual) => {
+    if ((actual.elegidos[nombreSiu] ?? "") === valor) {
+      return actual;
+    }
+    const { [nombreSiu]: _, ...restoElegidos } = actual.elegidos;
+    const elegidos = valor ? { ...restoElegidos, [nombreSiu]: valor } : restoElegidos;
+    let reasignados = actual.reasignados;
+    if (reasignados.has(nombreSiu)) {
+      const siguiente = new Set(reasignados);
+      siguiente.delete(nombreSiu);
+      reasignados = siguiente;
+    }
+    return { ...actual, elegidos, reasignados };
+  });
+}
+
+export function marcarReasignacion(
+  estado: EstadoRevision,
+  codigoMateria: string,
+  nombreSiu: string,
+  reasignar: boolean
+): EstadoRevision {
+  return actualizarMateria(estado, codigoMateria, (actual) => {
+    const docente = actual.materia.docentes.find(
+      (d): d is DocenteNuevo => d.estado === "nuevo" && d.nombreSiu === nombreSiu
+    );
+    const puedeReasignar =
+      !!docente && resolverTransferencia(docente, actual.elegidos[nombreSiu], true) !== null;
+    const debeMarcar = reasignar && puedeReasignar;
+    if (actual.reasignados.has(nombreSiu) === debeMarcar) {
+      return actual;
+    }
+    const reasignados = new Set(actual.reasignados);
+    if (debeMarcar) {
+      reasignados.add(nombreSiu);
+    } else {
+      reasignados.delete(nombreSiu);
+    }
+    return { ...actual, reasignados };
+  });
+}
+
+export function aplicarPuntuacionIa(
+  estado: EstadoRevision,
+  codigoMateria: string,
+  probabilidades: Probabilidades
+): EstadoRevision {
+  return actualizarMateria(estado, codigoMateria, (actual) => {
+    const previoIa: PrevioIa = {
+      docentes: actual.materia.docentes,
+      elegidos: actual.elegidos
+    };
+    const docentes = anotarProbabilidades(actual.materia.docentes, probabilidades);
+    const preseleccionados = preseleccionar(actual.materia.codigoEnBase, docentes, actual.elegidos);
+    const elegidos = { ...preseleccionados, ...actual.elegidos };
+    const reasignados = depurarReasignaciones(
+      docentes,
+      actual.elegidos,
+      elegidos,
+      actual.reasignados
+    );
+    return {
+      ...actual,
+      materia: { ...actual.materia, docentes },
+      elegidos,
+      reasignados,
+      previoIa
+    };
+  });
+}
+
+export function deshacerPuntuacionIa(
+  estado: EstadoRevision,
+  codigoMateria: string
+): EstadoRevision {
+  return actualizarMateria(estado, codigoMateria, (actual) => {
+    if (!actual.previoIa) {
+      return actual;
+    }
+    const { docentes, elegidos } = actual.previoIa;
+    const reasignados = depurarReasignaciones(
+      docentes,
+      actual.elegidos,
+      elegidos,
+      actual.reasignados
+    );
+    return {
+      ...actual,
+      materia: { ...actual.materia, docentes },
+      elegidos,
+      reasignados,
+      previoIa: undefined
+    };
+  });
+}
+
+export function aplicarNombresPropuestos(
+  estado: EstadoRevision,
+  codigoMateria: string,
+  propuestos: Record<string, NombrePropuesto>
+): EstadoRevision {
+  return actualizarMateria(estado, codigoMateria, (actual) => ({
+    ...actual,
+    nombres: { ...propuestos, ...actual.nombres }
+  }));
+}
+
+export function editarNombre(
+  estado: EstadoRevision,
+  codigoMateria: string,
+  nombreSiu: string,
+  nombre: NombreGenerado
+): EstadoRevision {
+  return actualizarMateria(estado, codigoMateria, (actual) => ({
+    ...actual,
+    nombres: {
+      ...actual.nombres,
+      [nombreSiu]: { nombre, confianza: null, motivos: [] }
+    }
+  }));
+}
+
+export function materiasEnRevision(estado: EstadoRevision): MateriaEnRevision[] {
+  return estado.orden.map((codigo) => estado.materias[codigo]!.materia);
+}
+
+export function materiasRevisadas(estado: EstadoRevision): Set<string> {
+  const revisadas = new Set<string>();
+  for (const codigo of estado.orden) {
+    if (estaLista(estado.materias[codigo]!)) {
+      revisadas.add(codigo);
+    }
+  }
+  return revisadas;
+}
+
+export function resumenMateria(
+  estado: EstadoRevision,
+  codigoMateria: string
+): ResumenMateria | null {
+  const revision = estado.materias[codigoMateria];
+  if (!revision) {
+    return null;
+  }
+  const { materia, elegidos, reasignados, nombres, previoIa } = revision;
+  const conteoCodigos = contarCodigosUsados(materia.docentes, elegidos);
+  const usados = new Set(conteoCodigos.keys());
+  const nombresResueltos = new Set<string>();
+  let resueltos = 0;
+
+  for (const d of materia.docentes) {
+    if (esDocenteResuelto(d, elegidos, nombres, conteoCodigos)) {
+      resueltos++;
+      nombresResueltos.add(normalizarNombre(d.nombreSiu));
+    }
+  }
+
+  const pendientes: DocentePendiente[] = materia.docentes
+    .filter((d): d is DocenteNuevo => d.estado === "nuevo")
+    .map((docente) => {
+      const elegido = elegidos[docente.nombreSiu] ?? "";
+      return {
+        docente,
+        elegido,
+        transferencia: resolverTransferencia(docente, elegido, reasignados.has(docente.nombreSiu)),
+        estaResuelto: esDocenteResuelto(docente, elegidos, nombres, conteoCodigos)
+      };
+    });
+
+  const vinculados = pendientes.filter((p) => p.docente.anterior);
+  const sinVincular = pendientes.filter((p) => !p.docente.anterior);
+  const altas = pendientes
+    .filter((p) => p.elegido === DOCENTE_NUEVO)
+    .map((p) => p.docente.nombreSiu);
+  const altasConNombre = altas.filter((n) => Boolean(nombres[n]?.nombre.apellidos.trim())).length;
+
+  const docentesPorNombre = new Map(
+    materia.docentes.map((d) => [normalizarNombre(d.nombreSiu), d])
+  );
+  const catedras = materia.catedras.map((catedra) =>
+    proyectarCatedra(catedra, docentesPorNombre, elegidos, nombres, nombresResueltos)
+  );
+
+  return {
+    materia,
+    resueltos,
+    totalDocentes: materia.docentes.length,
+    estaLista: resueltos === materia.docentes.length,
+    usados,
+    vinculados,
+    vinculadosElegidos: vinculados.filter((p) => Boolean(p.elegido)).length,
+    sinVincular,
+    sinVincularElegidos: sinVincular.filter((p) => Boolean(p.elegido)).length,
+    altas,
+    altasConNombre,
+    nombres,
+    catedras,
+    catedrasResueltas: catedras.filter((c) => c.estaResuelta).length,
+    cambiosDeRol: cambiosDeRol(materia.docentes),
+    tienePendientesIa: pendientes.length > 0,
+    puedeDeshacerIa: previoIa !== undefined
+  };
+}
+
+export function planificarAplicacion(estado: EstadoRevision): PlanificacionMateria[] {
+  const planificaciones: PlanificacionMateria[] = [];
+  for (const codigo of estado.orden) {
+    const revision = estado.materias[codigo]!;
+    if (estaLista(revision)) {
+      planificaciones.push(planificarMateria(revision));
+    }
+  }
+  return planificaciones;
+}
+
+function anotarProbabilidades(
+  docentes: DocenteEmparejado[],
+  probabilidades: Probabilidades
+): DocenteEmparejado[] {
+  return docentes.map((docente) => {
+    if (docente.estado === "registrado") {
+      return docente;
+    }
+    const candidatos = docente.candidatos.map((c) => {
+      const valor = probabilidades[clavePar(docente.nombreSiu, c.codigo)];
+      const probabilidad = valor != null && valor >= 0 && valor <= 1 ? valor : undefined;
+      return { ...c, probabilidad };
+    });
+    const probabilidadNuevo = candidatos.every((c) => c.probabilidad !== undefined)
+      ? 1 - Math.max(0, ...candidatos.map((c) => c.probabilidad ?? 0))
+      : undefined;
+    return { ...docente, candidatos, probabilidadNuevo };
+  });
+}
+
+function preseleccionar(
+  codigoEnBase: string,
+  anotados: DocenteEmparejado[],
+  selecciones: Readonly<Record<string, string>>
+): Record<string, string> {
+  const preseleccionados: Record<string, string> = {};
+  if (anotados.some((d) => d.estado === "nuevo" && d.probabilidadNuevo === undefined)) {
+    return preseleccionados;
+  }
+
+  const ocupados = new Set([
+    ...Object.values(selecciones),
+    ...anotados.flatMap((d) => (d.estado === "registrado" ? [d.docente.codigo] : []))
+  ]);
+  const opciones = anotados
+    .flatMap((d) =>
+      d.estado === "nuevo"
+        ? d.candidatos.map((candidato) => ({
+            nombreSiu: d.nombreSiu,
+            candidato,
+            probabilidad: candidato.probabilidad ?? 0
+          }))
+        : []
+    )
+    .filter((o) => o.probabilidad >= 0.5)
+    .sort(
+      (a, b) =>
+        b.probabilidad - a.probabilidad ||
+        b.candidato.desglose.trigramas - a.candidato.desglose.trigramas ||
+        Number(b.candidato.codigoMateria === codigoEnBase) -
+          Number(a.candidato.codigoMateria === codigoEnBase)
+    );
+  for (const { nombreSiu, candidato } of opciones) {
+    if (selecciones[nombreSiu] || preseleccionados[nombreSiu] || ocupados.has(candidato.codigo)) {
+      continue;
+    }
+    preseleccionados[nombreSiu] = candidato.codigo;
+    ocupados.add(candidato.codigo);
+  }
+  for (const docente of anotados) {
+    if (
+      docente.estado === "nuevo" &&
+      !selecciones[docente.nombreSiu] &&
+      (docente.probabilidadNuevo ?? 0) > 0.5
+    ) {
+      preseleccionados[docente.nombreSiu] = DOCENTE_NUEVO;
+    }
+  }
+  return preseleccionados;
+}
+
+function depurarReasignaciones(
+  docentes: DocenteEmparejado[],
+  anteriores: Readonly<Record<string, string>>,
+  siguientes: Readonly<Record<string, string>>,
+  reasignados: ReadonlySet<string>
+): ReadonlySet<string> {
+  if (!reasignados.size) {
+    return reasignados;
+  }
+  const porNombre = new Map(
+    docentes.filter((d): d is DocenteNuevo => d.estado === "nuevo").map((d) => [d.nombreSiu, d])
+  );
+  const vigentes = new Set<string>();
+  for (const nombreSiu of reasignados) {
+    const valor = siguientes[nombreSiu];
+    const docente = porNombre.get(nombreSiu);
+    if (
+      valor &&
+      valor === anteriores[nombreSiu] &&
+      docente &&
+      resolverTransferencia(docente, valor, true) !== null
+    ) {
+      vigentes.add(nombreSiu);
+    }
+  }
+  return vigentes;
+}
+
+function resolverTransferencia(
+  docente: DocenteNuevo,
+  elegido: string | undefined,
+  reasignar: boolean
+): TransferenciaVinculo | null {
+  const { anterior } = docente;
+  if (!anterior?.nombreSiu || !elegido || elegido === anterior.codigo) {
+    return null;
+  }
+  if (elegido === DOCENTE_NUEVO) {
+    return { anterior, destino: { nombre: "el docente nuevo" }, reasignar };
+  }
+  const candidato = docente.candidatos.find((c) => c.codigo === elegido);
+  if (!candidato) {
+    return null;
+  }
+  return {
+    anterior,
+    destino: { nombre: candidato.nombre, codigoMateria: candidato.codigoMateria },
+    reasignar
+  };
+}
+
+function contarCodigosUsados(
+  docentes: DocenteEmparejado[],
+  elegidos: Readonly<Record<string, string>>
+): Map<string, number> {
+  const conteo = new Map<string, number>();
+  const sumar = (codigo: string) => conteo.set(codigo, (conteo.get(codigo) ?? 0) + 1);
+  for (const docente of docentes) {
+    if (docente.estado === "registrado") {
+      sumar(docente.docente.codigo);
+    } else {
+      const valor = elegidos[docente.nombreSiu];
+      if (valor && valor !== DOCENTE_NUEVO) {
+        sumar(valor);
+      }
+    }
+  }
+  return conteo;
+}
+
+function esDocenteResuelto(
+  docente: DocenteEmparejado,
+  elegidos: Readonly<Record<string, string>>,
+  nombres: Readonly<Record<string, NombrePropuesto>>,
+  conteoCodigos: ReadonlyMap<string, number>
+): boolean {
+  if (docente.estado === "registrado") {
+    return (conteoCodigos.get(docente.docente.codigo) ?? 0) === 1;
+  }
+  const valor = elegidos[docente.nombreSiu];
+  if (!valor) {
+    return false;
+  }
+  if (valor === DOCENTE_NUEVO) {
+    return Boolean(nombres[docente.nombreSiu]?.nombre.apellidos.trim());
+  }
+  const esCandidato =
+    docente.anterior?.codigo === valor || docente.candidatos.some((c) => c.codigo === valor);
+  return esCandidato && (conteoCodigos.get(valor) ?? 0) === 1;
+}
+
+function estaLista(revision: RevisionMateria): boolean {
+  const conteoCodigos = contarCodigosUsados(revision.materia.docentes, revision.elegidos);
+  return revision.materia.docentes.every((d) =>
+    esDocenteResuelto(d, revision.elegidos, revision.nombres, conteoCodigos)
+  );
+}
+
+function proyectarCatedra(
+  catedra: Catedra,
+  docentesPorNombre: ReadonlyMap<string, DocenteEmparejado>,
+  elegidos: Readonly<Record<string, string>>,
+  nombres: Readonly<Record<string, NombrePropuesto>>,
+  nombresResueltos: ReadonlySet<string>
+): CatedraEnRevision {
+  const unicos = catedra.docentes
+    .filter(
+      (docente, i) =>
+        catedra.docentes.findIndex(
+          (d) => normalizarNombre(d.nombre) === normalizarNombre(docente.nombre)
+        ) === i
+    )
+    .map((d) => {
+      const clave = normalizarNombre(d.nombre);
+      const docente = docentesPorNombre.get(clave);
+      const rolMapeado = mapearRol(d.rol);
+      let nombreCorto = nombreCortoPorDefecto(d.nombre);
+      let pendiente = true;
+      let motivo: MotivoRevision | undefined = "sin-vinculo";
+
+      if (docente?.estado === "registrado") {
+        nombreCorto = docente.docente.nombre;
+        pendiente = false;
+        motivo = undefined;
+      } else if (docente?.estado === "nuevo") {
+        const valor = elegidos[docente.nombreSiu];
+        if (!valor) {
+          motivo = docente.motivo;
+        } else if (valor === DOCENTE_NUEVO) {
+          nombreCorto =
+            nombres[docente.nombreSiu]?.nombre.apellidos.trim() ||
+            nombreCortoPorDefecto(docente.nombreSiu);
+          pendiente = false;
+          motivo = undefined;
+        } else {
+          const elegidoDocente =
+            docente.anterior?.codigo === valor
+              ? docente.anterior
+              : docente.candidatos.find((c) => c.codigo === valor);
+          if (elegidoDocente) {
+            nombreCorto = elegidoDocente.nombre;
+            pendiente = false;
+            motivo = undefined;
+          } else {
+            motivo = docente.motivo;
+          }
+        }
+      }
+
+      return { nombreSiu: d.nombre, nombreCorto, pendiente, motivo, rolMapeado };
+    })
+    .sort((a, b) => prioridadRol(a.rolMapeado) - prioridadRol(b.rolMapeado));
+
+  const integrantes: IntegranteCatedra[] = unicos.map(
+    ({ nombreSiu, nombreCorto, pendiente, motivo }) => ({
+      nombreSiu,
+      nombreCorto,
+      pendiente,
+      motivo
+    })
+  );
+  return {
+    comisiones: catedra.comisiones,
+    integrantes,
+    nombre: integrantes.map((i) => i.nombreCorto).join("-"),
+    estaResuelta: integrantes.every((i) => nombresResueltos.has(normalizarNombre(i.nombreSiu)))
+  };
+}
+
+function planificarDocente(
+  docente: DocenteEmparejado,
+  codigoEnBase: string,
+  elegido: string | undefined,
+  reasignar: boolean,
+  nombre: NombreGenerado | undefined
+): AccionDocente {
+  const { nombreSiu } = docente;
+  if (docente.estado === "registrado") {
+    return { tipo: "mantener", nombreSiu, codigo: docente.docente.codigo };
+  }
+  if (!elegido) {
+    throw new RevisionIncompleta(`Falta resolver a ${nombreSiu}.`);
+  }
+
+  const { anterior } = docente;
+  if (anterior?.codigo === elegido) {
+    return anterior.nombreSiu === nombreSiu
+      ? { tipo: "mantener", nombreSiu, codigo: elegido }
+      : {
+          tipo: "revincular",
+          nombreSiu,
+          codigo: elegido,
+          nombreSiuAnterior: anterior.nombreSiu ?? nombreSiu
+        };
+  }
+
+  const transferencia = resolverTransferencia(docente, elegido, reasignar);
+  const desvinculo = transferencia
+    ? {
+        codigo: transferencia.anterior.codigo,
+        nombreSiu: transferencia.anterior.nombreSiu!,
+        mover: transferencia.reasignar
+      }
+    : undefined;
+
+  if (elegido === DOCENTE_NUEVO) {
+    if (!nombre || !nombre.apellidos.trim()) {
+      throw new RevisionIncompleta(`Falta el nombre de ${nombreSiu}.`);
+    }
+    return { tipo: "alta", nombreSiu, nombre, desvinculo };
+  }
+  const candidato = docente.candidatos.find((c) => c.codigo === elegido);
+  if (!candidato) {
+    throw new RevisionIncompleta(`${nombreSiu} tiene un docente que no es candidato.`);
+  }
+  return {
+    tipo: candidato.codigoMateria === codigoEnBase ? "vincular" : "copiar",
+    nombreSiu,
+    codigo: elegido,
+    desvinculo
+  };
+}
+
+function planificarMateria(revision: RevisionMateria): PlanificacionMateria {
+  const { materia, elegidos, reasignados, nombres } = revision;
+  const docentes = materia.docentes.map((d) =>
+    planificarDocente(
+      d,
+      materia.codigoEnBase,
+      elegidos[d.nombreSiu],
+      reasignados.has(d.nombreSiu),
+      nombres[d.nombreSiu]?.nombre
+    )
+  );
+
+  const codigos = docentes.flatMap((d) => ("codigo" in d ? [d.codigo] : []));
+  if (new Set(codigos).size !== codigos.length) {
+    throw new RevisionIncompleta(`En ${materia.codigo} hay un docente elegido dos veces.`);
+  }
+
+  return {
+    codigo: materia.codigo,
+    nombre: materia.nombre,
+    codigoEnBase: materia.codigoEnBase,
+    esAlta: materia.esAlta,
+    carreras: materia.carreras,
+    cuatrimestre: materia.cuatrimestre,
+    docentes,
+    catedras: materia.catedras.map((c) => ({
+      docentes: c.docentes.map(({ nombre, rol }) => ({ nombre, rol }))
+    }))
+  };
 }

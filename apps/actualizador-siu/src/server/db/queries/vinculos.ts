@@ -1,7 +1,7 @@
 import "server-only";
-import type { NombreGenerado } from "@/model/aplicacion/aplicacion";
+import type { NombreGenerado } from "@/model/nombres";
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
-import { ConflictoReasignacion } from "@/model/revision/reasignacion";
+import { ConflictoReasignacion } from "@/model/aplicacion/aplicacion";
 import { schema, type Transaccion } from "@/server/db";
 
 async function verificarPares(codigo: string, desde: string | null, conexion: Transaccion) {

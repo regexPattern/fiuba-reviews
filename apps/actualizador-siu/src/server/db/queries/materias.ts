@@ -12,7 +12,7 @@ export async function getMateriasRegistradas(
       codigo: schema.materia.codigo,
       nombre: schema.materia.nombre,
       esVigente: exists(
-        db
+        conexion
           .select({ uno: sql`1` })
           .from(schema.planMateria)
           .innerJoin(schema.plan, eq(schema.plan.codigo, schema.planMateria.codigoPlan))
@@ -30,7 +30,7 @@ export async function getMateriasRegistradas(
 
 export async function cambiarCodigoMateria(
   { de, a }: CambioCodigo,
-  conexion: Pick<typeof db, "update"> = db
+  conexion: Pick<typeof db, "select" | "update"> = db
 ) {
   const ocupada = alias(schema.materia, "ocupada");
   const cambiadas = await conexion
@@ -40,7 +40,7 @@ export async function cambiarCodigoMateria(
       and(
         eq(schema.materia.codigo, de),
         notExists(
-          db
+          conexion
             .select({ uno: sql`1` })
             .from(ocupada)
             .where(eq(ocupada.codigo, a))

@@ -1,28 +1,11 @@
-import type { Candidato, DocenteRegistrado } from "@/model/docentes";
+import type { DestinoTransferencia, TransferenciaVinculo } from "@/model/revision/revision";
 import { AlertTriangle } from "@withicons/react/line";
-import { DOCENTE_NUEVO } from "@/model/revision/puntuacion";
 
-type Destino = { nombre: string; codigoMateria?: string };
-
-export function destinoReasignacion(
-  anterior: DocenteRegistrado | undefined,
-  valor: string,
-  candidatos: Candidato[]
-): Destino | null {
-  if (!anterior || !valor || valor === anterior.codigo) {
-    return null;
-  }
-  if (valor === DOCENTE_NUEVO) {
-    return { nombre: "el docente nuevo" };
-  }
-  return candidatos.find((c) => c.codigo === valor) ?? null;
-}
-
-function textoDocente({ nombre, codigoMateria }: Destino) {
+function textoDocente({ nombre, codigoMateria }: DestinoTransferencia) {
   return codigoMateria ? `${nombre} (${codigoMateria})` : nombre;
 }
 
-function NombreDocente({ nombre, codigoMateria }: Destino) {
+function NombreDocente({ nombre, codigoMateria }: DestinoTransferencia) {
   return (
     <>
       {nombre}
@@ -40,7 +23,7 @@ function plural(n: number, singular: string, plural: string) {
   return `${n} ${n === 1 ? singular : plural}`;
 }
 
-export function describirTransferencia(anterior: DocenteRegistrado, destino: Destino) {
+export function describirTransferencia({ anterior, destino }: TransferenciaVinculo) {
   const recibido = anterior.recibidoDesdeVinculo;
   const aviso = `${anterior.nombre} pierde el vínculo, que pasa a ${textoDocente(destino)}.`;
   return recibido
@@ -51,16 +34,13 @@ export function describirTransferencia(anterior: DocenteRegistrado, destino: Des
 const FORMATO_FECHA = new Intl.DateTimeFormat("es-AR", { dateStyle: "long" });
 
 export function ReasignarDocente({
-  anterior,
-  destino,
-  esReasignado,
+  transferencia,
   onCambiar
 }: {
-  anterior: DocenteRegistrado;
-  destino: Destino;
-  esReasignado: boolean;
+  transferencia: TransferenciaVinculo;
   onCambiar: (esReasignado: boolean) => void;
 }) {
+  const { anterior, destino, reasignar } = transferencia;
   const recibido = anterior.recibidoDesdeVinculo;
   return (
     <section className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
@@ -75,7 +55,7 @@ export function ReasignarDocente({
         <input
           type="checkbox"
           className="mt-1 accent-fiuba"
-          checked={esReasignado}
+          checked={reasignar}
           onChange={(e) => onCambiar(e.target.checked)}
         />
         <span>

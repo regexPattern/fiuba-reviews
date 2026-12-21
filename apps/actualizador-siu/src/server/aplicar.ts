@@ -3,11 +3,14 @@
 import { z } from "zod";
 import {
   ConflictoAplicacion,
+  ConflictoReasignacion,
   SchemaPlanificacionMateria,
+  verificarPlanificacion,
+  type AccionDocente,
   type PlanificacionMateria
 } from "@/model/aplicacion/aplicacion";
-import { aplicarMateria, type DependenciasAplicacion } from "@/model/aplicacion/ejecucion";
-import { ConflictoReasignacion } from "@/model/revision/reasignacion";
+import { planificarCatedras, type PlanificacionCatedras } from "@/model/aplicacion/catedras";
+import { normalizarNombre } from "@/model/nombres";
 import { aplicarCatedras, getCatedrasRegistradas } from "@/server/db/queries/catedras";
 import { getDocentesRegistrados } from "@/server/db/queries/docentes";
 import {
@@ -29,24 +32,74 @@ import { logger } from "./logger";
 
 const log = logger.child({ scope: "aplicacion" });
 
-function dependenciasAplicacion(tx: Transaccion): DependenciasAplicacion {
-  return {
-    darDeAltaMateria: (materia, carreras) => darDeAltaMateria(materia, carreras, tx),
-    cambiarCodigoMateria: (cambio) => cambiarCodigoMateria(cambio, tx),
-    getDocentesRegistrados: async (codigo) =>
-      (await getDocentesRegistrados([codigo], tx)).get(codigo) ?? [],
-    darDeAltaDocente: (nombre, codigoMateria) => darDeAltaDocente(nombre, codigoMateria, tx),
-    copiarDocente: (codigo, codigoMateria) => copiarDocente({ codigo, codigoMateria }, tx),
-    vincularDocente: (codigo, nombreSiu) => vincularDocente(codigo, nombreSiu, tx),
-    revincularDocente: (codigo, nombreSiu) => revincularDocente(codigo, nombreSiu, tx),
-    desvincularDocente: (codigo) => desvincularDocente(codigo, tx),
-    transferirVinculo: async (transferencia) => {
-      await transferirVinculo(transferencia, tx);
-    },
-    getCatedrasRegistradas: (codigo) => getCatedrasRegistradas(codigo, tx),
-    aplicarCatedras: (codigo, planificacion) => aplicarCatedras(codigo, planificacion, tx),
-    marcarActualizacion: (codigo, cuatrimestre) => marcarActualizacion(codigo, cuatrimestre, tx)
-  };
+async function aplicarAccion(accion: AccionDocente, codigoMateria: string, tx: Transaccion) {
+  const { nombreSiu } = accion;
+  let destino: string;
+  switch (accion.tipo) {
+    case "mantener":
+      return accion.codigo;
+    case "revincular":
+      await revincularDocente(accion.codigo, nombreSiu, tx);
+      return accion.codigo;
+    case "vincular":
+      destino = accion.codigo;
+      break;
+    case "copiar":
+      destino = await copiarDocente({ codigo: accion.codigo, codigoMateria }, tx);
+      break;
+    case "alta":
+      destino = await darDeAltaDocente(accion.nombre, codigoMateria, tx);
+      break;
+  }
+  if (accion.desvinculo?.mover) {
+    await transferirVinculo({ nombreSiu, de: accion.desvinculo.codigo, a: destino }, tx);
+  } else {
+    await vincularDocente(destino, nombreSiu, tx);
+  }
+  return destino;
+}
+
+async function aplicarMateria(
+  planificacion: PlanificacionMateria,
+  tx: Transaccion
+): Promise<PlanificacionCatedras> {
+  const { codigo } = planificacion;
+  if (planificacion.esAlta) {
+    await darDeAltaMateria({ codigo, nombre: planificacion.nombre }, planificacion.carreras, tx);
+  } else if (planificacion.codigoEnBase !== codigo) {
+    const cambio = { de: planificacion.codigoEnBase, a: codigo, nombre: planificacion.nombre };
+    if (!(await cambiarCodigoMateria(cambio, tx))) {
+      throw new ConflictoAplicacion(`No se pudo pasar ${cambio.de} a ${codigo}.`);
+    }
+  }
+  const registrados = (await getDocentesRegistrados([codigo], tx)).get(codigo) ?? [];
+  verificarPlanificacion(planificacion, registrados);
+
+  for (const accion of planificacion.docentes) {
+    if ("desvinculo" in accion && accion.desvinculo && !accion.desvinculo.mover) {
+      await desvincularDocente(accion.desvinculo.codigo, tx);
+    }
+  }
+
+  // Las transferencias corren antes de los demás vínculos para leer y liberar el vínculo anterior
+  // antes de que otra acción lo pise.
+  const docentes = [
+    ...planificacion.docentes.filter((a) => "desvinculo" in a && a.desvinculo?.mover),
+    ...planificacion.docentes.filter((a) => !("desvinculo" in a && a.desvinculo?.mover))
+  ];
+  const codigos = new Map<string, string>();
+  for (const accion of docentes) {
+    codigos.set(normalizarNombre(accion.nombreSiu), await aplicarAccion(accion, codigo, tx));
+  }
+
+  const catedras = planificarCatedras(
+    planificacion.catedras,
+    codigos,
+    await getCatedrasRegistradas(codigo, tx)
+  );
+  await aplicarCatedras(codigo, catedras, tx);
+  await marcarActualizacion(codigo, planificacion.cuatrimestre, tx);
+  return catedras;
 }
 
 export async function aplicarRevision(planificaciones: PlanificacionMateria[]) {
@@ -64,9 +117,8 @@ export async function aplicarRevision(planificaciones: PlanificacionMateria[]) {
           catedrasActivadas: 0,
           catedrasDesactivadas: 0
         };
-        const dependencias = dependenciasAplicacion(tx);
         for (const planificacion of datos.data) {
-          const catedras = await aplicarMateria(planificacion, dependencias);
+          const catedras = await aplicarMateria(planificacion, tx);
           resumen.materias++;
           resumen.catedrasCreadas += catedras.crear.length;
           resumen.catedrasActivadas += catedras.activar.length;

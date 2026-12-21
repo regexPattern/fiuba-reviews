@@ -1,4 +1,4 @@
-import type { MateriaEnRevision } from "@/model/docentes";
+import type { MateriaEnRevision } from "@/model/revision/revision";
 import { CheckCircle } from "@withicons/react/line";
 
 export function ListaMaterias({

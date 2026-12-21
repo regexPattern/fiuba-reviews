@@ -1,6 +1,6 @@
 import type { Catedra } from "@/model/ofertas";
 import { describe, expect, it } from "vitest";
-import { agruparPorDocentes, planificarCatedras, type CatedraRegistrada } from "./catedras";
+import { planificarCatedras, type CatedraRegistrada } from "./catedras";
 
 function catedra(...docentes: [string, string?][]): Catedra {
   return {
@@ -20,23 +20,24 @@ const codigos = new Map([
   ["LOPEZ LUIS", "d3"]
 ]);
 
-describe("agruparPorDocentes", () => {
+describe("planificarCatedras", () => {
   it("junta las cátedras que resultan iguales y se queda con el rol de mayor prioridad", () => {
-    const grupos = agruparPorDocentes(
+    const planificacion = planificarCatedras(
       [catedra(["PEREZ JUAN", "Ayudante"]), catedra(["PEREZ J", "JTP"])],
-      new Map([...codigos, ["PEREZ J", "d1"]])
+      new Map([...codigos, ["PEREZ J", "d1"]]),
+      []
     );
-    expect([...grupos.values()]).toEqual([[{ codigo: "d1", rol: "jefe de trabajos prácticos" }]]);
+    expect(planificacion.crear).toEqual([
+      { docentes: [{ codigo: "d1", rol: "jefe de trabajos prácticos" }] }
+    ]);
   });
 
   it("falla si queda un docente sin resolver", () => {
-    expect(() => agruparPorDocentes([catedra(["NUEVO DOCENTE"])], codigos)).toThrow(
+    expect(() => planificarCatedras([catedra(["NUEVO DOCENTE"])], codigos, [])).toThrow(
       "NUEVO DOCENTE"
     );
   });
-});
 
-describe("planificarCatedras", () => {
   it("reutiliza la cátedra con los mismos docentes aunque cambien los nombres o el orden", () => {
     const planificacion = planificarCatedras(
       [catedra(["Gómez  Ana", "Ayudante"], ["PEREZ JUAN", "Profesor Titular"])],

@@ -20,7 +20,7 @@ export type SincronizacionCodigos = Omit<PlanificacionCodigos, "cambios"> & {
   fallidos: (CambioCodigo & { error: string })[];
 };
 
-export function esNoIdentificada(codigo: string) {
+function esNoIdentificada(codigo: string) {
   return /^XX\d{3}$/.test(codigo);
 }
 
@@ -79,39 +79,4 @@ export function planificarCodigos(
     .map(({ codigo, nombre }) => ({ codigo, nombre }));
 
   return planificacion;
-}
-
-export type DependenciasCodigos = {
-  getMateriasRegistradas: () => Promise<MateriaRegistrada[]>;
-  cambiarCodigo: (cambio: CambioCodigo) => Promise<boolean>;
-  refrescarVistas: () => Promise<void>;
-};
-
-export async function sincronizarCodigos(
-  ofertadas: MateriaConCodigo[],
-  { getMateriasRegistradas, cambiarCodigo, refrescarVistas }: DependenciasCodigos
-): Promise<SincronizacionCodigos> {
-  const planificacion = planificarCodigos(ofertadas, await getMateriasRegistradas());
-  const { cambios, ...resto } = planificacion;
-  const sincronizacion: SincronizacionCodigos = { ...resto, aplicados: [], fallidos: [] };
-
-  for (const cambio of cambios) {
-    try {
-      if (await cambiarCodigo(cambio)) {
-        sincronizacion.aplicados.push(cambio);
-      } else {
-        sincronizacion.fallidos.push({
-          ...cambio,
-          error: "El código de origen o de destino cambió."
-        });
-      }
-    } catch (error) {
-      sincronizacion.fallidos.push({ ...cambio, error: String(error) });
-    }
-  }
-
-  if (sincronizacion.aplicados.length > 0) {
-    await refrescarVistas();
-  }
-  return sincronizacion;
 }

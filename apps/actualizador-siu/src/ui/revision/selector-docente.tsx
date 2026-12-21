@@ -1,7 +1,8 @@
+import type { Candidato, DocenteRegistrado, MotivoRevision } from "@/model/docentes";
 import { Select } from "@base-ui/react/select";
 import { Calculator, Check, ChevronDown, Link, Plus, Sparkles, Users } from "@withicons/react/line";
-import { razonesCandidato, type Candidato, type DocenteRegistrado } from "@/model/docentes";
-import { DOCENTE_NUEVO } from "@/model/revision/puntuacion";
+import { razonesCandidato } from "@/model/docentes";
+import { DOCENTE_NUEVO } from "@/model/revision/revision";
 
 const CLASES_ITEM =
   "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-stone-700 outline-none select-none data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-stone-100 data-highlighted:text-stone-900 data-selected:font-medium data-selected:text-stone-900";
@@ -40,6 +41,7 @@ export function SelectorDocente({
   candidatos,
   probabilidadNuevo,
   anterior,
+  motivo,
   usados,
   esAlerta = false,
   onChange
@@ -49,6 +51,7 @@ export function SelectorDocente({
   candidatos: Candidato[];
   probabilidadNuevo: number | undefined;
   anterior?: DocenteRegistrado;
+  motivo: MotivoRevision;
   usados: Set<string>;
   esAlerta?: boolean;
   onChange: (valor: string) => void;
@@ -122,7 +125,7 @@ export function SelectorDocente({
                       disabled={usados.has(c.codigo) && valor !== c.codigo}
                       title={[
                         c.nombreSiu && `SIU viejo: ${c.nombreSiu}`,
-                        ...razonesCandidato(c, { nombreSiu, anterior }).map((r) => r.texto),
+                        ...razonesCandidato(c, { nombreSiu, anterior, motivo }).map((r) => r.texto),
                         `Probabilidad: ${Math.round(c.puntaje * 100)}%`,
                         c.probabilidad !== undefined &&
                           `Probabilidad según la IA: ${porcentaje(c.probabilidad)}`

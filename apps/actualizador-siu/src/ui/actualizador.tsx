@@ -2,7 +2,7 @@
 
 import type { Preparacion } from "@/model/preparacion/preparacion";
 import { startTransition, useActionState, useState } from "react";
-import { resolverRevision, type Confirmacion } from "@/model/revision/revision";
+import { iniciarRevision, type EstadoRevision } from "@/model/revision/revision";
 import { preparar } from "@/server/preparar";
 import { Aplicada } from "@/ui/aplicacion/aplicada";
 import { Inicio } from "@/ui/preparacion/inicio";
@@ -21,7 +21,7 @@ export function Actualizador() {
     prepararOfertas,
     {}
   );
-  const [confirmacion, setConfirmacion] = useState<Confirmacion>();
+  const [revisionInicial, setRevisionInicial] = useState<EstadoRevision>();
   const [resultado, setResultado] = useState<Resultado>();
 
   if (!preparacion) {
@@ -34,23 +34,18 @@ export function Actualizador() {
     );
   }
 
-  if (!confirmacion) {
-    return <RevisionCodigos preparacion={preparacion} onConfirm={setConfirmacion} />;
+  if (!revisionInicial) {
+    return (
+      <RevisionCodigos
+        preparacion={preparacion}
+        onConfirm={(confirmacion) => setRevisionInicial(iniciarRevision(preparacion, confirmacion))}
+      />
+    );
   }
 
   if (resultado) {
     return <Aplicada resultado={resultado} />;
   }
 
-  return (
-    <RevisionMaterias
-      materias={resolverRevision(
-        preparacion.materias,
-        preparacion.sincronizacionCodigos,
-        confirmacion
-      )}
-      confirmacion={confirmacion}
-      onAplicada={setResultado}
-    />
-  );
+  return <RevisionMaterias inicial={revisionInicial} onAplicada={setResultado} />;
 }

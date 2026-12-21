@@ -1,16 +1,11 @@
 "use client";
 
-import type { ContextoDocente } from "@/model/revision/contexto";
+import type { Candidato, DocenteRegistrado, MotivoRevision } from "@/model/docentes";
+import type { ComentarioSeleccionado, ContextoDocente } from "@/model/menciones";
 import { AlertTriangle, History, Link, Users } from "@withicons/react/line";
 import { Quote } from "@withicons/react/plush";
 import { useEffect, useState } from "react";
-import {
-  razonesCandidato,
-  type Candidato,
-  type DocenteRegistrado,
-  type Razon
-} from "@/model/docentes";
-import { normalizarNombre } from "@/model/nombres";
+import { razonesCandidato, type Razon } from "@/model/docentes";
 import { Anillo } from "@/ui/shared/progreso";
 
 type Estado =
@@ -21,11 +16,13 @@ type Estado =
 export function ContextoDocentes({
   nombreSiu,
   candidatos,
-  anterior
+  anterior,
+  motivo
 }: {
   nombreSiu: string;
   candidatos: Candidato[];
   anterior?: DocenteRegistrado;
+  motivo: MotivoRevision;
 }) {
   const [estado, setEstado] = useState<Estado>({ tipo: "cargando" });
   const codigos = candidatos.map((c) => c.codigo).join(",");
@@ -87,7 +84,7 @@ export function ContextoDocentes({
                 <Anillo porcion={c.puntaje} />
               </p>
             </header>
-            <Desglose candidato={c} pendiente={{ nombreSiu, anterior }} />
+            <Desglose candidato={c} pendiente={{ nombreSiu, anterior, motivo }} />
             {estado.tipo === "error" ? (
               <p role="alert" className="text-sm text-yellow-800">
                 {estado.mensaje}
@@ -134,7 +131,7 @@ function Desglose({
   pendiente
 }: {
   candidato: Candidato;
-  pendiente: { nombreSiu: string; anterior?: DocenteRegistrado };
+  pendiente: { nombreSiu: string; anterior?: DocenteRegistrado; motivo: MotivoRevision };
 }) {
   const razones = razonesCandidato(candidato, pendiente);
   const { desglose } = candidato;
@@ -162,49 +159,40 @@ function Desglose({
         </ul>
       )}
       <div className="space-y-2">
-        {desglose && (
-          <ul className="flex flex-wrap gap-1.5">
+        <ul className="flex flex-wrap gap-1.5">
+          <Senal
+            etiqueta="Parecido"
+            valor={porcentaje(desglose.trigramas)}
+            titulo="Parecido del nombre por trigramas"
+          />
+          <Senal
+            etiqueta="Palabras"
+            valor={porcentaje(desglose.cobertura)}
+            titulo="Proporción de palabras del nombre en común"
+          />
+          {desglose.bonoColegas > 0 && (
             <Senal
-              etiqueta="Parecido"
-              valor={porcentaje(desglose.trigramas)}
-              titulo="Parecido del nombre por trigramas"
+              etiqueta="Colegas"
+              valor={`+${porcentaje(desglose.bonoColegas)}`}
+              titulo={candidato.colegas?.join(", ")}
             />
-            <Senal
-              etiqueta="Palabras"
-              valor={porcentaje(desglose.cobertura)}
-              titulo="Proporción de palabras del nombre en común"
-            />
-            {desglose.bonoColegas > 0 && (
-              <Senal
-                etiqueta="Colegas"
-                valor={`+${porcentaje(desglose.bonoColegas)}`}
-                titulo={candidato.colegas?.join(", ")}
-              />
-            )}
-            {candidato.probabilidad !== undefined && (
-              <Senal etiqueta="IA" valor={porcentaje(candidato.probabilidad)} />
-            )}
-          </ul>
-        )}
+          )}
+          {candidato.probabilidad !== undefined && (
+            <Senal etiqueta="IA" valor={porcentaje(candidato.probabilidad)} />
+          )}
+        </ul>
       </div>
     </div>
   );
 }
 
-const palabrasTexto = (texto: string) => normalizarNombre(texto).split(/[^\p{L}\p{N}]+/u);
-
 function TarjetaContexto({ docente, nombreSiu }: { docente: ContextoDocente; nombreSiu: string }) {
-  const restantes = docente.cantidadComentarios - docente.comentarios.length;
-  const delNombre = palabrasTexto(docente.nombre).filter((p) => p.length >= 3);
-  const conResaltadas = docente.comentarios.map((c) => {
-    const delComentario = new Set(palabrasTexto(c.contenido));
-    return { ...c, resaltadas: [...c.palabras, ...delNombre.filter((p) => delComentario.has(p))] };
-  });
-  const menciones = conResaltadas.filter((c) => c.resaltadas.length > 0);
-  const otros = conResaltadas.filter((c) => c.resaltadas.length === 0);
+  const { menciones, otros } = docente.comentarios;
+  const mostrados = menciones.length + otros.length;
+  const restantes = docente.cantidadComentarios - mostrados;
   return (
     <article className="space-y-4 border-t border-stone-200 pt-3 text-sm">
-      {docente.comentarios.length > 0 ? (
+      {mostrados > 0 ? (
         <>
           {menciones.length > 0 && (
             <section className="space-y-1">
@@ -233,11 +221,7 @@ function TarjetaContexto({ docente, nombreSiu }: { docente: ContextoDocente; nom
   );
 }
 
-function ListaComentarios({
-  comentarios
-}: {
-  comentarios: (ContextoDocente["comentarios"][number] & { resaltadas: string[] })[];
-}) {
+function ListaComentarios({ comentarios }: { comentarios: ComentarioSeleccionado[] }) {
   return (
     <ul className="-mx-2">
       {comentarios.map((c) => (
@@ -247,28 +231,19 @@ function ListaComentarios({
   );
 }
 
-function Comentario({
-  contenido,
-  cuatrimestre,
-  resaltadas
-}: {
-  contenido: string;
-  cuatrimestre: string;
-  resaltadas: string[];
-}) {
-  const partes = resaltadas.length ? contenido.split(/([\p{L}\p{N}]+)/u) : [contenido];
+function Comentario({ cuatrimestre, segmentos }: ComentarioSeleccionado) {
   return (
     <li className="flex gap-2 p-2">
       <Quote size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-stone-400" />
       <div className="min-w-0 flex-1">
         <p className="text-base/relaxed text-stone-700">
-          {partes.map((parte, i) =>
-            resaltadas.includes(normalizarNombre(parte)) ? (
+          {segmentos.map(({ texto, resaltado }, i) =>
+            resaltado ? (
               <mark key={i} className="rounded bg-fiuba/20 px-0.5 text-stone-900">
-                {parte}
+                {texto}
               </mark>
             ) : (
-              parte
+              texto
             )
           )}
           <span className="select-none">{"\u00A0 "}</span>

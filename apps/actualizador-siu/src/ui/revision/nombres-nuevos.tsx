@@ -1,10 +1,8 @@
-import type { NombreGenerado } from "@/model/aplicacion/aplicacion";
+import type { NombreGenerado } from "@/model/nombres";
 import type { MotivoRevision, NombrePropuesto } from "@/model/revision/nombres-generados";
 import { HelpCircle, Ruler, SpellCheck } from "@withicons/react/duo";
 import { ChevronRight, Sparkles } from "@withicons/react/line";
 import { TextoAlternado } from "@/ui/shared/texto-alternado";
-
-export type NombreEditable = Pick<NombrePropuesto, "nombre" | "confianza" | "motivos">;
 
 const CLASES_INPUT =
   "w-40 rounded border border-stone-300 px-2 py-0.5 text-base text-stone-900 placeholder:text-stone-400";
@@ -65,7 +63,7 @@ export function NombresNuevos({
   onCambiar
 }: {
   nombresSiu: string[];
-  nombres: Record<string, NombreEditable>;
+  nombres: Readonly<Record<string, NombrePropuesto>>;
   onCambiar: (nombreSiu: string, nombre: NombreGenerado) => void;
 }) {
   return (
@@ -88,7 +86,7 @@ function FilaNombre({
   onCambiar
 }: {
   nombreSiu: string;
-  valor: NombreEditable | undefined;
+  valor: NombrePropuesto | undefined;
   onCambiar: (nombre: NombreGenerado) => void;
 }) {
   const nombre = valor?.nombre ?? { apellidos: "", nombres: "" };

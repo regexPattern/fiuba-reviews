@@ -128,9 +128,9 @@ _Evitar_: placeholder, materia pendiente
 Materia de un plan vigente que todavía no apareció en ninguna oferta. Mientras tanto se muestran las cátedras de sus equivalencias, salvo que sea una materia no identificada.
 _Evitar_: materia sin actualizar, materia vacía
 
-**Cambio de código**:
-Reemplazo del código provisorio de una materia no identificada por el real, cuando una oferta trae una materia con el mismo nombre.
-_Evitar_: parche, corrección de código
+**Sincronización de códigos**:
+Reemplazo del código provisorio de una materia no identificada por el real cuando una oferta trae una materia con el mismo nombre, o al vincularlas manualmente en la revisión.
+_Evitar_: cambio de código, parche, corrección de código
 
 **Candidato**:
 **Docente** ya registrado, de la misma **Materia** o de una de sus **Equivalencias**, que podría corresponder a la persona identificada por un **Nombre SIU**. Cuando al candidato le falta ese dato, se compara su **Nombre corto** con el nombre publicado.

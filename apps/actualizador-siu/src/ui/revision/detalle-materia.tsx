@@ -1,7 +1,12 @@
-import type { Puntuacion } from "./revision-materias";
-import type { NombreGenerado } from "@/model/aplicacion/aplicacion";
-import type { Catedra } from "@/model/ofertas";
-import type { Docente } from "@fiuba-reviews/parser-siu";
+import type { EstadoOperacion } from "./revision-materias";
+import type { DocenteEmparejado, MotivoRevision } from "@/model/docentes";
+import type { NombreGenerado } from "@/model/nombres";
+import type {
+  CatedraEnRevision,
+  DocentePendiente,
+  IntegranteCatedra,
+  ResumenMateria
+} from "@/model/revision/revision";
 import type { ReactNode } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import {
@@ -19,25 +24,13 @@ import {
   Sparkles,
   Undo
 } from "@withicons/react/line";
-import {
-  cambiosDeRol,
-  mapearRol,
-  motivoRevision,
-  ROLES,
-  type DocenteEmparejado,
-  type MateriaEnRevision,
-  type MotivoRevision,
-  type Rol
-} from "@/model/docentes";
-import { normalizarNombre } from "@/model/nombres";
 import { formatearCuatrimestre, type Resolucion } from "@/model/ofertas";
-import { DOCENTE_NUEVO } from "@/model/revision/puntuacion";
 import { ICONOS_RESOLUCION } from "@/ui/shared/iconos-resolucion";
 import { Progreso } from "@/ui/shared/progreso";
 import { TextoAlternado } from "@/ui/shared/texto-alternado";
 import { ContextoDocentes } from "./contexto-docentes";
-import { BotonGenerarNombres, NombresNuevos, type NombreEditable } from "./nombres-nuevos";
-import { describirTransferencia, destinoReasignacion, ReasignarDocente } from "./reasignar-docente";
+import { BotonGenerarNombres, NombresNuevos } from "./nombres-nuevos";
+import { describirTransferencia, ReasignarDocente } from "./reasignar-docente";
 import { SelectorDocente } from "./selector-docente";
 
 const CLASES_PILL = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm";
@@ -60,76 +53,28 @@ function describirComision(nombre: string) {
   return curso ? `Curso ${curso[1]!.toUpperCase()}` : nombre.trim();
 }
 
-function primerApellido(nombreSiu: string) {
-  const palabra = nombreSiu.trim().split(/\s+/)[0] ?? "";
-  return palabra.charAt(0) + palabra.slice(1).toLocaleLowerCase("es");
-}
-
-function prioridad(rol: Rol | null) {
-  return rol ? ROLES.indexOf(rol) : ROLES.length;
-}
-
 export function DetalleMateria({
-  materia,
-  puntuacion,
+  resumen,
+  puntuacionIa,
   onResolverConIa,
   onDeshacerIa,
-  elegidos,
   onElegir,
-  reasignados,
   onReasignar,
-  nombres,
   generacionNombres,
   onGenerarNombres,
   onCambiarNombre
 }: {
-  materia: MateriaEnRevision;
-  puntuacion: Puntuacion | undefined;
+  resumen: ResumenMateria;
+  puntuacionIa: EstadoOperacion;
   onResolverConIa: (() => void) | undefined;
   onDeshacerIa: (() => void) | undefined;
-  elegidos: Record<string, string>;
   onElegir: (nombreSiu: string, valor: string) => void;
-  reasignados: Set<string>;
   onReasignar: (nombreSiu: string, esReasignado: boolean) => void;
-  nombres: Record<string, NombreEditable>;
-  generacionNombres: { estaGenerando: boolean; error?: string };
+  generacionNombres: EstadoOperacion;
   onGenerarNombres: (nombresSiu: string[]) => void;
   onCambiarNombre: (nombreSiu: string, nombre: NombreGenerado) => void;
 }) {
-  const nuevos = materia.docentes.filter((d) => d.estado === "nuevo");
-  const vinculados = nuevos.filter((d) => d.anterior);
-  const sinVincular = nuevos.filter((d) => !d.anterior);
-  const usados = new Set(Object.values(elegidos));
-  const altas = nuevos
-    .filter((d) => elegidos[d.nombreSiu] === DOCENTE_NUEVO)
-    .map((d) => d.nombreSiu);
-  const altasConNombre = altas.filter((n) => nombres[n]?.nombre.apellidos.trim());
-  const resueltos = materia.docentes.filter(
-    (d) => d.estado === "registrado" || elegidos[d.nombreSiu]
-  );
-  const nombresResueltos = new Set(resueltos.map((d) => normalizarNombre(d.nombreSiu)));
-  const catedrasResueltas = new Set(
-    materia.catedras.filter((c) =>
-      c.docentes.every((d) => nombresResueltos.has(normalizarNombre(d.nombre)))
-    )
-  );
-  const nombresBase = new Map(
-    materia.docentes.map((d) => [
-      normalizarNombre(d.nombreSiu),
-      d.estado === "registrado"
-        ? d.docente.nombre
-        : (d.candidatos.find((c) => c.codigo === elegidos[d.nombreSiu])?.nombre ??
-          (elegidos[d.nombreSiu]
-            ? nombres[d.nombreSiu]?.nombre.apellidos.trim() || primerApellido(d.nombreSiu)
-            : null))
-    ])
-  );
-  const motivos = new Map(
-    nuevos
-      .filter((d) => !elegidos[d.nombreSiu])
-      .map((d) => [normalizarNombre(d.nombreSiu), motivoRevision(d)])
-  );
-  const cambios = cambiosDeRol(materia.docentes);
+  const { materia } = resumen;
   const IconoResolucion = ICONOS_RESOLUCION[materia.resolucion];
   const describir = RESOLUCIONES[materia.resolucion];
   return (
@@ -159,13 +104,13 @@ export function DetalleMateria({
               <button
                 type="button"
                 className="boton-ia boton-secundario w-40 justify-center"
-                aria-busy={puntuacion?.estado === "cargando"}
-                disabled={puntuacion?.estado === "cargando"}
+                aria-busy={puntuacionIa.enCurso}
+                disabled={puntuacionIa.enCurso}
                 onClick={onResolverConIa}
               >
                 <Sparkles size={16} aria-hidden="true" className="shrink-0 text-fiuba" />
                 <TextoAlternado
-                  esAlternativo={puntuacion?.estado === "cargando"}
+                  esAlternativo={puntuacionIa.enCurso}
                   texto="Resolver con IA"
                   alternativo="Resolviendo…"
                 />
@@ -192,11 +137,11 @@ export function DetalleMateria({
       <div className="space-y-10 pt-6">
         <Seccion
           titulo="Docentes resueltos"
-          contador={<Progreso resueltos={resueltos.length} total={materia.docentes.length} />}
+          contador={<Progreso resueltos={resumen.resueltos} total={resumen.totalDocentes} />}
         >
-          {cambios.length > 0 && (
+          {resumen.cambiosDeRol.length > 0 && (
             <ul className="space-y-3">
-              {cambios.map((cambio) => (
+              {resumen.cambiosDeRol.map((cambio) => (
                 <li key={cambio.nombreSiu} className="flex min-h-[31px] items-center gap-2">
                   <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
                   <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
@@ -216,63 +161,56 @@ export function DetalleMateria({
           )}
         </Seccion>
 
-        {puntuacion?.estado === "error" && (
+        {puntuacionIa.error && (
           <p role="alert" className="text-sm text-yellow-800">
-            {puntuacion.mensaje}
+            {puntuacionIa.error}
           </p>
         )}
 
-        {vinculados.length > 0 && (
+        {resumen.vinculados.length > 0 && (
           <Seccion
             titulo="Vínculos para revisar"
             contador={
-              <Progreso
-                resueltos={vinculados.filter((d) => elegidos[d.nombreSiu]).length}
-                total={vinculados.length}
-              />
+              <Progreso resueltos={resumen.vinculadosElegidos} total={resumen.vinculados.length} />
             }
           >
             <ListaDocentesNuevos
-              docentes={vinculados}
-              elegidos={elegidos}
-              usados={usados}
+              docentes={resumen.vinculados}
+              usados={resumen.usados}
               onElegir={onElegir}
-              reasignados={reasignados}
               onReasignar={onReasignar}
             />
           </Seccion>
         )}
 
-        {sinVincular.length > 0 && (
+        {resumen.sinVincular.length > 0 && (
           <Seccion
             titulo="Docentes para vincular"
             contador={
               <Progreso
-                resueltos={sinVincular.filter((d) => elegidos[d.nombreSiu]).length}
-                total={sinVincular.length}
+                resueltos={resumen.sinVincularElegidos}
+                total={resumen.sinVincular.length}
               />
             }
           >
             <ListaDocentesNuevos
-              docentes={sinVincular}
-              elegidos={elegidos}
-              usados={usados}
+              docentes={resumen.sinVincular}
+              usados={resumen.usados}
               onElegir={onElegir}
-              reasignados={reasignados}
               onReasignar={onReasignar}
             />
           </Seccion>
         )}
 
-        {altas.length > 0 && (
+        {resumen.altas.length > 0 && (
           <Seccion
             titulo="Docentes nuevos"
-            contador={<Progreso resueltos={altasConNombre.length} total={altas.length} />}
+            contador={<Progreso resueltos={resumen.altasConNombre} total={resumen.altas.length} />}
             accion={
               <BotonGenerarNombres
-                estaGenerando={generacionNombres.estaGenerando}
-                esCompleto={altas.every((n) => nombres[n])}
-                onGenerar={() => onGenerarNombres(altas.filter((n) => !nombres[n]))}
+                estaGenerando={generacionNombres.enCurso}
+                esCompleto={resumen.altas.every((n) => resumen.nombres[n])}
+                onGenerar={() => onGenerarNombres(resumen.altas.filter((n) => !resumen.nombres[n]))}
               />
             }
           >
@@ -281,24 +219,28 @@ export function DetalleMateria({
                 {generacionNombres.error}
               </p>
             )}
-            <NombresNuevos nombresSiu={altas} nombres={nombres} onCambiar={onCambiarNombre} />
+            <NombresNuevos
+              nombresSiu={resumen.altas}
+              nombres={resumen.nombres}
+              onCambiar={onCambiarNombre}
+            />
           </Seccion>
         )}
 
         <Seccion
           titulo="Cátedras activas"
-          contador={<Progreso resueltos={catedrasResueltas.size} total={materia.catedras.length} />}
+          contador={
+            <Progreso resueltos={resumen.catedrasResueltas} total={resumen.catedras.length} />
+          }
         >
-          {materia.catedras.length === 0 ? (
+          {resumen.catedras.length === 0 ? (
             <p className="text-sm text-stone-500">No tiene comisiones de cursada con docentes.</p>
           ) : (
             <ul className="space-y-3">
-              {materia.catedras.map((catedra) => (
+              {resumen.catedras.map((catedra) => (
                 <FilaCatedra
-                  key={catedra.docentes.map((d) => d.nombre).join("\n")}
+                  key={catedra.integrantes.map((i) => i.nombreSiu).join("\n")}
                   catedra={catedra}
-                  nombresBase={nombresBase}
-                  motivos={motivos}
                 />
               ))}
             </ul>
@@ -334,22 +276,14 @@ function Seccion({
   );
 }
 
-function FilaCatedra({
-  catedra,
-  nombresBase,
-  motivos
-}: {
-  catedra: Catedra;
-  nombresBase: Map<string, string | null>;
-  motivos: Map<string, MotivoRevision>;
-}) {
+function FilaCatedra({ catedra }: { catedra: CatedraEnRevision }) {
   const cursos = [...new Set(catedra.comisiones.map(describirComision))];
   return (
     <li>
       <div className="flex min-h-[31px] items-center gap-2">
         <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
-          <NombreCatedra docentes={catedra.docentes} nombresBase={nombresBase} motivos={motivos} />
+          <NombreCatedra integrantes={catedra.integrantes} />
           <span className="text-sm text-stone-500" title={catedra.comisiones.join("\n")}>
             <ConNumerosMono texto={cursos.join(" · ")} />
           </span>
@@ -359,45 +293,28 @@ function FilaCatedra({
   );
 }
 
-function NombreCatedra({
-  docentes,
-  nombresBase,
-  motivos
-}: {
-  docentes: Docente[];
-  nombresBase: Map<string, string | null>;
-  motivos: Map<string, MotivoRevision>;
-}) {
-  const unicos = docentes
-    .filter(
-      (docente, i) =>
-        docentes.findIndex(
-          (d) => normalizarNombre(d.nombre) === normalizarNombre(docente.nombre)
-        ) === i
-    )
-    .map((d) => ({
-      ...d,
-      rolMapeado: mapearRol(d.rol),
-      nombreBase: nombresBase.get(normalizarNombre(d.nombre)) ?? null,
-      motivo: MOTIVOS[motivos.get(normalizarNombre(d.nombre)) ?? "sin-vinculo"]
-    }))
-    .sort((a, b) => prioridad(a.rolMapeado) - prioridad(b.rolMapeado));
+function NombreCatedra({ integrantes }: { integrantes: IntegranteCatedra[] }) {
   return (
     <h4 className="text-base tracking-tight text-stone-900 uppercase">
-      {unicos.map((d, i) => (
-        <span key={d.nombre}>
-          {i > 0 && "-"}
-          {d.nombreBase ?? (
-            <span
-              className="inline-block rounded border border-dashed border-stone-400 bg-stone-100 px-1 leading-5 text-stone-500"
-              title={d.motivo}
-            >
-              <span className="sr-only">Docente pendiente ({d.motivo}): </span>
-              {primerApellido(d.nombre)}
-            </span>
-          )}
-        </span>
-      ))}
+      {integrantes.map((d, i) => {
+        const motivo = MOTIVOS[d.motivo ?? "sin-vinculo"];
+        return (
+          <span key={d.nombreSiu}>
+            {i > 0 && "-"}
+            {d.pendiente ? (
+              <span
+                className="inline-block rounded border border-dashed border-stone-400 bg-stone-100 px-1 leading-5 text-stone-500"
+                title={motivo}
+              >
+                <span className="sr-only">Docente pendiente ({motivo}): </span>
+                {d.nombreCorto}
+              </span>
+            ) : (
+              d.nombreCorto
+            )}
+          </span>
+        );
+      })}
     </h4>
   );
 }
@@ -416,30 +333,24 @@ function ConNumerosMono({ texto }: { texto: string }) {
 
 function ListaDocentesNuevos({
   docentes,
-  elegidos,
   usados,
   onElegir,
-  reasignados,
   onReasignar
 }: {
-  docentes: Extract<DocenteEmparejado, { estado: "nuevo" }>[];
-  elegidos: Record<string, string>;
+  docentes: DocentePendiente[];
   usados: Set<string>;
   onElegir: (nombreSiu: string, valor: string) => void;
-  reasignados: Set<string>;
   onReasignar: (nombreSiu: string, esReasignado: boolean) => void;
 }) {
   return (
     <ul className="space-y-3">
-      {docentes.map((docente) => (
+      {docentes.map((pendiente) => (
         <FilaDocenteNuevo
-          key={docente.nombreSiu}
-          docente={docente}
-          valor={elegidos[docente.nombreSiu] ?? ""}
+          key={pendiente.docente.nombreSiu}
+          pendiente={pendiente}
           usados={usados}
-          onElegir={(valor) => onElegir(docente.nombreSiu, valor)}
-          esReasignado={reasignados.has(docente.nombreSiu)}
-          onReasignar={(esReasignado) => onReasignar(docente.nombreSiu, esReasignado)}
+          onElegir={(valor) => onElegir(pendiente.docente.nombreSiu, valor)}
+          onReasignar={(esReasignado) => onReasignar(pendiente.docente.nombreSiu, esReasignado)}
         />
       ))}
     </ul>
@@ -447,24 +358,20 @@ function ListaDocentesNuevos({
 }
 
 function FilaDocenteNuevo({
-  docente,
-  valor,
+  pendiente,
   usados,
   onElegir,
-  esReasignado,
   onReasignar
 }: {
-  docente: Extract<DocenteEmparejado, { estado: "nuevo" }>;
-  valor: string;
+  pendiente: DocentePendiente;
   usados: Set<string>;
   onElegir: (valor: string) => void;
-  esReasignado: boolean;
   onReasignar: (esReasignado: boolean) => void;
 }) {
+  const { docente, elegido: valor, transferencia } = pendiente;
   const tieneMenciones = docente.candidatos.some((c) => c.menciones?.length);
   const IconoMensaje = tieneMenciones ? BellDot : MessageCircleMore;
-  const destino = destinoReasignacion(docente.anterior, valor, docente.candidatos);
-  const esAlerta = destino !== null && !esReasignado;
+  const esAlerta = transferencia !== null && !transferencia.reasignar;
   const selector = (esEnDialogo: boolean) => (
     <SelectorDocente
       nombreSiu={docente.nombreSiu}
@@ -472,6 +379,7 @@ function FilaDocenteNuevo({
       candidatos={docente.candidatos}
       probabilidadNuevo={docente.probabilidadNuevo}
       anterior={docente.anterior}
+      motivo={docente.motivo}
       usados={usados}
       esAlerta={esAlerta && !esEnDialogo}
       onChange={onElegir}
@@ -484,11 +392,11 @@ function FilaDocenteNuevo({
         <NombreDocente docente={docente} />
       </div>
       <span className="ml-auto flex items-center gap-2">
-        {docente.anterior && destino && (
+        {transferencia && (
           <Dialog.Root>
             <Dialog.Trigger
               className={`boton transition-colors motion-reduce:transition-none ${esAlerta ? "text-amber-500 hover:text-amber-600 data-popup-open:text-amber-600" : "text-green-700 hover:text-green-800 data-popup-open:text-green-800"}`}
-              title={describirTransferencia(docente.anterior, destino)}
+              title={describirTransferencia(transferencia)}
               aria-label={`Transferencia del vínculo de ${docente.nombreSiu}${esAlerta ? " (sin confirmar)" : " (resuelta)"}`}
             >
               {esAlerta ? (
@@ -515,12 +423,7 @@ function FilaDocenteNuevo({
                   </Dialog.Close>
                 </header>
                 <div className="min-h-0 overflow-y-auto p-4">
-                  <ReasignarDocente
-                    anterior={docente.anterior}
-                    destino={destino}
-                    esReasignado={esReasignado}
-                    onCambiar={onReasignar}
-                  />
+                  <ReasignarDocente transferencia={transferencia} onCambiar={onReasignar} />
                 </div>
               </Dialog.Popup>
             </Dialog.Portal>
@@ -564,6 +467,7 @@ function FilaDocenteNuevo({
                     nombreSiu={docente.nombreSiu}
                     candidatos={docente.candidatos}
                     anterior={docente.anterior}
+                    motivo={docente.motivo}
                   />
                 </div>
               </Dialog.Popup>

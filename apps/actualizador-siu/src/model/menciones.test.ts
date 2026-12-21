@@ -1,35 +1,200 @@
 import { describe, expect, it } from "vitest";
-import { buscarMenciones } from "./menciones";
+import { resumirMenciones, seleccionarComentarios } from "./menciones";
 
-const comentario = (contenido: string) => ({ contenido });
+function comentario(codigo: number, contenido: string) {
+  return { codigo, contenido, cuatrimestre: "1C2024" };
+}
 
-describe("buscarMenciones", () => {
-  it("encuentra los nombres de pila del SIU, sin importar mayúsculas ni acentos", () => {
-    const menciones = buscarMenciones("ACOSTA EDUARDO OMAR", "Acosta", [
-      comentario("Eduardo explica muy bien."),
-      comentario("Acosta es un genio."),
-      comentario("Omar, el de los martes, es buenísimo"),
-      comentario("La teórica de Acosta (eduardo) es clara")
+describe("seleccionarComentarios", () => {
+  it("encuentra los nombres de pila del SIU, sin importar mayúsculas ni acentos, y los resalta", () => {
+    const { menciones, otros } = seleccionarComentarios("ACOSTA EDUARDO OMAR", "Acosta", [
+      comentario(1, "Eduardo explica muy bien."),
+      comentario(2, "Acosta es un genio."),
+      comentario(3, "Omar, el de los martes, es buenísimo"),
+      comentario(4, "La teórica de Acosta (eduardo) es clara")
     ]);
-    expect(menciones.map((m) => m.palabras)).toEqual([["EDUARDO"], ["OMAR"], ["EDUARDO"]]);
+
+    expect(menciones).toEqual([
+      {
+        codigo: 1,
+        cuatrimestre: "1C2024",
+        segmentos: [
+          { texto: "Eduardo", resaltado: true },
+          { texto: " explica muy bien.", resaltado: false }
+        ]
+      },
+      {
+        codigo: 3,
+        cuatrimestre: "1C2024",
+        segmentos: [
+          { texto: "Omar", resaltado: true },
+          { texto: ", el de los martes, es buenísimo", resaltado: false }
+        ]
+      },
+      {
+        codigo: 4,
+        cuatrimestre: "1C2024",
+        segmentos: [
+          { texto: "La teórica de Acosta (", resaltado: false },
+          { texto: "eduardo", resaltado: true },
+          { texto: ") es clara", resaltado: false }
+        ]
+      }
+    ]);
+    expect(otros).toEqual([
+      {
+        codigo: 2,
+        cuatrimestre: "1C2024",
+        segmentos: [{ texto: "Acosta es un genio.", resaltado: false }]
+      }
+    ]);
   });
 
-  it("encuentra los diminutivos solo si están en mayúscula", () => {
-    const menciones = buscarMenciones("LOPEZ FERNANDO MARTIN", "López", [
-      comentario("Un capo Fer, se preocupa"),
-      comentario("No fer nada"),
-      comentario("Fernandito es un genio")
+  it("no clasifica como mención ni resalta un comentario que solo incluye el nombre corto", () => {
+    const { menciones, otros } = seleccionarComentarios("ACOSTA EDUARDO OMAR", "Acosta", [
+      comentario(1, "Acosta explica muy bien")
     ]);
-    expect(menciones.map((m) => m.palabras)).toEqual([["FER"]]);
+
+    expect(menciones).toEqual([]);
+    expect(otros).toEqual([
+      {
+        codigo: 1,
+        cuatrimestre: "1C2024",
+        segmentos: [{ texto: "Acosta explica muy bien", resaltado: false }]
+      }
+    ]);
+  });
+
+  it("resalta diminutivos solo cuando empiezan con mayúscula, incluso si la minúscula aparece en el mismo comentario", () => {
+    const { menciones, otros } = seleccionarComentarios("GOMEZ FERNANDO", "Gómez", [
+      comentario(1, "Un capo Fer, pero no fer nada"),
+      comentario(2, "No fer nada"),
+      comentario(3, "Fernandito es un genio")
+    ]);
+
+    expect(menciones).toEqual([
+      {
+        codigo: 1,
+        cuatrimestre: "1C2024",
+        segmentos: [
+          { texto: "Un capo ", resaltado: false },
+          { texto: "Fer", resaltado: true },
+          { texto: ", pero no fer nada", resaltado: false }
+        ]
+      }
+    ]);
+    expect(otros.map((c) => c.codigo)).toEqual([2, 3]);
+    expect(otros.every((c) => c.segmentos.every((s) => !s.resaltado))).toBe(true);
   });
 
   it("no cuenta las palabras que forman parte de otra", () => {
-    expect(buscarMenciones("RUIZ ANA", "Ruiz", [comentario("Explica la banana")])).toEqual([]);
+    const { menciones, otros } = seleccionarComentarios("RUIZ ANA", "Ruiz", [
+      comentario(1, "Explica la banana")
+    ]);
+
+    expect(menciones).toEqual([]);
+    expect(otros).toEqual([
+      {
+        codigo: 1,
+        cuatrimestre: "1C2024",
+        segmentos: [{ texto: "Explica la banana", resaltado: false }]
+      }
+    ]);
   });
 
-  it("no busca nada si el docente ya tiene todas las palabras del SIU", () => {
-    expect(buscarMenciones("SOSA MARINA", "Sosa Marina", [comentario("Marina es genial")])).toEqual(
-      []
-    );
+  it("no busca menciones si el nombre corto ya tiene todas las palabras del SIU", () => {
+    const { menciones, otros } = seleccionarComentarios("SOSA MARINA", "Sosa Marina", [
+      comentario(1, "Marina es genial")
+    ]);
+
+    expect(menciones).toEqual([]);
+    expect(otros).toEqual([
+      {
+        codigo: 1,
+        cuatrimestre: "1C2024",
+        segmentos: [{ texto: "Marina es genial", resaltado: false }]
+      }
+    ]);
+  });
+
+  it("separa las menciones de los comentarios generales y resalta con acentos", () => {
+    const { menciones, otros } = seleccionarComentarios("PASTOR VERONICA", "Pastor", [
+      comentario(1, "Buena cursada"),
+      comentario(2, "Verónica explica bien")
+    ]);
+
+    expect(menciones).toEqual([
+      {
+        codigo: 2,
+        cuatrimestre: "1C2024",
+        segmentos: [
+          { texto: "Verónica", resaltado: true },
+          { texto: " explica bien", resaltado: false }
+        ]
+      }
+    ]);
+    expect(otros).toEqual([
+      {
+        codigo: 1,
+        cuatrimestre: "1C2024",
+        segmentos: [{ texto: "Buena cursada", resaltado: false }]
+      }
+    ]);
+  });
+
+  it("resalta múltiples coincidencias en un mismo comentario", () => {
+    const { menciones } = seleccionarComentarios("ACOSTA EDUARDO OMAR", "Acosta", [
+      comentario(1, "Eduardo Omar explica bien")
+    ]);
+
+    expect(menciones[0]?.segmentos).toEqual([
+      { texto: "Eduardo", resaltado: true },
+      { texto: " ", resaltado: false },
+      { texto: "Omar", resaltado: true },
+      { texto: " explica bien", resaltado: false }
+    ]);
+  });
+
+  it("completa otros con los tres comentarios más recientes que no mencionan al docente", () => {
+    const comentarios = [1, 2, 3, 4, 5].map((codigo) => comentario(codigo, "Buena cursada"));
+
+    const { menciones, otros } = seleccionarComentarios("PASTOR VERONICA", "Pastor", comentarios);
+
+    expect(menciones).toEqual([]);
+    expect(otros.map((c) => c.codigo)).toEqual([1, 2, 3]);
+  });
+
+  it("incluye todas las menciones aunque sean más de tres", () => {
+    const comentarios = [1, 2, 3, 4, 5].map((codigo) => comentario(codigo, "Verónica"));
+
+    const { menciones, otros } = seleccionarComentarios("PASTOR VERONICA", "Pastor", comentarios);
+
+    expect(menciones.map((c) => c.codigo)).toEqual([1, 2, 3, 4, 5]);
+    expect(otros).toEqual([]);
+  });
+});
+
+describe("resumirMenciones", () => {
+  it("devuelve hasta tres comentarios con menciones reales y recorta los largos", () => {
+    const largo = `Eduardo ${"a".repeat(310)}`;
+    const resumen = resumirMenciones("ACOSTA EDUARDO OMAR", "Acosta", [
+      { contenido: "Acosta es un genio" },
+      { contenido: "Eduardo explica bien" },
+      { contenido: largo },
+      { contenido: "Omar da buenas clases" },
+      { contenido: "Eduardo otra vez" }
+    ]);
+
+    expect(resumen).toEqual([
+      "Eduardo explica bien",
+      `${largo.slice(0, 300)}…`,
+      "Omar da buenas clases"
+    ]);
+  });
+
+  it("devuelve vacío si el nombre corto ya tiene todas las palabras del SIU", () => {
+    expect(
+      resumirMenciones("SOSA MARINA", "Sosa Marina", [{ contenido: "Marina es genial" }])
+    ).toEqual([]);
   });
 });

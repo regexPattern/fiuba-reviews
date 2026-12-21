@@ -13,13 +13,15 @@ import {
   Plus
 } from "@withicons/react/line";
 import { useState } from "react";
-import { CLASES_DESCARTADO, ResumenPreparacion } from "@/ui/preparacion/resumen-preparacion";
+import { ResumenPreparacion } from "@/ui/preparacion/resumen-preparacion";
 import { Cantidad, Progreso } from "@/ui/shared/progreso";
 
 const ACCIONES = {
   alta: { texto: "Dar de alta", Icono: Plus },
   omitir: { texto: "Omitir esta vez", Icono: EyeOff }
 };
+
+const CLASES_DESCARTADO = "text-stone-400 line-through decoration-stone-300 grayscale opacity-80";
 
 export function RevisionCodigos({
   preparacion,
@@ -61,11 +63,8 @@ export function RevisionCodigos({
         <header className="space-y-1 pt-8">
           <p className="rotulo text-fiuba-oscuro">Paso 1 de 2</p>
           <h1 className="text-2xl/8 font-medium tracking-tight">Resumen de la preparación</h1>
-          <p className="text-stone-600">
-            Lo que se leyó de las ofertas recibidas y cómo se combinaron para cada materia.
-          </p>
         </header>
-        <ResumenPreparacion ofertas={preparacion.ofertas} materias={preparacion.materias} />
+        <ResumenPreparacion estadisticas={preparacion.estadisticas} />
         <div className="min-w-0 space-y-10">
           <Seccion
             titulo="Materias sin registrar"

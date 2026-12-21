@@ -1,9 +1,10 @@
 import "server-only";
+import type { DocenteRegistrado } from "@/model/docentes";
 import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { rolPrincipal, type DocenteRegistrado } from "@/model/docentes";
+import { seleccionarComentarios, type ContextoDocente } from "@/model/menciones";
 import { formatearCuatrimestre } from "@/model/ofertas";
-import { seleccionarComentarios, type ContextoDocente } from "@/model/revision/contexto";
+import { rolPrincipal } from "@/model/roles";
 import { db, schema } from "@/server/db";
 
 export async function getDocentesRegistrados(
@@ -162,10 +163,11 @@ export async function getComentariosDocentes(
 
 export async function getContextoDocentes(
   nombreSiu: string,
-  codigos: string[]
+  codigos: string[],
+  conexion: Pick<typeof db, "select"> = db
 ): Promise<ContextoDocente[]> {
   const [docentes, comentarios] = await Promise.all([
-    db
+    conexion
       .select({
         codigo: schema.docente.codigo,
         nombre: schema.docente.nombre,
@@ -175,7 +177,7 @@ export async function getContextoDocentes(
       .from(schema.docente)
       .innerJoin(schema.materia, eq(schema.materia.codigo, schema.docente.codigoMateria))
       .where(inArray(schema.docente.codigo, codigos)),
-    db
+    conexion
       .select({
         codigo: schema.comentario.codigo,
         codigoDocente: schema.comentario.codigoDocente,

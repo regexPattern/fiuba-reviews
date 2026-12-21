@@ -1,13 +1,56 @@
+import { z } from "zod";
 import { normalizarNombre } from "./nombres";
 
 const MAX_MENCIONES = 3;
 const MAX_LARGO_MENCION = 300;
+const MAX_COMENTARIOS_RECIENTES = 3;
 const MIN_LARGO_PALABRA = 3;
+
+export const SchemaPedidoContexto = z.object({
+  nombreSiu: z.string(),
+  codigos: z.array(z.guid()).min(1).max(20)
+});
+
+export type PedidoContexto = z.infer<typeof SchemaPedidoContexto>;
+
+export type ComentarioContexto = {
+  codigo: number;
+  contenido: string;
+  cuatrimestre: string;
+};
+
+export type SegmentoComentario = {
+  texto: string;
+  resaltado: boolean;
+};
+
+export type ComentarioSeleccionado = {
+  codigo: number;
+  cuatrimestre: string;
+  segmentos: SegmentoComentario[];
+};
+
+export type ContextoDocente = {
+  codigo: string;
+  nombre: string;
+  nombreSiu: string | null;
+  materia: { codigo: string; nombre: string };
+  cantidadComentarios: number;
+  comentarios: {
+    menciones: ComentarioSeleccionado[];
+    otros: ComentarioSeleccionado[];
+  };
+};
 
 function palabras(texto: string) {
   return normalizarNombre(texto)
     .split(/[^\p{L}\p{N}]+/u)
     .filter((p) => p.length >= MIN_LARGO_PALABRA);
+}
+
+function palabrasBuscadas(nombreSiu: string, nombreCorto: string) {
+  const conocidas = new Set(palabras(nombreCorto));
+  return new Set(palabras(nombreSiu).filter((p) => !conocidas.has(p)));
 }
 
 function esDiminutivo(original: string, normalizada: string, buscada: string) {
@@ -19,42 +62,93 @@ function esDiminutivo(original: string, normalizada: string, buscada: string) {
   );
 }
 
-export function buscarMenciones<T extends { contenido: string }>(
-  nombreSiu: string,
-  nombre: string,
-  comentarios: T[]
-): (T & { palabras: string[] })[] {
-  const conocidas = new Set(palabras(nombre));
-  const buscadas = new Set(palabras(nombreSiu).filter((p) => !conocidas.has(p)));
-  if (!buscadas.size) {
-    return [];
+function coincidePalabra(original: string, buscadas: Set<string>) {
+  const normalizada = normalizarNombre(original);
+  if (normalizada.length < MIN_LARGO_PALABRA) {
+    return false;
   }
-  return comentarios.flatMap((comentario) => {
-    const encontradas = new Set<string>();
-    for (const original of comentario.contenido.split(/[^\p{L}\p{N}]+/u)) {
-      const normalizada = normalizarNombre(original);
-      if (normalizada.length < MIN_LARGO_PALABRA) {
-        continue;
-      }
-      if (
-        buscadas.has(normalizada) ||
-        [...buscadas].some((b) => esDiminutivo(original, normalizada, b))
-      ) {
-        encontradas.add(normalizada);
-      }
+  if (buscadas.has(normalizada)) {
+    return true;
+  }
+  for (const buscada of buscadas) {
+    if (esDiminutivo(original, normalizada, buscada)) {
+      return true;
     }
-    return encontradas.size ? [{ ...comentario, palabras: [...encontradas] }] : [];
-  });
+  }
+  return false;
+}
+
+function segmentarComentario(
+  contenido: string,
+  buscadas: Set<string>
+): { esMencion: boolean; segmentos: SegmentoComentario[] } {
+  if (!buscadas.size) {
+    return {
+      esMencion: false,
+      segmentos: contenido ? [{ texto: contenido, resaltado: false }] : []
+    };
+  }
+  let esMencion = false;
+  const segmentos: SegmentoComentario[] = [];
+  const partes = contenido.split(/([\p{L}\p{N}]+)/u);
+  for (let i = 0; i < partes.length; i++) {
+    const texto = partes[i];
+    if (!texto) {
+      continue;
+    }
+    const resaltado = i % 2 === 1 && coincidePalabra(texto, buscadas);
+    if (resaltado) {
+      esMencion = true;
+    }
+    const anterior = segmentos.at(-1);
+    if (anterior && anterior.resaltado === resaltado) {
+      anterior.texto += texto;
+    } else {
+      segmentos.push({ texto, resaltado });
+    }
+  }
+  return { esMencion, segmentos };
+}
+
+export function seleccionarComentarios(
+  nombreSiu: string,
+  nombreCorto: string,
+  comentarios: ComentarioContexto[]
+) {
+  const buscadas = palabrasBuscadas(nombreSiu, nombreCorto);
+  const menciones: ComentarioSeleccionado[] = [];
+  const otros: ComentarioSeleccionado[] = [];
+  for (const { codigo, contenido, cuatrimestre } of comentarios) {
+    const { esMencion, segmentos } = segmentarComentario(contenido, buscadas);
+    if (esMencion) {
+      menciones.push({ codigo, cuatrimestre, segmentos });
+    } else if (otros.length < MAX_COMENTARIOS_RECIENTES) {
+      otros.push({ codigo, cuatrimestre, segmentos });
+    }
+  }
+  return { menciones, otros };
 }
 
 export function resumirMenciones(
   nombreSiu: string,
-  nombre: string,
+  nombreCorto: string,
   comentarios: { contenido: string }[]
 ) {
-  return buscarMenciones(nombreSiu, nombre, comentarios)
-    .slice(0, MAX_MENCIONES)
-    .map(({ contenido }) =>
+  const buscadas = palabrasBuscadas(nombreSiu, nombreCorto);
+  if (!buscadas.size) {
+    return [];
+  }
+  const resumen: string[] = [];
+  for (const { contenido } of comentarios) {
+    if (!segmentarComentario(contenido, buscadas).esMencion) {
+      continue;
+    }
+    resumen.push(
       contenido.length > MAX_LARGO_MENCION ? `${contenido.slice(0, MAX_LARGO_MENCION)}…` : contenido
     );
+    if (resumen.length === MAX_MENCIONES) {
+      break;
+    }
+  }
+  return resumen;
 }

@@ -1,68 +1,121 @@
 import "server-only";
-import type { NombreGenerado } from "@/model/aplicacion/aplicacion";
-import type { DecisorPartes, Formateador } from "@/model/revision/nombres-generados";
+import type { NombreGenerado } from "@/model/nombres";
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import { env } from "@/env";
-import { MAX_PREGUNTAS, type Asistente } from "@/model/revision/puntuacion";
+import {
+  generarNombres,
+  type DecisorPartes,
+  type Formateador,
+  type NombrePropuesto,
+  type ProbabilidadesPartes
+} from "@/model/revision/nombres-generados";
+import {
+  puntuarPares,
+  type Asistente,
+  type PedidoPuntuacion,
+  type Probabilidades
+} from "@/model/revision/puntuacion";
 import { logger } from "./logger";
 
 const log = logger.child({ scope: "asistente" });
 
-const CONTEXTO = `Compará cada docente del SIU (APELLIDOS NOMBRES) con el candidato de la base.
+const MODELO = "gpt-6-luna";
+const MAX_PREGUNTAS = 400;
+const MAX_PARTES_POR_TANDA = Math.floor(MAX_PREGUNTAS / 2);
+const MAX_NOMBRES_POR_FORMATO = 100;
+
+const CONTEXTO_PUNTUACION = `Compará cada docente del SIU (APELLIDOS NOMBRES) con el candidato de la base.
 El nombre de la base puede ser solo un apellido. Contrastalo con los demás docentes de la materia para distinguir homónimos.
 El nombreSiu del candidato es histórico: puede estar truncado, mal escrito o vinculado a otra persona. No lo tomes como prueba.
 Los colegas en común y las menciones en reseñas pueden ayudar. La materia y sus equivalencias suelen compartir docentes.`;
-
-export function crearAsistente(): Asistente {
-  const client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
-
-  return async ({ materia, docentesSiu, pares }) => {
-    const decision = await client.decisions.create({
-      model: "gpt-6-luna",
-      input: [
-        {
-          role: "user",
-          content: [
-            { type: "input_text", text: CONTEXTO },
-            {
-              type: "input_json",
-              data: { materia: `${materia.codigo} ${materia.nombre}`, docentesSiu }
-            }
-          ]
-        }
-      ],
-      questions: pares.map(({ nombreSiu, rolesSiu, candidato }, i) => ({
-        type: "predicate" as const,
-        name: `par_${i}`,
-        instructions: `¿Son la misma persona? ${JSON.stringify({ nombreSiu, rolesSiu, candidato })}`
-      }))
-    });
-    log.debug(
-      { materia: materia.codigo, pares: pares.length, usage: decision.usage },
-      "pares de docentes puntuados"
-    );
-    return decision.answers.map((respuesta) =>
-      respuesta.type === "predicate" ? respuesta.probability : null
-    );
-  };
-}
 
 const CONTEXTO_PARTES = `Cada nombre viene del SIU de la FIUBA (Universidad de Buenos Aires) con el formato APELLIDOS NOMBRES, en mayúsculas y a veces sin acentos.
 De cada docente se guarda un nombre representativo, el que usarían los alumnos para nombrarlo: un apellido y un nombre.
 El apellido es el primero, con sus partículas (DI IORIO, DE LA FUENTE) o completo si es compuesto y se usa entero. Si tiene dos apellidos (paterno y materno), va solo el primero.
 El nombre es el primero, salvo que forme un nombre compuesto que se usa entero (MARIA JOSE, JUAN PABLO, MARIA DE LOS ANGELES).`;
 
-export function crearDecisorPartes(): DecisorPartes {
-  const client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
-  const porTanda = Math.floor(MAX_PREGUNTAS / 2);
+const INSTRUCCIONES_FORMATO = `Formateá cada nombre de docente argentino como se escribe normalmente: mayúscula inicial, partículas en minúscula salvo al principio (Di Iorio, Fernández de la Fuente) y con los acentos que correspondan (Pérez, María, Martín).
+No cambies, agregues ni quites letras ni palabras, y respetá qué parte es el apellido y qué parte el nombre. Devolvé los nombres en el mismo orden.`;
+
+const SchemaFormato = z.object({
+  nombres: z.array(z.object({ apellidos: z.string(), nombres: z.string() }))
+});
+
+type FormatoNombres = z.infer<typeof SchemaFormato>;
+type RespuestaDecision = {
+  answers: OpenAI.Decisions.Decision["answers"];
+  usage?: unknown;
+};
+
+export type ClienteOpenAI = {
+  decisions: {
+    create: (body: OpenAI.Decisions.DecisionCreateParams) => Promise<RespuestaDecision>;
+  };
+  responses: {
+    parse: (body: {
+      model: string;
+      instructions: string;
+      input: string;
+      text: { format: ReturnType<typeof zodTextFormat<typeof SchemaFormato>> };
+    }) => Promise<{ output_parsed: FormatoNombres | null }>;
+  };
+};
+
+let clientePorDefecto: ClienteOpenAI | undefined;
+
+function obtenerCliente(): ClienteOpenAI {
+  clientePorDefecto ??= new OpenAI({ apiKey: env.OPENAI_API_KEY });
+  return clientePorDefecto;
+}
+
+function crearAsistente(cliente: ClienteOpenAI): Asistente {
+  return async ({ materia, docentesSiu, pares }) => {
+    const probabilidades: (number | null)[] = [];
+    for (let i = 0; i < pares.length; i += MAX_PREGUNTAS) {
+      const tanda = pares.slice(i, i + MAX_PREGUNTAS);
+      const decision = await cliente.decisions.create({
+        model: MODELO,
+        input: [
+          {
+            role: "user",
+            content: [
+              { type: "input_text", text: CONTEXTO_PUNTUACION },
+              {
+                type: "input_json",
+                data: { materia: `${materia.codigo} ${materia.nombre}`, docentesSiu }
+              }
+            ]
+          }
+        ],
+        questions: tanda.map(({ nombreSiu, rolesSiu, candidato }, j) => ({
+          type: "predicate" as const,
+          name: `par_${j}`,
+          instructions: `¿Son la misma persona? ${JSON.stringify({ nombreSiu, rolesSiu, candidato })}`
+        }))
+      });
+      log.debug(
+        { materia: materia.codigo, pares: tanda.length, usage: decision.usage },
+        "pares de docentes puntuados"
+      );
+      const respuestas = new Map(decision.answers.map((r) => [r.name, r]));
+      tanda.forEach((_, j) => {
+        const respuesta = respuestas.get(`par_${j}`);
+        probabilidades.push(respuesta?.type === "predicate" ? respuesta.probability : null);
+      });
+    }
+    return probabilidades;
+  };
+}
+
+function crearDecisorPartes(cliente: ClienteOpenAI): DecisorPartes {
   return async (pedidos) => {
-    const probabilidades: ({ apellidos: number[]; nombres: number[] } | null)[] = [];
-    for (let i = 0; i < pedidos.length; i += porTanda) {
-      const tanda = pedidos.slice(i, i + porTanda);
-      const decision = await client.decisions.create({
-        model: "gpt-6-luna",
+    const probabilidades: (ProbabilidadesPartes | null)[] = [];
+    for (let i = 0; i < pedidos.length; i += MAX_PARTES_POR_TANDA) {
+      const tanda = pedidos.slice(i, i + MAX_PARTES_POR_TANDA);
+      const decision = await cliente.decisions.create({
+        model: MODELO,
         input: [{ role: "user", content: [{ type: "input_text", text: CONTEXTO_PARTES }] }],
         questions: tanda.flatMap(({ nombreSiu, apellidos, nombres }, j) => [
           {
@@ -105,21 +158,13 @@ export function crearDecisorPartes(): DecisorPartes {
   };
 }
 
-const MAX_NOMBRES_POR_FORMATO = 100;
-const SchemaFormato = z.object({
-  nombres: z.array(z.object({ apellidos: z.string(), nombres: z.string() }))
-});
-const INSTRUCCIONES_FORMATO = `Formateá cada nombre de docente argentino como se escribe normalmente: mayúscula inicial, partículas en minúscula salvo al principio (Di Iorio, Fernández de la Fuente) y con los acentos que correspondan (Pérez, María, Martín).
-No cambies, agregues ni quites letras ni palabras, y respetá qué parte es el apellido y qué parte el nombre. Devolvé los nombres en el mismo orden.`;
-
-export function crearFormateador(): Formateador {
-  const client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
+function crearFormateador(cliente: ClienteOpenAI): Formateador {
   return async (partes) => {
     const formateados: (NombreGenerado | null)[] = [];
     for (let i = 0; i < partes.length; i += MAX_NOMBRES_POR_FORMATO) {
       const tanda = partes.slice(i, i + MAX_NOMBRES_POR_FORMATO);
-      const respuesta = await client.responses.parse({
-        model: "gpt-6-luna",
+      const respuesta = await cliente.responses.parse({
+        model: MODELO,
         instructions: INSTRUCCIONES_FORMATO,
         input: JSON.stringify(tanda),
         text: { format: zodTextFormat(SchemaFormato, "nombres") }
@@ -131,4 +176,21 @@ export function crearFormateador(): Formateador {
     }
     return formateados;
   };
+}
+
+export function puntuarDocentes(
+  pedido: PedidoPuntuacion,
+  cliente: ClienteOpenAI = obtenerCliente()
+): Promise<Probabilidades> {
+  return puntuarPares(pedido, crearAsistente(cliente));
+}
+
+export function generarNombresDocentes(
+  nombresSiu: string[],
+  cliente: ClienteOpenAI = obtenerCliente()
+): Promise<Record<string, NombrePropuesto>> {
+  return generarNombres(nombresSiu, {
+    decidirPartes: crearDecisorPartes(cliente),
+    formatear: crearFormateador(cliente)
+  });
 }

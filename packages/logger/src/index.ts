@@ -34,20 +34,18 @@ function crearSalidaJson() {
 function crearSalidaLegible() {
   return pretty({
     translateTime: "SYS:HH:MM:ss",
-    hideObject: true,
+    /* Los demás campos van en la línea del mensaje; `err` se imprime entero, como llega. */
+    include: "level,time,msg,err",
     customPrettifiers: {
       level: (_nivel, _key, _log, { label, labelColorized }) =>
         labelColorized.replace(label, label.padStart(5))
     },
     messageFormat: (log, messageKey, _levelLabel, { colors }) => {
-      const { [messageKey]: msg, scope, level: _level, time: _time, err, ...resto } = log;
+      const { [messageKey]: msg, scope, level: _level, time: _time, err: _err, ...resto } = log;
       const campos = Object.entries(resto)
         .map(([k, v]) => `${k}=${JSON.stringify(v)}`)
         .join(" ");
-      const linea = `${scope ? `[${scope}] ` : ""}${msg}${campos ? ` ${colors.gray(campos)}` : ""}`;
-      /* `hideObject` también oculta `err`, así que el stack se agrega a mano. */
-      const stack = (err as { stack?: string } | undefined)?.stack;
-      return stack ? `${linea}\n    ${stack.replaceAll("\n", "\n    ")}` : linea;
+      return `${scope ? `[${scope}] ` : ""}${msg}${campos ? ` ${colors.gray(campos)}` : ""}`;
     }
   });
 }

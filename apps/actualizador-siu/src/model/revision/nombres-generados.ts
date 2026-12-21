@@ -1,9 +1,20 @@
-import type { NombreGenerado } from "@/model/aplicacion/aplicacion";
-import { CONECTORES_APELLIDOS, normalizarNombre } from "@/model/nombres";
+import { z } from "zod";
+import {
+  capitalizarNombre,
+  normalizarNombre,
+  partesPorDefecto,
+  type NombreGenerado
+} from "@/model/nombres";
+
+export const SchemaPedidoNombres = z.object({
+  nombresSiu: z.array(z.string().min(1)).min(1)
+});
 
 export type Partes = { apellidos: string; nombres: string };
 
-export type Tramo = { texto: string; desde: number; hasta: number };
+type Tramo = { texto: string; desde: number; hasta: number };
+
+export type ProbabilidadesPartes = { apellidos: number[]; nombres: number[] };
 
 export type DecisorPartes = (
   pedidos: { nombreSiu: string; apellidos: string[]; nombres: string[] }[]
@@ -19,7 +30,7 @@ export type NombrePropuesto = {
 
 export type MotivoRevision = "dudoso" | "por-regla" | "sin-formato";
 
-export const MIN_CONFIANZA = 0.8;
+const MIN_CONFIANZA = 0.8;
 
 function palabrasOriginales(nombreSiu: string) {
   return nombreSiu.trim().split(/\s+/).filter(Boolean);
@@ -29,7 +40,7 @@ function tramo(palabras: string[], desde: number, hasta: number): Tramo {
   return { texto: palabras.slice(desde, hasta).join(" "), desde, hasta };
 }
 
-export function opcionesApellido(nombreSiu: string): Tramo[] {
+function opcionesApellido(nombreSiu: string): Tramo[] {
   const palabras = palabrasOriginales(nombreSiu);
   if (palabras.length < 2) {
     return [tramo(palabras, 0, palabras.length)];
@@ -37,7 +48,7 @@ export function opcionesApellido(nombreSiu: string): Tramo[] {
   return palabras.slice(1).map((_, i) => tramo(palabras, 0, i + 1));
 }
 
-export function opcionesNombre(nombreSiu: string): Tramo[] {
+function opcionesNombre(nombreSiu: string): Tramo[] {
   const palabras = palabrasOriginales(nombreSiu);
   const opciones = new Map<string, Tramo>();
   for (let desde = 1; desde < palabras.length; desde++) {
@@ -51,37 +62,7 @@ export function opcionesNombre(nombreSiu: string): Tramo[] {
   return [...opciones.values()];
 }
 
-export function partesPorDefecto(nombreSiu: string): Partes {
-  const palabras = palabrasOriginales(nombreSiu);
-  const normalizadas = palabras.map(normalizarNombre);
-  let largo = 1;
-  while (largo < palabras.length - 1 && CONECTORES_APELLIDOS.has(normalizadas[largo - 1]!)) {
-    largo++;
-  }
-  return {
-    apellidos: palabras.slice(0, largo).join(" "),
-    nombres: palabras.slice(largo).join(" ")
-  };
-}
-
-export function capitalizar(texto: string) {
-  return texto
-    .trim()
-    .split(/\s+/)
-    .map((palabra, i) => {
-      const minuscula = palabra.toLocaleLowerCase("es");
-      if (i > 0 && CONECTORES_APELLIDOS.has(normalizarNombre(palabra))) {
-        return minuscula;
-      }
-      return minuscula.replace(
-        /(^|['-])(\p{L})/gu,
-        (_, previo, letra) => `${previo}${letra.toLocaleUpperCase("es")}`
-      );
-    })
-    .join(" ");
-}
-
-export function esFormatoFiel(partes: Partes, nombre: NombreGenerado) {
+function esFormatoFiel(partes: Partes, nombre: NombreGenerado) {
   return (
     normalizarNombre(nombre.apellidos) === normalizarNombre(partes.apellidos) &&
     normalizarNombre(nombre.nombres) === normalizarNombre(partes.nombres)
@@ -96,9 +77,7 @@ function masProbable<T>(opciones: T[], probabilidades: number[] | undefined) {
   return { opcion: opciones[mejor]!, probabilidad: probabilidades[mejor]! };
 }
 
-export type ProbabilidadesPartes = { apellidos: number[]; nombres: number[] };
-
-export function elegirPartes(
+function elegirPartes(
   nombreSiu: string,
   probabilidades: ProbabilidadesPartes | null | undefined
 ): { partes: Partes; confianza: number | null } {
@@ -117,7 +96,7 @@ export function elegirPartes(
   };
 }
 
-export function proponerNombre(
+function proponerNombre(
   partes: Partes,
   confianza: number | null,
   formateado: NombreGenerado | null | undefined
@@ -125,7 +104,10 @@ export function proponerNombre(
   const esFiel = !!formateado && esFormatoFiel(partes, formateado);
   const nombre = esFiel
     ? { apellidos: formateado.apellidos.trim(), nombres: formateado.nombres.trim() }
-    : { apellidos: capitalizar(partes.apellidos), nombres: capitalizar(partes.nombres) };
+    : {
+        apellidos: capitalizarNombre(partes.apellidos),
+        nombres: capitalizarNombre(partes.nombres)
+      };
   const motivos: MotivoRevision[] = [];
   if (confianza === null) {
     motivos.push("por-regla");

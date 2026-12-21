@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  buscarColegas,
   cambiosDeRol,
   emparejarDocentes,
-  motivoRevision,
   razonesCandidato,
-  rolPrincipal,
+  type Colega,
   type DocenteEmparejado,
+  type DocenteNuevo,
   type DocenteRegistrado
 } from "./docentes";
 
@@ -29,18 +28,25 @@ function resumir(emparejados: DocenteEmparejado[]) {
   );
 }
 
+function comoNuevo(docente: DocenteEmparejado | undefined): DocenteNuevo {
+  if (docente?.estado !== "nuevo") {
+    throw new Error("Se esperaba un docente pendiente");
+  }
+  return docente;
+}
+
 describe("emparejarDocentes", () => {
-  it("da por registrado un vínculo exacto cuyo nombre comparte una palabra", () => {
+  it("da por registrado un vínculo exacto cuyo nombre corto comparte una palabra", () => {
     const anterior = registrado("d1", "Núñez", "nunez natalia elena");
     expect(emparejarDocentes("CB001", [siu("NUÑEZ NATALIA ELENA")], [anterior])).toMatchObject([
       { estado: "registrado", docente: anterior }
     ]);
   });
 
-  it("deja pendiente un vínculo exacto cuyo nombre no comparte ninguna palabra", () => {
+  it("deja pendiente un vínculo exacto cuyo nombre corto no comparte ninguna palabra", () => {
     const anterior = registrado("d1", "Er", "groer federico");
     expect(emparejarDocentes("CB001", [siu("GROER FEDERICO")], [anterior])).toMatchObject([
-      { estado: "nuevo", anterior }
+      { estado: "nuevo", motivo: "nombre-distinto", anterior }
     ]);
   });
 
@@ -52,37 +58,38 @@ describe("emparejarDocentes", () => {
     (nombre, nombreSiu) => {
       const anterior = registrado("d1", nombre, nombreSiu.toLowerCase());
       expect(emparejarDocentes("CB001", [siu(nombreSiu)], [anterior])).toMatchObject([
-        { estado: "nuevo", anterior }
+        { estado: "nuevo", motivo: "nombre-distinto", anterior }
       ]);
     }
   );
 
   it.each(["nunez natal", "ez natalia elena"])(
     "deja pendiente el vínculo anterior recortado %s",
-    (alias) => {
-      const anterior = registrado("d1", "Núñez", alias);
+    (nombreSiuAnterior) => {
+      const anterior = registrado("d1", "Núñez", nombreSiuAnterior);
       expect(emparejarDocentes("CB001", [siu("NUÑEZ NATALIA ELENA")], [anterior])).toMatchObject([
-        { estado: "nuevo", anterior, candidatos: [{ codigo: "d1" }] }
+        { estado: "nuevo", motivo: "recortado", anterior, candidatos: [{ codigo: "d1" }] }
       ]);
     }
   );
 
-  it("deja para confirmar un nombre_siu recortado que es el comienzo de varios docentes", () => {
-    expect(
-      resumir(
-        emparejarDocentes(
-          "CB001",
-          [siu("GARCIA JUAN CARLOS"), siu("GARCIA JUAN PABLO")],
-          [registrado("d1", "García", "garcia juan")]
-        )
-      )
-    ).toEqual([
+  it("deja sin vínculo anterior un nombre del SIU recortado que coincide con varios docentes", () => {
+    const docentes = emparejarDocentes(
+      "CB001",
+      [siu("GARCIA JUAN CARLOS"), siu("GARCIA JUAN PABLO")],
+      [registrado("d1", "García", "garcia juan")]
+    );
+    expect(resumir(docentes)).toEqual([
       ["GARCIA JUAN CARLOS", ["d1"]],
       ["GARCIA JUAN PABLO", ["d1"]]
     ]);
+    expect(docentes).toMatchObject([
+      { estado: "nuevo", motivo: "sin-vinculo" },
+      { estado: "nuevo", motivo: "sin-vinculo" }
+    ]);
   });
 
-  it("no toma como registrado a un docente de una equivalencia aunque coincida el nombre_siu", () => {
+  it("no toma como registrado a un docente de una equivalencia aunque coincida el nombre del SIU", () => {
     const [docente] = emparejarDocentes(
       "CB001",
       [siu("MONZON NELSON HUGO")],
@@ -90,6 +97,7 @@ describe("emparejarDocentes", () => {
     );
     expect(docente).toMatchObject({
       estado: "nuevo",
+      motivo: "sin-vinculo",
       candidatos: [{ codigo: "d1", desglose: { trigramas: 1, cobertura: 1 / 3 } }]
     });
   });
@@ -141,32 +149,28 @@ describe("emparejarDocentes", () => {
     ]);
   });
 
-  it("admite coincidencias solo por palabra o solo por trigramas, pero no por alias", () => {
+  it("admite coincidencias solo por palabra o solo por trigramas, pero no solo por vínculo en equivalencia", () => {
     const docentes = emparejarDocentes(
       "CB001",
       [siu("GONZALEZ LI")],
       [
         registrado("token", "Li Abcdefghijklmnopqrstuvwxyz"),
         registrado("trigrama", "Gonzales"),
-        registrado("alias", "Wu", "GONZALEZ LI", "61.03")
+        registrado("vinculo", "Wu", "GONZALEZ LI", "61.03")
       ]
     );
-    const [d] = docentes;
-    if (d.estado !== "nuevo") {
-      throw new Error("Se esperaba un docente pendiente");
-    }
+    const d = comoNuevo(docentes[0]);
     expect(d.candidatos.map((c) => c.codigo).sort()).toEqual(["token", "trigrama"]);
-    expect(d.candidatos.find((c) => c.codigo === "token")?.desglose?.trigramas).toBeLessThan(0.3);
+    expect(d.candidatos.find((c) => c.codigo === "token")?.desglose.trigramas).toBeLessThan(0.3);
   });
 
   it("conserva el vínculo anterior aun sin parecido ni lugar entre los mejores", () => {
     const anterior = registrado("previo", "Wu", "PEREZ ANA");
     const alternativas = Array.from({ length: 6 }, (_, i) => registrado(String(i), "Pérez"));
-    const [d] = emparejarDocentes("CB001", [siu("PEREZ ANA")], [anterior, ...alternativas]);
-    expect(d).toMatchObject({ estado: "nuevo", anterior });
-    if (d.estado !== "nuevo") {
-      throw new Error("Se esperaba un docente pendiente");
-    }
+    const d = comoNuevo(
+      emparejarDocentes("CB001", [siu("PEREZ ANA")], [anterior, ...alternativas])[0]
+    );
+    expect(d).toMatchObject({ estado: "nuevo", motivo: "nombre-distinto", anterior });
     expect(d.candidatos).toHaveLength(5);
     expect(d.candidatos.at(-1)).toMatchObject({ codigo: "previo", puntaje: 0 });
   });
@@ -174,14 +178,16 @@ describe("emparejarDocentes", () => {
   it("suma el respaldo de la cátedra antes de limitar la lista", () => {
     const oferta = [siu("PEREZ ANA"), siu("DIAZ JOSE")];
     const colega = registrado("diaz", "Díaz", "DIAZ JOSE");
-    const [d] = emparejarDocentes(
-      "CB001",
-      oferta,
-      [...Array.from({ length: 6 }, (_, i) => registrado(String(i), "Pérez")), colega],
-      [{ docentes: oferta }],
-      new Map([["5", [{ ...colega, nombreSiu: null }]]])
+    const d = comoNuevo(
+      emparejarDocentes(
+        "CB001",
+        oferta,
+        [...Array.from({ length: 6 }, (_, i) => registrado(String(i), "Pérez")), colega],
+        [{ docentes: oferta }],
+        new Map([["5", [{ ...colega, nombreSiu: null }]]])
+      )[0]
     );
-    expect(d.estado === "nuevo" && d.candidatos[0]).toMatchObject({
+    expect(d.candidatos[0]).toMatchObject({
       codigo: "5",
       colegas: ["DIAZ JOSE"],
       desglose: { bonoColegas: 0.15 }
@@ -200,151 +206,145 @@ describe("emparejarDocentes", () => {
         rol: "profesor adjunto",
         rolesSiu: ["Ayudante 1ro/a", "Profesor/a Adjunto/a"],
         estado: "nuevo",
+        motivo: "sin-vinculo",
         candidatos: []
       }
     ]);
   });
-});
 
-describe("buscarColegas", () => {
-  const catedras = [
-    { docentes: [siu("PEREZ JUAN"), siu("DIAZ LUIS"), siu("GONZALEZ RODRIGUEZ RAFAEL")] },
-    { docentes: [siu("LOPEZ ANA"), siu("RUIZ EVA")] }
-  ];
-  function emparejado(nombreSiu: string, codigo: string, nombre: string): DocenteEmparejado {
-    return {
-      nombreSiu,
-      rol: null,
-      rolesSiu: [],
-      estado: "registrado",
-      docente: registrado(codigo, nombre)
-    };
-  }
-  const docentes: DocenteEmparejado[] = [
-    emparejado("PEREZ JUAN", "p-cb001", "Perez"),
-    emparejado("LOPEZ ANA", "l-cb001", "Lopez"),
-    { nombreSiu: "DIAZ LUIS", rol: null, rolesSiu: [], estado: "nuevo", candidatos: [] },
-    {
-      nombreSiu: "GONZALEZ RODRIGUEZ RAFAEL",
-      rol: null,
-      rolesSiu: [],
-      estado: "nuevo",
-      candidatos: []
+  describe("respaldo por colegas de cátedra", () => {
+    const catedras = [
+      { docentes: [siu("PEREZ JUAN"), siu("DIAZ LUIS"), siu("GONZALEZ RODRIGUEZ RAFAEL")] },
+      { docentes: [siu("LOPEZ ANA"), siu("RUIZ EVA")] }
+    ];
+    const oferta = catedras.flatMap((c) => c.docentes);
+    const registrados = [
+      registrado("p-cb001", "Perez", "PEREZ JUAN"),
+      registrado("l-cb001", "Lopez", "LOPEZ ANA"),
+      registrado("g-6103", "Gonzalez", null, "61.03")
+    ];
+
+    function candidatoConColegas(colegas: Colega[]) {
+      const docentes = emparejarDocentes(
+        "CB001",
+        oferta,
+        registrados,
+        catedras,
+        new Map([["g-6103", colegas]])
+      );
+      const rafael = comoNuevo(docentes.find((d) => d.nombreSiu === "GONZALEZ RODRIGUEZ RAFAEL"));
+      return rafael.candidatos.find((c) => c.codigo === "g-6103");
     }
-  ];
 
-  it("reconoce a los colegas de otra materia por el nombre del docente emparejado", () => {
-    expect(
-      buscarColegas("GONZALEZ RODRIGUEZ RAFAEL", catedras, docentes, [
-        { codigo: "p-6103", nombre: "Pérez", nombreSiu: null }
-      ])
-    ).toEqual(["PEREZ JUAN"]);
-  });
+    it("reconoce a los colegas de otra materia por el nombre corto del docente registrado", () => {
+      expect(
+        candidatoConColegas([{ codigo: "p-6103", nombre: "Pérez", nombreSiu: null }])
+      ).toMatchObject({ colegas: ["PEREZ JUAN"], desglose: { bonoColegas: 0.15 } });
+    });
 
-  it("reconoce a los colegas por el nombre del SIU aunque no estén registrados", () => {
-    expect(
-      buscarColegas("GONZALEZ RODRIGUEZ RAFAEL", catedras, docentes, [
-        { codigo: "d-6103", nombre: "Diaz", nombreSiu: "DIAZ LUIS" }
-      ])
-    ).toEqual(["DIAZ LUIS"]);
-  });
+    it("reconoce a los colegas por el nombre del SIU aunque no estén registrados", () => {
+      expect(
+        candidatoConColegas([{ codigo: "d-6103", nombre: "Diaz", nombreSiu: "DIAZ LUIS" }])
+      ).toMatchObject({ colegas: ["DIAZ LUIS"], desglose: { bonoColegas: 0.15 } });
+    });
 
-  it("no cuenta a los colegas que siguen en la materia pero en otra cátedra", () => {
-    expect(
-      buscarColegas("GONZALEZ RODRIGUEZ RAFAEL", catedras, docentes, [
-        { codigo: "l-cb001", nombre: "Lopez", nombreSiu: null }
-      ])
-    ).toEqual([]);
-  });
+    it("no cuenta a los colegas que siguen en la materia pero en otra cátedra", () => {
+      expect(
+        candidatoConColegas([{ codigo: "l-cb001", nombre: "Lopez", nombreSiu: null }])
+      ).toMatchObject({ colegas: [], desglose: { bonoColegas: 0 } });
+    });
 
-  it("no cuenta al propio docente", () => {
-    expect(
-      buscarColegas("GONZALEZ RODRIGUEZ RAFAEL", catedras, docentes, [
-        { codigo: "g", nombre: "Gonzalez", nombreSiu: "GONZALEZ RODRIGUEZ RAFAEL" }
-      ])
-    ).toEqual([]);
+    it("no cuenta al propio docente", () => {
+      expect(
+        candidatoConColegas([
+          { codigo: "g-6103", nombre: "Gonzalez", nombreSiu: "GONZALEZ RODRIGUEZ RAFAEL" }
+        ])
+      ).toMatchObject({ colegas: [], desglose: { bonoColegas: 0 } });
+    });
   });
 });
 
 describe("razonesCandidato", () => {
-  const base = { codigo: "a", nombre: "Gröer", nombreSiu: "groer f", codigoMateria: "CB002" };
-  const desglose = { trigramas: 0.5, cobertura: 0.5, bonoColegas: 0 };
+  it("pone primero la cátedra y después el vínculo anterior y el motivo de revisión", () => {
+    const oferta = [siu("GROER FEDERICO"), siu("PEREZ JUAN")];
+    const anterior = registrado("a", "Er", "groer federico");
+    const perez = registrado("p", "Pérez", "PEREZ JUAN");
+    const pendiente = comoNuevo(
+      emparejarDocentes(
+        "CB001",
+        oferta,
+        [anterior, perez],
+        [{ docentes: oferta }],
+        new Map([["a", [{ codigo: "p", nombre: "Pérez", nombreSiu: "PEREZ JUAN" }]]])
+      )[0]
+    );
 
-  it("pone primero la cátedra y después el vínculo anterior", () => {
-    const candidato = { ...base, puntaje: 0.9, colegas: ["PEREZ JUAN"], desglose };
-    expect(
-      razonesCandidato(candidato, { nombreSiu: "GROER F", anterior: base }).map((r) => r.tipo)
-    ).toEqual(["catedra", "anterior", "revision"]);
+    expect(razonesCandidato(pendiente.candidatos[0]!, pendiente).map((r) => r.tipo)).toEqual([
+      "catedra",
+      "anterior",
+      "revision"
+    ]);
   });
 
   it("explica que el vínculo anterior no se confirma porque el nombre del SIU cambió", () => {
-    const candidato = { ...base, puntaje: 0.5, desglose };
-    expect(
-      razonesCandidato(candidato, { nombreSiu: "GROER FEDERICO", anterior: base }).at(-1)
-    ).toMatchObject({ tipo: "revision", texto: "Posible cambio de nombre en el SIU" });
+    const pendiente = comoNuevo(
+      emparejarDocentes("CB001", [siu("GROER FEDERICO")], [registrado("a", "Gröer", "groer f")])[0]
+    );
+
+    expect(razonesCandidato(pendiente.candidatos[0]!, pendiente).at(-1)).toMatchObject({
+      tipo: "revision",
+      texto: "Posible cambio de nombre en el SIU"
+    });
   });
 
-  it("explica que el vínculo anterior no se confirma porque el nombre no se parece", () => {
-    const anterior = { ...base, nombre: "Er" };
-    const candidato = { ...anterior, puntaje: 0.5, desglose };
-    expect(razonesCandidato(candidato, { nombreSiu: "GROER F", anterior }).at(-1)).toMatchObject({
+  it("explica que el vínculo anterior no se confirma porque el nombre corto no se parece", () => {
+    const pendiente = comoNuevo(
+      emparejarDocentes(
+        "CB001",
+        [siu("GROER FEDERICO")],
+        [registrado("a", "Er", "groer federico")]
+      )[0]
+    );
+
+    expect(razonesCandidato(pendiente.candidatos[0]!, pendiente).at(-1)).toMatchObject({
       tipo: "revision",
       texto: 'Posible error: "Er" no se parece al nombre del SIU'
     });
   });
 
   it("no explica la revisión en un candidato que no es el del vínculo anterior", () => {
-    const candidato = { ...base, codigo: "b", puntaje: 0.5, desglose };
-    expect(
-      razonesCandidato(candidato, { nombreSiu: "GROER F", anterior: base }).map((r) => r.tipo)
-    ).not.toContain("revision");
+    const pendiente = comoNuevo(
+      emparejarDocentes(
+        "CB001",
+        [siu("GROER FEDERICO")],
+        [registrado("a", "Er", "groer federico"), registrado("b", "Gröer", "groer f")]
+      )[0]
+    );
+    const otro = pendiente.candidatos.find((c) => c.codigo === "b")!;
+
+    expect(razonesCandidato(otro, pendiente).map((r) => r.tipo)).not.toContain("revision");
   });
 
   it("distingue el vínculo anterior de un vínculo con otro nombre del SIU", () => {
-    const candidato = { ...base, puntaje: 0.5, desglose };
-    expect(razonesCandidato(candidato).at(-1)).toEqual({
+    const docentes = emparejarDocentes(
+      "CB001",
+      [siu("SOSA MARINA"), siu("SOSA MARIA")],
+      [registrado("d1", "Sosa", "sosa marina")]
+    );
+    const pendiente = comoNuevo(docentes[1]);
+
+    expect(razonesCandidato(pendiente.candidatos[0]!, pendiente).at(-1)).toEqual({
       tipo: "vinculado",
-      texto: 'Ya vinculado a "groer f"'
+      texto: 'Ya vinculado a "sosa marina"'
     });
   });
 
   it("no da razones a un candidato sin cátedra ni vínculo", () => {
-    expect(razonesCandidato({ ...base, nombreSiu: null, puntaje: 0.3, desglose })).toEqual([]);
-  });
-});
-
-describe("motivoRevision", () => {
-  const motivo = (nombreSiu: string, anterior: DocenteRegistrado) => {
-    const [docente] = emparejarDocentes("CB001", [siu(nombreSiu)], [anterior]);
-    return docente?.estado === "nuevo" ? motivoRevision(docente) : null;
-  };
-
-  it("distingue un vínculo recortado por el SIU viejo", () => {
-    expect(motivo("WILK BERNARDO MATIAS", registrado("d1", "Wilk", "wilk bernardo"))).toBe(
-      "recortado"
+    const pendiente = comoNuevo(
+      emparejarDocentes("CB001", [siu("WILK BERNARDO MATIAS")], [registrado("d1", "Wilk")])[0]
     );
-  });
 
-  it("distingue un vínculo exacto con un nombre que no se parece", () => {
-    expect(motivo("GROER FEDERICO", registrado("d1", "Er", "groer federico"))).toBe(
-      "nombre-distinto"
-    );
-  });
-
-  it("distingue un docente sin vínculo en la materia", () => {
-    expect(motivo("WILK BERNARDO MATIAS", registrado("d1", "Wilk"))).toBe("sin-vinculo");
-  });
-});
-
-describe("rolPrincipal", () => {
-  it("elige el rol de mayor prioridad entre variantes del SIU", () => {
-    expect(rolPrincipal(["Ayudante 1ro", null, "JTP", "Profesor Adjunto"])).toBe(
-      "profesor adjunto"
-    );
-  });
-
-  it("devuelve null si ningún rol se reconoce", () => {
-    expect(rolPrincipal([null, "Coordinador"])).toBeNull();
+    expect(razonesCandidato(pendiente.candidatos[0]!, pendiente)).toEqual([]);
   });
 });
 
@@ -352,43 +352,31 @@ describe("cambiosDeRol", () => {
   const conRol = (d: DocenteRegistrado, rol: DocenteRegistrado["rol"]) => ({ ...d, rol });
 
   it("informa el cambio de un docente registrado", () => {
-    const docentes: DocenteEmparejado[] = [
-      {
-        nombreSiu: "SASYK ROMAN JORGE",
-        rol: "profesor adjunto",
-        rolesSiu: ["Profesor Adjunto"],
-        estado: "registrado",
-        docente: conRol(registrado("d1", "Sasyk"), "ayudante")
-      }
-    ];
+    const docentes = emparejarDocentes(
+      "CB001",
+      [siu("SASYK ROMAN JORGE", "Profesor Adjunto")],
+      [conRol(registrado("d1", "Sasyk", "SASYK ROMAN JORGE"), "ayudante")]
+    );
     expect(cambiosDeRol(docentes)).toEqual([
       { nombreSiu: "SASYK ROMAN JORGE", anterior: "ayudante", actual: "profesor adjunto" }
     ]);
   });
 
   it("ignora a los docentes para revisar", () => {
-    const docentes: DocenteEmparejado[] = [
-      {
-        nombreSiu: "WILK BERNARDO MATIAS",
-        rol: "ayudante",
-        rolesSiu: ["Ayudante"],
-        estado: "nuevo",
-        candidatos: [{ ...conRol(registrado("d1", "Wilk"), "profesor titular"), puntaje: 1 }]
-      }
-    ];
+    const docentes = emparejarDocentes(
+      "CB001",
+      [siu("WILK BERNARDO MATIAS", "Ayudante")],
+      [conRol(registrado("d1", "Wilk"), "profesor titular")]
+    );
     expect(cambiosDeRol(docentes)).toEqual([]);
   });
 
   it("ignora a los docentes sin rol conocido", () => {
-    const docentes: DocenteEmparejado[] = [
-      {
-        nombreSiu: "SOSA MARINA",
-        rol: null,
-        rolesSiu: [],
-        estado: "registrado",
-        docente: conRol(registrado("d1", "Sosa"), "ayudante")
-      }
-    ];
+    const docentes = emparejarDocentes(
+      "CB001",
+      [siu("SOSA MARINA")],
+      [conRol(registrado("d1", "Sosa", "SOSA MARINA"), "ayudante")]
+    );
     expect(cambiosDeRol(docentes)).toEqual([]);
   });
 });

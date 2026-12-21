@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  planificarCodigos,
-  sincronizarCodigos,
-  type CambioCodigo,
-  type DependenciasCodigos,
-  type MateriaRegistrada
-} from "./codigos";
+import { planificarCodigos, type MateriaRegistrada } from "./codigos";
 
 function registrada(codigo: string, nombre: string, esVigente = true): MateriaRegistrada {
   return { codigo, nombre, esVigente };
@@ -100,87 +94,5 @@ describe("planificarCodigos", () => {
     expect(planificacion.pendientes).toEqual([
       { codigo: "XX010", nombre: "Análisis Avanzado de Alimentos" }
     ]);
-  });
-});
-
-describe("sincronizarCodigos", () => {
-  function fakes(registradas: MateriaRegistrada[], fallan: string[] = []) {
-    const cambiados: CambioCodigo[] = [];
-    let refrescos = 0;
-    const deps: DependenciasCodigos = {
-      getMateriasRegistradas: async () => registradas,
-      cambiarCodigo: async (cambio) => {
-        if (fallan.includes(cambio.de)) {
-          throw new Error("violates foreign key constraint");
-        }
-        const materia = registradas.find((m) => m.codigo === cambio.de);
-        if (!materia) {
-          return false;
-        }
-        materia.codigo = cambio.a;
-        cambiados.push(cambio);
-        return true;
-      },
-      refrescarVistas: async () => {
-        refrescos++;
-      }
-    };
-    return { deps, cambiados, refrescos: () => refrescos };
-  }
-
-  const ofertadas = [
-    { codigo: "TA301", nombre: "Tecnología de Alimentos I" },
-    { codigo: "TA302", nombre: "Tecnología de Alimentos II" }
-  ];
-
-  it("aplica los cambios seguros y refresca las vistas", async () => {
-    const { deps, cambiados, refrescos } = fakes([
-      registrada("XX405", "Tecnología de Alimentos I"),
-      registrada("XX406", "Tecnología de Alimentos II")
-    ]);
-
-    const resumen = await sincronizarCodigos(ofertadas, deps);
-
-    expect(cambiados.map((c) => c.a)).toEqual(["TA301", "TA302"]);
-    expect(resumen.aplicados).toEqual(cambiados);
-    expect(refrescos()).toBe(1);
-  });
-
-  it("no hace nada si los cambios ya se aplicaron", async () => {
-    const { deps, refrescos } = fakes([
-      registrada("TA301", "Tecnología de Alimentos I"),
-      registrada("TA302", "Tecnología de Alimentos II")
-    ]);
-
-    const resumen = await sincronizarCodigos(ofertadas, deps);
-
-    expect(resumen.aplicados).toEqual([]);
-    expect(refrescos()).toBe(0);
-  });
-
-  it("mantiene para revisión los cambios que no tocaron ninguna fila", async () => {
-    const { deps } = fakes([registrada("XX405", "Tecnología de Alimentos I")]);
-    deps.cambiarCodigo = async () => false;
-    const resumen = await sincronizarCodigos(ofertadas, deps);
-    expect(resumen.aplicados).toEqual([]);
-    expect(resumen.fallidos.map((c) => c.a)).toEqual(["TA301"]);
-  });
-
-  it("sigue con los demás cambios si uno falla", async () => {
-    const { deps, refrescos } = fakes(
-      [
-        registrada("XX405", "Tecnología de Alimentos I"),
-        registrada("XX406", "Tecnología de Alimentos II")
-      ],
-      ["XX405"]
-    );
-
-    const resumen = await sincronizarCodigos(ofertadas, deps);
-
-    expect(resumen.fallidos.map((c) => [c.de, c.error])).toEqual([
-      ["XX405", "Error: violates foreign key constraint"]
-    ]);
-    expect(resumen.aplicados.map((c) => c.de)).toEqual(["XX406"]);
-    expect(refrescos()).toBe(1);
   });
 });

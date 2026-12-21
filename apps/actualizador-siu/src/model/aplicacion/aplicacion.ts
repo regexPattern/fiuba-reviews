@@ -1,13 +1,8 @@
-import type { DocenteEmparejado, DocenteRegistrado, MateriaEnRevision } from "@/model/docentes";
-import type { Decision } from "@/model/revision/revision";
+import type { DocenteRegistrado } from "@/model/docentes";
 import { z } from "zod";
-import { normalizarNombre } from "@/model/nombres";
-import { DOCENTE_NUEVO } from "@/model/revision/puntuacion";
+import { normalizarNombre, SchemaNombreGenerado } from "@/model/nombres";
 
 const texto = z.string().refine((s) => s.trim().length > 0);
-
-export const SchemaNombreGenerado = z.object({ nombres: z.string(), apellidos: texto });
-export type NombreGenerado = z.infer<typeof SchemaNombreGenerado>;
 
 const SchemaDesvinculo = z.object({
   codigo: z.uuid(),
@@ -58,94 +53,9 @@ export const SchemaPlanificacionMateria = z.object({
 });
 export type PlanificacionMateria = z.infer<typeof SchemaPlanificacionMateria>;
 
-export class RevisionIncompleta extends Error {}
-
-export function planificarDocente(
-  docente: DocenteEmparejado,
-  codigoEnBase: string,
-  elegido: string | undefined,
-  reasignado: string | undefined,
-  nombre: NombreGenerado | undefined
-): AccionDocente {
-  const { nombreSiu } = docente;
-  if (docente.estado === "registrado") {
-    return { tipo: "mantener", nombreSiu, codigo: docente.docente.codigo };
-  }
-  if (!elegido) {
-    throw new RevisionIncompleta(`Falta resolver a ${nombreSiu}.`);
-  }
-
-  const { anterior } = docente;
-  if (anterior?.codigo === elegido) {
-    return anterior.nombreSiu === nombreSiu
-      ? { tipo: "mantener", nombreSiu, codigo: elegido }
-      : {
-          tipo: "revincular",
-          nombreSiu,
-          codigo: elegido,
-          nombreSiuAnterior: anterior.nombreSiu ?? nombreSiu
-        };
-  }
-
-  const desvinculo = anterior?.nombreSiu
-    ? { codigo: anterior.codigo, nombreSiu: anterior.nombreSiu, mover: reasignado === elegido }
-    : undefined;
-  if (elegido === DOCENTE_NUEVO) {
-    if (!nombre) {
-      throw new RevisionIncompleta(`Falta el nombre de ${nombreSiu}.`);
-    }
-    return { tipo: "alta", nombreSiu, nombre, desvinculo };
-  }
-  const candidato = docente.candidatos.find((c) => c.codigo === elegido);
-  if (!candidato) {
-    throw new RevisionIncompleta(`${nombreSiu} tiene un docente que no es candidato.`);
-  }
-  return {
-    tipo: candidato.codigoMateria === codigoEnBase ? "vincular" : "copiar",
-    nombreSiu,
-    codigo: elegido,
-    desvinculo
-  };
-}
-
-export function planificarMateria(
-  materia: MateriaEnRevision,
-  decision: Decision | undefined,
-  elegidos: Record<string, string>,
-  reasignaciones: Record<string, string>,
-  nombres: Record<string, NombreGenerado>
-): PlanificacionMateria {
-  const codigoEnBase = decision?.accion === "vincular" ? decision.de : materia.codigo;
-  const docentes = materia.docentes.map((d) =>
-    planificarDocente(
-      d,
-      codigoEnBase,
-      elegidos[d.nombreSiu],
-      reasignaciones[d.nombreSiu],
-      nombres[d.nombreSiu]
-    )
-  );
-
-  const codigos = docentes.flatMap((d) => ("codigo" in d ? [d.codigo] : []));
-  if (new Set(codigos).size !== codigos.length) {
-    throw new RevisionIncompleta(`En ${materia.codigo} hay un docente elegido dos veces.`);
-  }
-
-  return {
-    codigo: materia.codigo,
-    nombre: materia.nombre,
-    codigoEnBase,
-    esAlta: decision?.accion === "alta",
-    carreras: materia.carreras,
-    cuatrimestre: materia.cuatrimestre,
-    docentes,
-    catedras: materia.catedras.map((c) => ({
-      docentes: c.docentes.map(({ nombre, rol }) => ({ nombre, rol }))
-    }))
-  };
-}
-
 export class ConflictoAplicacion extends Error {}
+
+export class ConflictoReasignacion extends Error {}
 
 export function verificarPlanificacion(
   planificacion: PlanificacionMateria,

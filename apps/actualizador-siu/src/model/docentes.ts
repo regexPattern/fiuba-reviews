@@ -1,40 +1,6 @@
-import type { MateriaListada } from "./ofertas";
 import type { Docente } from "@fiuba-reviews/parser-siu";
-import { CONECTORES_APELLIDOS, esRecorte, normalizarNombre } from "./nombres";
-
-export const ROLES = [
-  "profesor consulto",
-  "profesor titular",
-  "profesor asociado",
-  "profesor adjunto",
-  "jefe de trabajos prácticos",
-  "ayudante",
-  "responsable asignatura"
-] as const;
-
-export type Rol = (typeof ROLES)[number];
-
-const REGLAS_ROL: [RegExp, Rol][] = [
-  [/^profesor\/?a? consulto/, "profesor consulto"],
-  [/^(profesor\/?a? )?titular/, "profesor titular"],
-  [/^profesor\/?a? asociado/, "profesor asociado"],
-  [/^profesor\/?a? adjunto/, "profesor adjunto"],
-  [/^(jefe\/?a? (de )?trabajos practicos|jtp)$/, "jefe de trabajos prácticos"],
-  [/^ayudante\b/, "ayudante"],
-  [/^responsable (de )?asignatura$/, "responsable asignatura"]
-];
-
-export function mapearRol(rolSiu: string | null): Rol | null {
-  if (!rolSiu) {
-    return null;
-  }
-  const rol = normalizarNombre(rolSiu).toLocaleLowerCase("es");
-  return REGLAS_ROL.find(([regla]) => regla.test(rol))?.[1] ?? null;
-}
-
-export function rolPrincipal(roles: (string | null)[]): Rol | null {
-  return ROLES.find((r) => roles.some((s) => mapearRol(s) === r)) ?? null;
-}
+import { CONECTORES_APELLIDOS, normalizarNombre } from "@/model/nombres";
+import { rolPrincipal, type Rol } from "@/model/roles";
 
 export type DocenteRegistrado = {
   codigo: string;
@@ -52,7 +18,7 @@ export type DocenteRegistrado = {
 
 export type Candidato = DocenteRegistrado & {
   puntaje: number;
-  desglose?: {
+  desglose: {
     trigramas: number;
     cobertura: number;
     bonoColegas: number;
@@ -62,6 +28,8 @@ export type Candidato = DocenteRegistrado & {
   colegas?: string[];
 };
 
+export type MotivoRevision = "recortado" | "nombre-distinto" | "sin-vinculo";
+
 export type DocenteEmparejado = {
   nombreSiu: string;
   rol: Rol | null;
@@ -70,215 +38,16 @@ export type DocenteEmparejado = {
   | { estado: "registrado"; docente: DocenteRegistrado }
   | {
       estado: "nuevo";
+      motivo: MotivoRevision;
       anterior?: DocenteRegistrado;
       candidatos: Candidato[];
       probabilidadNuevo?: number;
     }
 );
 
-export type MateriaEnRevision = MateriaListada & { docentes: DocenteEmparejado[] };
+export type DocenteNuevo = Extract<DocenteEmparejado, { estado: "nuevo" }>;
 
-const BONO_COLEGAS = 0.15;
-export const MIN_PUNTAJE_CANDIDATO = 0.3;
-export const MAX_CANDIDATOS = 5;
-
-function esPalabraDistintiva(palabra: string) {
-  return palabra.length >= 3 && !CONECTORES_APELLIDOS.has(palabra);
-}
-
-function palabrasNombre(texto: string) {
-  return normalizarNombre(texto)
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
-}
-
-function trigramas(texto: string) {
-  const resultado = new Set<string>();
-  for (const palabra of palabrasNombre(texto)) {
-    const rellena = `  ${palabra} `;
-    for (let i = 0; i + 3 <= rellena.length; i++) {
-      resultado.add(rellena.slice(i, i + 3));
-    }
-  }
-  return resultado;
-}
-
-function similitud(a: Set<string>, b: Set<string>) {
-  if (a.size === 0 || b.size === 0) {
-    return 0;
-  }
-  let comunes = 0;
-  for (const t of a) {
-    if (b.has(t)) {
-      comunes++;
-    }
-  }
-  return comunes / (a.size + b.size - comunes);
-}
-
-export function puntuarNombres(nombreSiu: string, nombre: string) {
-  const objetivo = trigramas(nombre);
-  const palabras = palabrasNombre(nombreSiu);
-  const largo = palabrasNombre(nombre).length;
-  let puntaje = similitud(trigramas(nombreSiu), objetivo);
-  for (let i = 0; i < palabras.length; i++) {
-    for (let j = i + 1; j <= Math.min(palabras.length, i + largo); j++) {
-      puntaje = Math.max(puntaje, similitud(trigramas(palabras.slice(i, j).join(" ")), objetivo));
-    }
-  }
-  return puntaje;
-}
-
-export function emparejarDocentes(
-  codigoMateria: string,
-  docentesSiu: Docente[],
-  registrados: DocenteRegistrado[],
-  catedras: { docentes: { nombre: string }[] }[] = [],
-  colegasPorDocente: ReadonlyMap<string, Omit<DocenteRegistrado, "codigoMateria">[]> = new Map()
-): DocenteEmparejado[] {
-  const porNombre = new Map<string, { nombreSiu: string; rolesSiu: string[] }>();
-  for (const { nombre, rol } of docentesSiu) {
-    const clave = normalizarNombre(nombre);
-    const docente = porNombre.get(clave) ?? { nombreSiu: nombre, rolesSiu: [] };
-    if (rol && !docente.rolesSiu.includes(rol)) {
-      docente.rolesSiu.push(rol);
-    }
-    porNombre.set(clave, docente);
-  }
-
-  const propios = registrados.flatMap((docente) =>
-    docente.codigoMateria === codigoMateria && docente.nombreSiu
-      ? [{ docente, clave: normalizarNombre(docente.nombreSiu) }]
-      : []
-  );
-  const emparejados = new Map<string, DocenteRegistrado>();
-  for (const { docente, clave } of propios) {
-    if (porNombre.has(clave)) {
-      emparejados.set(clave, docente);
-    }
-  }
-  const usados = new Set([...emparejados.values()].map((d) => d.codigo));
-  const sinEmparejar = [...porNombre.keys()].filter((clave) => !emparejados.has(clave));
-  for (const { docente, clave } of propios) {
-    if (usados.has(docente.codigo)) {
-      continue;
-    }
-    const [actual, ...otros] = sinEmparejar.filter((c) => esRecorte(clave, c));
-    if (!actual || otros.length) {
-      continue;
-    }
-    const rivales = propios.filter(
-      (p) => p.docente !== docente && !usados.has(p.docente.codigo) && esRecorte(p.clave, actual)
-    );
-    if (rivales.length) {
-      continue;
-    }
-    emparejados.set(actual, docente);
-    usados.add(docente.codigo);
-  }
-  const todos = [...porNombre].map<DocenteEmparejado>(([clave, { nombreSiu, rolesSiu }]) => {
-    const rol = rolPrincipal(rolesSiu);
-    const anterior = emparejados.get(clave);
-    const palabras = new Set(palabrasNombre(nombreSiu));
-    if (
-      anterior?.nombreSiu &&
-      normalizarNombre(anterior.nombreSiu) === clave &&
-      palabrasNombre(anterior.nombre).some((p) => palabras.has(p) && esPalabraDistintiva(p))
-    ) {
-      return { nombreSiu, rol, rolesSiu, estado: "registrado", docente: anterior };
-    }
-    return { nombreSiu, rol, rolesSiu, estado: "nuevo", anterior, candidatos: [] };
-  });
-  const pendientes = todos.filter(
-    (d): d is Extract<DocenteEmparejado, { estado: "nuevo" }> => d.estado === "nuevo"
-  );
-  const nombresPropios = new Set(
-    registrados
-      .filter((d) => d.codigoMateria === codigoMateria)
-      .map((d) => normalizarNombre(d.nombre))
-  );
-  const disponibles = registrados.filter(
-    (d) =>
-      d.codigoMateria === codigoMateria ||
-      (!d.estaCopiado && !nombresPropios.has(normalizarNombre(d.nombre)))
-  );
-
-  const conCandidatos = new Map(
-    pendientes.map((d) => {
-      const palabras = new Set(palabrasNombre(d.nombreSiu));
-      const ordenados = disponibles
-        .flatMap((docente) => {
-          const tokens = new Set(palabrasNombre(docente.nombre));
-          const palabrasComunes = [...tokens].filter((p) => palabras.has(p));
-          const comunes = palabrasComunes.length;
-          const trigramas = puntuarNombres(d.nombreSiu, docente.nombre);
-          if (
-            !comunes &&
-            trigramas < MIN_PUNTAJE_CANDIDATO &&
-            docente.codigo !== d.anterior?.codigo
-          ) {
-            return [];
-          }
-          const cobertura = comunes / Math.max(1, palabras.size, tokens.size);
-          const colegas = buscarColegas(
-            d.nombreSiu,
-            catedras,
-            todos,
-            colegasPorDocente.get(docente.codigo) ?? []
-          );
-          const bonoColegas = colegas.length ? BONO_COLEGAS : 0;
-          return [
-            {
-              ...docente,
-              puntaje: Math.min(1, (trigramas + cobertura) / 2 + bonoColegas),
-              desglose: { trigramas, cobertura, bonoColegas },
-              colegas
-            }
-          ];
-        })
-        .sort(
-          (a, b) =>
-            b.puntaje - a.puntaje ||
-            b.desglose.bonoColegas - a.desglose.bonoColegas ||
-            a.codigo.localeCompare(b.codigo)
-        );
-      const candidatos = ordenados.slice(0, MAX_CANDIDATOS);
-      const anterior = ordenados.find((c) => c.codigo === d.anterior?.codigo);
-      if (anterior && !candidatos.includes(anterior)) {
-        candidatos[MAX_CANDIDATOS - 1] = anterior;
-      }
-      return [d.nombreSiu, { ...d, candidatos }] as const;
-    })
-  );
-  return todos.map((d) => conCandidatos.get(d.nombreSiu) ?? d);
-}
-
-export type MotivoRevision = "recortado" | "nombre-distinto" | "sin-vinculo";
-
-export function motivoRevision(docente: Pendiente): MotivoRevision {
-  if (!docente.anterior) {
-    return "sin-vinculo";
-  }
-  return normalizarNombre(docente.anterior.nombreSiu ?? "") === normalizarNombre(docente.nombreSiu)
-    ? "nombre-distinto"
-    : "recortado";
-}
-
-export type CambioRol = { nombreSiu: string; anterior: Rol; actual: Rol };
-
-export function cambiosDeRol(docentes: DocenteEmparejado[]): CambioRol[] {
-  return docentes.flatMap((d) => {
-    if (d.estado !== "registrado") {
-      return [];
-    }
-    const anterior = d.docente.rol;
-    return anterior && d.rol && anterior !== d.rol
-      ? [{ nombreSiu: d.nombreSiu, anterior, actual: d.rol }]
-      : [];
-  });
-}
-
-type Pendiente = { nombreSiu: string; anterior?: DocenteRegistrado };
+export type Colega = Omit<DocenteRegistrado, "codigoMateria">;
 
 export type Razon = {
   tipo: "catedra" | "anterior" | "vinculado" | "revision";
@@ -286,7 +55,46 @@ export type Razon = {
   detalle?: string;
 };
 
-export function razonesCandidato(candidato: Candidato, pendiente?: Pendiente): Razon[] {
+export type CambioRol = { nombreSiu: string; anterior: Rol; actual: Rol };
+
+type DocenteSiu = { nombreSiu: string; rolesSiu: string[] };
+
+type VinculoPropio = { docente: DocenteRegistrado; clave: string };
+
+type ContextoCatedras = {
+  catedras: { docentes: { nombre: string }[] }[];
+  docentes: DocenteEmparejado[];
+  colegasPorDocente: ReadonlyMap<string, Colega[]>;
+};
+
+const BONO_COLEGAS = 0.15;
+const MIN_PUNTAJE_CANDIDATO = 0.3;
+const MAX_CANDIDATOS = 5;
+
+export function emparejarDocentes(
+  codigoMateria: string,
+  docentesSiu: Docente[],
+  registrados: DocenteRegistrado[],
+  catedras: { docentes: { nombre: string }[] }[] = [],
+  colegasPorDocente: ReadonlyMap<string, Colega[]> = new Map()
+): DocenteEmparejado[] {
+  const entrantes = agruparPorNombre(docentesSiu);
+  const anteriores = vincularAnteriores(entrantes, vinculosPropios(codigoMateria, registrados));
+  const clasificados = [...entrantes].map(([clave, docenteSiu]) =>
+    clasificar(clave, docenteSiu, anteriores.get(clave))
+  );
+
+  const disponibles = docentesDisponibles(codigoMateria, registrados);
+  const contexto = { catedras, docentes: clasificados, colegasPorDocente };
+  return clasificados.map((d) =>
+    d.estado === "nuevo" ? { ...d, candidatos: buscarCandidatos(d, disponibles, contexto) } : d
+  );
+}
+
+export function razonesCandidato(
+  candidato: Candidato,
+  pendiente?: Pick<DocenteNuevo, "nombreSiu" | "motivo" | "anterior">
+): Razon[] {
   const anterior = pendiente?.anterior;
   const razones: Razon[] = [];
   const colegas = candidato.colegas ?? [];
@@ -306,7 +114,7 @@ export function razonesCandidato(candidato: Candidato, pendiente?: Pendiente): R
   }
   if (pendiente && candidato.codigo === anterior?.codigo) {
     razones.push(
-      motivoRevision(pendiente) === "recortado"
+      pendiente.motivo === "recortado"
         ? {
             tipo: "revision",
             texto: "Posible cambio de nombre en el SIU",
@@ -322,11 +130,205 @@ export function razonesCandidato(candidato: Candidato, pendiente?: Pendiente): R
   return razones;
 }
 
-export function buscarColegas(
+export function cambiosDeRol(docentes: DocenteEmparejado[]): CambioRol[] {
+  return docentes.flatMap((d) => {
+    if (d.estado !== "registrado") {
+      return [];
+    }
+    const anterior = d.docente.rol;
+    return anterior && d.rol && anterior !== d.rol
+      ? [{ nombreSiu: d.nombreSiu, anterior, actual: d.rol }]
+      : [];
+  });
+}
+
+function agruparPorNombre(docentesSiu: Docente[]): Map<string, DocenteSiu> {
+  const porNombre = new Map<string, DocenteSiu>();
+  for (const { nombre, rol } of docentesSiu) {
+    const clave = normalizarNombre(nombre);
+    const docente = porNombre.get(clave) ?? { nombreSiu: nombre, rolesSiu: [] };
+    if (rol && !docente.rolesSiu.includes(rol)) {
+      docente.rolesSiu.push(rol);
+    }
+    porNombre.set(clave, docente);
+  }
+  return porNombre;
+}
+
+function vinculosPropios(codigoMateria: string, registrados: DocenteRegistrado[]): VinculoPropio[] {
+  return registrados.flatMap((docente) =>
+    docente.codigoMateria === codigoMateria && docente.nombreSiu
+      ? [{ docente, clave: normalizarNombre(docente.nombreSiu) }]
+      : []
+  );
+}
+
+function vincularAnteriores(
+  entrantes: ReadonlyMap<string, DocenteSiu>,
+  propios: VinculoPropio[]
+): Map<string, DocenteRegistrado> {
+  const anteriores = vincularPorNombreSiuExacto(entrantes, propios);
+  vincularPorRecorte(entrantes, propios, anteriores);
+  return anteriores;
+}
+
+function vincularPorNombreSiuExacto(
+  entrantes: ReadonlyMap<string, DocenteSiu>,
+  propios: VinculoPropio[]
+): Map<string, DocenteRegistrado> {
+  const anteriores = new Map<string, DocenteRegistrado>();
+  for (const { docente, clave } of propios) {
+    if (entrantes.has(clave)) {
+      anteriores.set(clave, docente);
+    }
+  }
+  return anteriores;
+}
+
+function esRecorte(guardado: string, actual: string) {
+  return guardado.includes(" ") && (actual.startsWith(guardado) || actual.endsWith(guardado));
+}
+
+// Un recorte ambiguo, en cualquiera de los dos sentidos, queda sin vincular para no adivinar a
+// qué docente corresponde.
+function vincularPorRecorte(
+  entrantes: ReadonlyMap<string, DocenteSiu>,
+  propios: VinculoPropio[],
+  anteriores: Map<string, DocenteRegistrado>
+) {
+  const usados = new Set([...anteriores.values()].map((d) => d.codigo));
+  const sinVincular = [...entrantes.keys()].filter((clave) => !anteriores.has(clave));
+  for (const { docente, clave } of propios) {
+    if (usados.has(docente.codigo)) {
+      continue;
+    }
+    const [actual, ...otros] = sinVincular.filter((c) => esRecorte(clave, c));
+    if (!actual || otros.length) {
+      continue;
+    }
+    const rivales = propios.filter(
+      (p) => p.docente !== docente && !usados.has(p.docente.codigo) && esRecorte(p.clave, actual)
+    );
+    if (rivales.length) {
+      continue;
+    }
+    anteriores.set(actual, docente);
+    usados.add(docente.codigo);
+  }
+}
+
+function clasificar(
+  clave: string,
+  { nombreSiu, rolesSiu }: DocenteSiu,
+  anterior: DocenteRegistrado | undefined
+): DocenteEmparejado {
+  const rol = rolPrincipal(rolesSiu);
+  if (!anterior) {
+    return { nombreSiu, rol, rolesSiu, estado: "nuevo", motivo: "sin-vinculo", candidatos: [] };
+  }
+  if (!anterior.nombreSiu || normalizarNombre(anterior.nombreSiu) !== clave) {
+    return {
+      nombreSiu,
+      rol,
+      rolesSiu,
+      estado: "nuevo",
+      motivo: "recortado",
+      anterior,
+      candidatos: []
+    };
+  }
+  const palabras = new Set(palabrasNombre(nombreSiu));
+  const compartePalabraDistintiva = palabrasNombre(anterior.nombre).some(
+    (p) => palabras.has(p) && esPalabraDistintiva(p)
+  );
+  if (compartePalabraDistintiva) {
+    return { nombreSiu, rol, rolesSiu, estado: "registrado", docente: anterior };
+  }
+  return {
+    nombreSiu,
+    rol,
+    rolesSiu,
+    estado: "nuevo",
+    motivo: "nombre-distinto",
+    anterior,
+    candidatos: []
+  };
+}
+
+function docentesDisponibles(
+  codigoMateria: string,
+  registrados: DocenteRegistrado[]
+): DocenteRegistrado[] {
+  const nombresPropios = new Set(
+    registrados
+      .filter((d) => d.codigoMateria === codigoMateria)
+      .map((d) => normalizarNombre(d.nombre))
+  );
+  return registrados.filter(
+    (d) =>
+      d.codigoMateria === codigoMateria ||
+      (!d.estaCopiado && !nombresPropios.has(normalizarNombre(d.nombre)))
+  );
+}
+
+function buscarCandidatos(
+  nuevo: DocenteNuevo,
+  disponibles: DocenteRegistrado[],
+  contexto: ContextoCatedras
+): Candidato[] {
+  const ordenados = disponibles
+    .flatMap((docente) => {
+      const candidato = puntuarCandidato(nuevo, docente, contexto);
+      return candidato ? [candidato] : [];
+    })
+    .sort(
+      (a, b) =>
+        b.puntaje - a.puntaje ||
+        b.desglose.bonoColegas - a.desglose.bonoColegas ||
+        a.codigo.localeCompare(b.codigo)
+    );
+  return recortarConAnterior(ordenados, nuevo.anterior);
+}
+
+function puntuarCandidato(
+  nuevo: DocenteNuevo,
+  docente: DocenteRegistrado,
+  { catedras, docentes, colegasPorDocente }: ContextoCatedras
+): Candidato | null {
+  const { comunes, cobertura } = coberturaPalabras(nuevo.nombreSiu, docente.nombre);
+  const trigramas = puntuarNombres(nuevo.nombreSiu, docente.nombre);
+  if (!comunes && trigramas < MIN_PUNTAJE_CANDIDATO && docente.codigo !== nuevo.anterior?.codigo) {
+    return null;
+  }
+  const colegas = buscarColegas(
+    nuevo.nombreSiu,
+    catedras,
+    docentes,
+    colegasPorDocente.get(docente.codigo) ?? []
+  );
+  const bonoColegas = colegas.length ? BONO_COLEGAS : 0;
+  return {
+    ...docente,
+    puntaje: Math.min(1, (trigramas + cobertura) / 2 + bonoColegas),
+    desglose: { trigramas, cobertura, bonoColegas },
+    colegas
+  };
+}
+
+function recortarConAnterior(ordenados: Candidato[], anterior?: DocenteRegistrado) {
+  const candidatos = ordenados.slice(0, MAX_CANDIDATOS);
+  const candidatoAnterior = ordenados.find((c) => c.codigo === anterior?.codigo);
+  if (candidatoAnterior && !candidatos.includes(candidatoAnterior)) {
+    candidatos[MAX_CANDIDATOS - 1] = candidatoAnterior;
+  }
+  return candidatos;
+}
+
+function buscarColegas(
   nombreSiu: string,
-  catedras: { docentes: { nombre: string }[] }[],
+  catedras: ContextoCatedras["catedras"],
   docentes: DocenteEmparejado[],
-  colegasBase: Omit<DocenteRegistrado, "codigoMateria">[]
+  colegasBase: Colega[]
 ): string[] {
   if (!colegasBase.length) {
     return [];
@@ -359,4 +361,58 @@ export function buscarColegas(
           conocidos.has(`nombre:${normalizarNombre(previo.nombre)}`)));
     return esColega ? [d.nombreSiu] : [];
   });
+}
+
+function palabrasNombre(texto: string) {
+  return normalizarNombre(texto)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+function esPalabraDistintiva(palabra: string) {
+  return palabra.length >= 3 && !CONECTORES_APELLIDOS.has(palabra);
+}
+
+function trigramas(texto: string) {
+  const resultado = new Set<string>();
+  for (const palabra of palabrasNombre(texto)) {
+    const rellena = `  ${palabra} `;
+    for (let i = 0; i + 3 <= rellena.length; i++) {
+      resultado.add(rellena.slice(i, i + 3));
+    }
+  }
+  return resultado;
+}
+
+function similitud(a: Set<string>, b: Set<string>) {
+  if (a.size === 0 || b.size === 0) {
+    return 0;
+  }
+  let comunes = 0;
+  for (const t of a) {
+    if (b.has(t)) {
+      comunes++;
+    }
+  }
+  return comunes / (a.size + b.size - comunes);
+}
+
+function puntuarNombres(nombreSiu: string, nombre: string) {
+  const objetivo = trigramas(nombre);
+  const palabras = palabrasNombre(nombreSiu);
+  const largo = palabrasNombre(nombre).length;
+  let puntaje = similitud(trigramas(nombreSiu), objetivo);
+  for (let i = 0; i < palabras.length; i++) {
+    for (let j = i + 1; j <= Math.min(palabras.length, i + largo); j++) {
+      puntaje = Math.max(puntaje, similitud(trigramas(palabras.slice(i, j).join(" ")), objetivo));
+    }
+  }
+  return puntaje;
+}
+
+function coberturaPalabras(nombreSiu: string, nombre: string) {
+  const palabras = new Set(palabrasNombre(nombreSiu));
+  const tokens = new Set(palabrasNombre(nombre));
+  const comunes = [...tokens].filter((p) => palabras.has(p)).length;
+  return { comunes, cobertura: comunes / Math.max(1, palabras.size, tokens.size) };
 }

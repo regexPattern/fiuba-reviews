@@ -1,6 +1,6 @@
 import type { Catedra } from "@/model/ofertas";
-import { rolPrincipal, type Rol } from "@/model/docentes";
 import { normalizarNombre } from "@/model/nombres";
+import { rolPrincipal, type Rol } from "@/model/roles";
 
 export type CatedraRegistrada = { codigo: string; activa: boolean; docentes: string[] };
 
@@ -16,7 +16,7 @@ function firmar(codigos: Iterable<string>) {
   return [...new Set(codigos)].toSorted().join("\n");
 }
 
-export function agruparPorDocentes(
+function agruparPorDocentes(
   catedras: Pick<Catedra, "docentes">[],
   codigos: ReadonlyMap<string, string>
 ): Map<string, DocenteEnCatedra[]> {

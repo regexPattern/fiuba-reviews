@@ -1,10 +1,18 @@
 "use server";
 
-import { sincronizarCodigos, type MateriaConCodigo } from "@/model/codigos";
-import { formatearCuatrimestre } from "@/model/ofertas";
-import { emparejarMaterias } from "@/model/preparacion/emparejamiento";
-import { calcularEstadisticasConsolidacion } from "@/model/preparacion/estadisticas";
-import { type Preparacion, consolidarOfertas } from "@/model/preparacion/preparacion";
+import {
+  planificarCodigos,
+  type MateriaConCodigo,
+  type SincronizacionCodigos
+} from "@/model/codigos";
+import { emparejarDocentes, type DocenteEmparejado } from "@/model/docentes";
+import { resumirMenciones } from "@/model/menciones";
+import { formatearCuatrimestre, type MateriaOfertada } from "@/model/ofertas";
+import {
+  consolidarOfertas,
+  type MateriaPreparada,
+  type Preparacion
+} from "@/model/preparacion/preparacion";
 import {
   getColegasDocentes,
   getComentariosDocentes,
@@ -40,38 +48,42 @@ async function prepararOfertas(): Promise<Preparacion> {
 
   log.info("preparando las ofertas");
 
-  const { materias, ofertas, sincronizacionCodigos } = await db.transaction(
+  const { estadisticas, sincronizacionCodigos, materias } = await db.transaction(
     async (tx) => {
       const recibidas = await getOfertasRecibidas(tx);
 
       log.info({ ofertas: recibidas.length }, "ofertas recibidas encontradas");
 
       const consolidadas = consolidarOfertas(recibidas.flatMap(parsearRecibida));
+      const sincronizacionCodigos = await sincronizarCodigosOfertados(consolidadas.materias, tx);
+      const materias = await emparejarMaterias(consolidadas.materias, sincronizacionCodigos, tx);
 
       return {
-        ...consolidadas,
-        sincronizacionCodigos: await sincronizarCodigosOfertados(consolidadas.materias, tx)
+        estadisticas: consolidadas.estadisticas,
+        sincronizacionCodigos,
+        materias
       };
     },
     { isolationLevel: "serializable" }
   );
 
-  const estadisticasConsolidacion = calcularEstadisticasConsolidacion({ ofertas, materias });
-  if (estadisticasConsolidacion.sinCatedras.length > 0) {
+  if (estadisticas.sinCatedras.length > 0) {
     log.warn(
-      { materias: estadisticasConsolidacion.sinCatedras.map((m) => m.codigo) },
+      { materias: estadisticas.sinCatedras.map((m) => m.codigo) },
       "hay materias sin comisiones de cursada con docentes"
     );
   }
 
+  const { materias: cantidadMaterias, catedras, docentes } = estadisticas;
+  const resumen = {
+    ofertasEnUso: estadisticas.ofertasEnUso.length,
+    sinMateriasEnUso: estadisticas.ofertasSinUso.length,
+    materias: cantidadMaterias,
+    catedras,
+    docentes
+  };
   log.info(
-    {
-      ofertas: estadisticasConsolidacion.ofertasEnUso.length,
-      sinMateriasEnUso: estadisticasConsolidacion.ofertasSinUso.length,
-      materias: materias.length,
-      catedras: estadisticasConsolidacion.catedras,
-      docentes: estadisticasConsolidacion.docentes
-    },
+    { ofertas: resumen.ofertasEnUso + resumen.sinMateriasEnUso, ...resumen },
     "ofertas leídas"
   );
 
@@ -97,13 +109,6 @@ async function prepararOfertas(): Promise<Preparacion> {
     );
   }
 
-  const preparadas = await emparejarMaterias(materias, sincronizacionCodigos, {
-    getDocentesRegistrados,
-    getColegasDocentes,
-    getComentariosDocentes,
-    getRecibidoDesdeVinculo
-  });
-
   log.info(
     {
       codigosSincronizados: sincronizacionCodigos.aplicados.length,
@@ -115,7 +120,7 @@ async function prepararOfertas(): Promise<Preparacion> {
     "ofertas preparadas"
   );
 
-  return { ofertas, sincronizacionCodigos, materias: preparadas };
+  return { estadisticas: resumen, sincronizacionCodigos, materias };
 }
 
 function parsearRecibida({
@@ -133,12 +138,121 @@ function parsearRecibida({
   return ofertas;
 }
 
-function sincronizarCodigosOfertados(materias: MateriaConCodigo[], tx: Transaccion) {
-  return sincronizarCodigos(materias, {
-    getMateriasRegistradas: () => getMateriasRegistradas(tx),
-    cambiarCodigo: (cambio) => {
-      return tx.transaction((savepoint) => cambiarCodigoMateria(cambio, savepoint));
-    },
-    refrescarVistas: () => refrescarVistas(tx)
+async function sincronizarCodigosOfertados(
+  ofertadas: MateriaConCodigo[],
+  tx: Transaccion
+): Promise<SincronizacionCodigos> {
+  const planificacion = planificarCodigos(ofertadas, await getMateriasRegistradas(tx));
+  const { cambios, ...resto } = planificacion;
+  const sincronizacion: SincronizacionCodigos = { ...resto, aplicados: [], fallidos: [] };
+
+  for (const cambio of cambios) {
+    try {
+      const aplicado = await tx.transaction((savepoint) => cambiarCodigoMateria(cambio, savepoint));
+      if (aplicado) {
+        sincronizacion.aplicados.push(cambio);
+      } else {
+        sincronizacion.fallidos.push({
+          ...cambio,
+          error: "El código de origen o de destino cambió."
+        });
+      }
+    } catch (error) {
+      sincronizacion.fallidos.push({ ...cambio, error: String(error) });
+    }
+  }
+
+  if (sincronizacion.aplicados.length > 0) {
+    await refrescarVistas(tx);
+  }
+  return sincronizacion;
+}
+
+type DocenteNuevo = Extract<DocenteEmparejado, { estado: "nuevo" }>;
+
+async function emparejarMaterias(
+  materias: MateriaOfertada[],
+  sincronizacionCodigos: SincronizacionCodigos,
+  tx: Transaccion
+): Promise<MateriaPreparada[]> {
+  const materiasSinRegistrar = new Set(sincronizacionCodigos.sinRegistrar.map((m) => m.codigo));
+  const materiasNoIdentificadas = sincronizacionCodigos.pendientes.map((m) => m.codigo);
+  const materiasBuscadas = (codigo: string) =>
+    materiasSinRegistrar.has(codigo) ? [codigo, ...materiasNoIdentificadas] : [codigo];
+
+  const docentesRegistrados = await getDocentesRegistrados(
+    unicos(materias.flatMap((m) => materiasBuscadas(m.codigo))),
+    tx
+  );
+  const colegas = await getColegasDocentes(
+    unicos([...docentesRegistrados.values()].flat().map((d) => d.codigo)),
+    tx
+  );
+
+  const emparejadas = materias.map((materia) => {
+    const { codigo, nombre, cuatrimestre, carreras, catedras, resolucion } = materia;
+    const docentesSiu = catedras.flatMap((c) => c.docentes);
+    return {
+      codigo,
+      nombre,
+      cuatrimestre,
+      carreras,
+      catedras,
+      resolucion,
+      docentes: Object.fromEntries(
+        materiasBuscadas(codigo).map((materiaBuscada) => [
+          materiaBuscada,
+          emparejarDocentes(
+            materiaBuscada,
+            docentesSiu,
+            docentesRegistrados.get(materiaBuscada) ?? [],
+            catedras,
+            colegas
+          )
+        ])
+      )
+    };
   });
+
+  const docentesNuevos = emparejadas.flatMap((m) =>
+    Object.values(m.docentes)
+      .flat()
+      .filter((d): d is DocenteNuevo => d.estado === "nuevo")
+  );
+  const [comentarios, recibidos] = await Promise.all([
+    getComentariosDocentes(
+      unicos(docentesNuevos.flatMap((d) => d.candidatos.map((c) => c.codigo))),
+      tx
+    ),
+    getRecibidoDesdeVinculo(
+      unicos(docentesNuevos.flatMap((d) => (d.anterior ? [d.anterior.codigo] : []))),
+      tx
+    )
+  ]);
+
+  const contextualizar = (d: DocenteNuevo): DocenteNuevo => ({
+    ...d,
+    anterior: d.anterior && {
+      ...d.anterior,
+      recibidoDesdeVinculo: recibidos.get(d.anterior.codigo)
+    },
+    candidatos: d.candidatos.map((c) => ({
+      ...c,
+      menciones: resumirMenciones(d.nombreSiu, c.nombre, comentarios.get(c.codigo) ?? [])
+    }))
+  });
+
+  return emparejadas.map((materia) => ({
+    ...materia,
+    docentes: Object.fromEntries(
+      Object.entries(materia.docentes).map(([codigo, docentes]) => [
+        codigo,
+        docentes.map((d) => (d.estado === "nuevo" ? contextualizar(d) : d))
+      ])
+    )
+  }));
+}
+
+function unicos(codigos: string[]) {
+  return [...new Set(codigos)];
 }

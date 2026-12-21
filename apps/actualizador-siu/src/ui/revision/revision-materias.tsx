@@ -1,18 +1,25 @@
-import type { NombreEditable } from "./nombres-nuevos";
-import type { MateriaEnRevision } from "@/model/docentes";
 import type { NombrePropuesto } from "@/model/revision/nombres-generados";
-import type { Confirmacion } from "@/model/revision/revision";
 import { AlertCircle, Database } from "@withicons/react/line";
 import { useState, useTransition } from "react";
-import { planificarMateria, type PlanificacionMateria } from "@/model/aplicacion/aplicacion";
 import {
-  aplicarProbabilidades,
   armarPedido,
-  DOCENTE_NUEVO,
   type PedidoPuntuacion,
   type Probabilidades
 } from "@/model/revision/puntuacion";
-import { filtrarReasignaciones } from "@/model/revision/reasignacion";
+import {
+  aplicarNombresPropuestos,
+  aplicarPuntuacionIa,
+  deshacerPuntuacionIa,
+  editarNombre,
+  elegirDocente,
+  marcarReasignacion,
+  materiasEnRevision,
+  materiasRevisadas,
+  planificarAplicacion,
+  resumenMateria,
+  type EstadoRevision,
+  type MateriaEnRevision
+} from "@/model/revision/revision";
 import { aplicarRevision } from "@/server/aplicar";
 import { Progreso } from "@/ui/shared/progreso";
 import { SpinnerCarga } from "@/ui/shared/spinner-carga";
@@ -22,75 +29,44 @@ import { ListaMaterias } from "./lista-materias";
 
 export type Resultado = Extract<Awaited<ReturnType<typeof aplicarRevision>>, { ok: true }>;
 
+export type EstadoOperacion = { enCurso: boolean; error?: string };
+
 export function RevisionMaterias({
-  materias,
-  confirmacion,
+  inicial,
   onAplicada
 }: {
-  materias: MateriaEnRevision[];
-  confirmacion: Confirmacion;
+  inicial: EstadoRevision;
   onAplicada: (resultado: Resultado) => void;
 }) {
+  const [estado, setEstado] = useState(inicial);
   const [codigoActivo, setCodigoActivo] = useState<string>();
-  const [elegidos, setElegidos] = useState<Record<string, Record<string, string>>>({});
-  const [reasignacionesMarcadas, setReasignaciones] = useState<
-    Record<string, Record<string, string>>
-  >({});
-  const reasignaciones = filtrarReasignaciones(elegidos, reasignacionesMarcadas);
-  const [puntuaciones, setPuntuaciones] = useState<Record<string, Puntuacion>>({});
-  const [previos, setPrevios] = useState<
-    Record<
-      string,
-      { elegidos: Record<string, string> | undefined; puntuacion: Puntuacion | undefined }
-    >
-  >({});
-
-  const [nombres, setNombres] = useState<Record<string, Record<string, NombreEditable>>>({});
-  const [generaciones, setGeneraciones] = useState<
-    Record<string, { estaGenerando: boolean; error?: string }>
-  >({});
+  const [puntuacionesEnCurso, setPuntuacionesEnCurso] = useState<Record<string, EstadoOperacion>>(
+    {}
+  );
+  const [generaciones, setGeneraciones] = useState<Record<string, EstadoOperacion>>({});
   const [error, setError] = useState<string>();
   const [estaAplicando, iniciarAplicacion] = useTransition();
 
   function generarNombres(codigo: string, nombresSiu: string[]) {
-    if (!nombresSiu.length || generaciones[codigo]?.estaGenerando) {
+    if (!nombresSiu.length || generaciones[codigo]?.enCurso) {
       return;
     }
-    setGeneraciones((actuales) => ({ ...actuales, [codigo]: { estaGenerando: true } }));
+    setGeneraciones((actuales) => ({ ...actuales, [codigo]: { enCurso: true } }));
     void pedirNombres(nombresSiu).then((respuesta) => {
       setGeneraciones((actuales) => ({
         ...actuales,
-        [codigo]: { estaGenerando: false, error: respuesta.error }
+        [codigo]: { enCurso: false, error: respuesta.error }
       }));
-      if (!respuesta.nombres) {
-        return;
+      if (respuesta.nombres) {
+        setEstado((actual) => aplicarNombresPropuestos(actual, codigo, respuesta.nombres!));
       }
-      setNombres((actuales) => ({
-        ...actuales,
-        [codigo]: { ...respuesta.nombres, ...actuales[codigo] }
-      }));
     });
   }
 
   function aplicar() {
     setError(undefined);
-    let planificaciones: PlanificacionMateria[];
-    try {
-      planificaciones = materias
-        .filter((m) => revisadas.has(m.codigo))
-        .map((materia) =>
-          planificarMateria(
-            materia,
-            confirmacion.decisiones.find((d) => d.codigo === materia.codigo),
-            elegidos[materia.codigo] ?? {},
-            reasignaciones[materia.codigo] ?? {},
-            Object.fromEntries(
-              Object.entries(nombres[materia.codigo] ?? {}).map(([n, { nombre }]) => [n, nombre])
-            )
-          )
-        );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+    const planificaciones = planificarAplicacion(estado);
+    if (!planificaciones.length) {
       return;
     }
     iniciarAplicacion(async () => {
@@ -109,66 +85,39 @@ export function RevisionMaterias({
 
   function resolverConIa(materia: MateriaEnRevision) {
     const { codigo } = materia;
-    if (puntuaciones[codigo]?.estado === "cargando") {
+    if (puntuacionesEnCurso[codigo]?.enCurso) {
       return;
     }
     const pedido = armarPedido(materia);
-    const previo = { elegidos: elegidos[codigo], puntuacion: puntuaciones[codigo] };
-    setPuntuaciones((actuales) => ({ ...actuales, [codigo]: { estado: "cargando" } }));
-    const respuesta: Promise<Puntuacion> = pedido
+    setPuntuacionesEnCurso((actuales) => ({ ...actuales, [codigo]: { enCurso: true } }));
+    const respuesta: Promise<{ probabilidades?: Probabilidades; error?: string }> = pedido
       ? puntuar(pedido)
-      : Promise.resolve({ estado: "lista", probabilidades: {} });
-    void respuesta.then((puntuacion) => {
-      setPuntuaciones((actuales) => ({ ...actuales, [codigo]: puntuacion }));
-      if (puntuacion.estado !== "lista") {
-        return;
+      : Promise.resolve({ probabilidades: {} });
+    void respuesta.then((resultado) => {
+      setPuntuacionesEnCurso((actuales) => ({
+        ...actuales,
+        [codigo]: { enCurso: false, error: resultado.error }
+      }));
+      if (resultado.probabilidades) {
+        setEstado((actual) => aplicarPuntuacionIa(actual, codigo, resultado.probabilidades!));
       }
-      setPrevios((actuales) => ({ ...actuales, [codigo]: previo }));
-      setElegidos((actuales) => {
-        const selecciones = actuales[codigo] ?? {};
-        const { preseleccionados } = aplicarProbabilidades(
-          codigo,
-          materia.docentes,
-          puntuacion.probabilidades,
-          selecciones
-        );
-        return { ...actuales, [codigo]: { ...preseleccionados, ...selecciones } };
-      });
     });
   }
 
   function deshacerResolucion(codigo: string) {
-    const previo = previos[codigo];
-    if (!previo) {
-      return;
-    }
-    const restaurar = <T,>(actuales: Record<string, T>, valor: T | undefined) => {
+    setEstado((actual) => deshacerPuntuacionIa(actual, codigo));
+    setPuntuacionesEnCurso((actuales) => {
       const { [codigo]: _, ...resto } = actuales;
-      return valor === undefined ? resto : { ...resto, [codigo]: valor };
-    };
-    setElegidos((actuales) => restaurar(actuales, previo.elegidos));
-    setPuntuaciones((actuales) => restaurar(actuales, previo.puntuacion));
-    setPrevios((actuales) => restaurar(actuales, undefined));
+      return resto;
+    });
   }
 
+  const materias = materiasEnRevision(estado);
+  const revisadas = materiasRevisadas(estado);
   const activa = materias.find((m) => m.codigo === codigoActivo) ?? materias[0];
-  const revisadas = new Set(
-    materias
-      .filter((m) =>
-        m.docentes.every((d) => {
-          if (d.estado === "registrado") {
-            return true;
-          }
-          const valor = elegidos[m.codigo]?.[d.nombreSiu];
-          if (valor !== DOCENTE_NUEVO) {
-            return !!valor;
-          }
-          return !!nombres[m.codigo]?.[d.nombreSiu]?.nombre.apellidos.trim();
-        })
-      )
-      .map((m) => m.codigo)
-  );
-  const puntuacion = activa ? puntuaciones[activa.codigo] : undefined;
+  const resumen = activa ? resumenMateria(estado, activa.codigo) : null;
+  const puntuacionIa = activa ? puntuacionesEnCurso[activa.codigo] : undefined;
+
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col space-y-1 px-6 pt-8">
       <p className="rotulo text-fiuba-oscuro">Paso 2 de 2</p>
@@ -221,62 +170,35 @@ export function RevisionMaterias({
           </footer>
         </aside>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col pt-6 md:pt-0 md:pl-6">
-          {activa ? (
+          {resumen ? (
             <DetalleMateria
-              key={activa.codigo}
-              materia={{
-                ...activa,
-                docentes: aplicarProbabilidades(
-                  activa.codigo,
-                  activa.docentes,
-                  puntuacion?.estado === "lista" ? puntuacion.probabilidades : null
-                ).docentes
-              }}
-              puntuacion={puntuacion}
+              key={resumen.materia.codigo}
+              resumen={resumen}
+              puntuacionIa={puntuacionIa ?? { enCurso: false }}
               onResolverConIa={
-                activa.docentes.some((d) => d.estado === "nuevo")
-                  ? () => resolverConIa(activa)
-                  : undefined
+                resumen.tienePendientesIa ? () => resolverConIa(resumen.materia) : undefined
               }
               onDeshacerIa={
-                previos[activa.codigo] && puntuacion?.estado !== "cargando"
-                  ? () => deshacerResolucion(activa.codigo)
+                resumen.puedeDeshacerIa && !puntuacionIa?.enCurso
+                  ? () => deshacerResolucion(resumen.materia.codigo)
                   : undefined
               }
-              elegidos={elegidos[activa.codigo] ?? {}}
               onElegir={(nombreSiu, valor) =>
-                setElegidos((actuales) => {
-                  const { [nombreSiu]: _, ...resto } = actuales[activa.codigo] ?? {};
-                  return {
-                    ...actuales,
-                    [activa.codigo]: valor ? { ...resto, [nombreSiu]: valor } : resto
-                  };
-                })
+                setEstado((actual) =>
+                  elegirDocente(actual, resumen.materia.codigo, nombreSiu, valor)
+                )
               }
-              reasignados={new Set(Object.keys(reasignaciones[activa.codigo] ?? {}))}
-              onReasignar={(nombreSiu, esReasignado) =>
-                setReasignaciones((actuales) => {
-                  const { [nombreSiu]: _, ...resto } =
-                    filtrarReasignaciones(elegidos, actuales)[activa.codigo] ?? {};
-                  const valor = elegidos[activa.codigo]?.[nombreSiu];
-                  return {
-                    ...actuales,
-                    [activa.codigo]:
-                      esReasignado && valor ? { ...resto, [nombreSiu]: valor } : resto
-                  };
-                })
+              onReasignar={(nombreSiu, reasignar) =>
+                setEstado((actual) =>
+                  marcarReasignacion(actual, resumen.materia.codigo, nombreSiu, reasignar)
+                )
               }
-              nombres={nombres[activa.codigo] ?? {}}
-              generacionNombres={generaciones[activa.codigo] ?? { estaGenerando: false }}
-              onGenerarNombres={(nombresSiu) => generarNombres(activa.codigo, nombresSiu)}
+              generacionNombres={generaciones[resumen.materia.codigo] ?? { enCurso: false }}
+              onGenerarNombres={(nombresSiu) => generarNombres(resumen.materia.codigo, nombresSiu)}
               onCambiarNombre={(nombreSiu, nombre) =>
-                setNombres((actuales) => ({
-                  ...actuales,
-                  [activa.codigo]: {
-                    ...actuales[activa.codigo],
-                    [nombreSiu]: { nombre, confianza: null, motivos: [] }
-                  }
-                }))
+                setEstado((actual) =>
+                  editarNombre(actual, resumen.materia.codigo, nombreSiu, nombre)
+                )
               }
             />
           ) : (
@@ -290,12 +212,9 @@ export function RevisionMaterias({
   );
 }
 
-export type Puntuacion =
-  | { estado: "cargando" }
-  | { estado: "lista"; probabilidades: Probabilidades }
-  | { estado: "error"; mensaje: string };
-
-async function puntuar(pedido: PedidoPuntuacion): Promise<Puntuacion> {
+async function puntuar(
+  pedido: PedidoPuntuacion
+): Promise<{ probabilidades?: Probabilidades; error?: string }> {
   try {
     const respuesta = await fetch("/api/docentes/puntuar", {
       method: "POST",
@@ -304,17 +223,17 @@ async function puntuar(pedido: PedidoPuntuacion): Promise<Puntuacion> {
     });
     const datos = await respuesta.json();
     if (!respuesta.ok) {
-      return { estado: "error", mensaje: datos.mensaje ?? `HTTP ${respuesta.status}` };
+      return { error: datos.mensaje ?? `HTTP ${respuesta.status}` };
     }
-    return { estado: "lista", probabilidades: datos.probabilidades };
+    return { probabilidades: datos.probabilidades as Probabilidades };
   } catch (err) {
-    return { estado: "error", mensaje: err instanceof Error ? err.message : String(err) };
+    return { error: err instanceof Error ? err.message : String(err) };
   }
 }
 
 async function pedirNombres(
   nombresSiu: string[]
-): Promise<{ nombres?: Record<string, NombreEditable>; error?: string }> {
+): Promise<{ nombres?: Record<string, NombrePropuesto>; error?: string }> {
   try {
     const respuesta = await fetch("/api/docentes/nombres", {
       method: "POST",
