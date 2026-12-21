@@ -122,10 +122,7 @@ function Puntaje({ candidato }: { candidato: Candidato }) {
         aria-describedby={idDesglose}
         className="flex shrink-0 cursor-help items-center gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fiuba"
       >
-        <span className="grid text-right">
-          <span className="text-xs text-stone-600">Puntaje</span>
-          <span className="font-mono text-base text-stone-700 tabular-nums">{total}</span>
-        </span>
+        <span className="font-mono text-base text-stone-700 tabular-nums">{total}</span>
         <Anillo porcion={puntaje} />
       </Tooltip.Trigger>
       <Tooltip.Portal keepMounted>

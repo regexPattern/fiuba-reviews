@@ -6,10 +6,10 @@ function comentario(codigo: number, contenido: string) {
 }
 
 describe("seleccionarComentarios", () => {
-  it("encuentra los nombres de pila del SIU, sin importar mayúsculas ni acentos, y los resalta", () => {
-    const { menciones, otros } = seleccionarComentarios("ACOSTA EDUARDO OMAR", "Acosta", [
+  it("encuentra nombres y apellidos del SIU, sin importar mayúsculas ni acentos, y los resalta", () => {
+    const { menciones, otros } = seleccionarComentarios("ACOSTA EDUARDO OMAR", [
       comentario(1, "Eduardo explica muy bien."),
-      comentario(2, "Acosta es un genio."),
+      comentario(2, "Explica muy bien."),
       comentario(3, "Omar, el de los martes, es buenísimo"),
       comentario(4, "La teórica de Acosta (eduardo) es clara")
     ]);
@@ -35,7 +35,9 @@ describe("seleccionarComentarios", () => {
         codigo: 4,
         cuatrimestre: "1C2024",
         segmentos: [
-          { texto: "La teórica de Acosta (", resaltado: false },
+          { texto: "La teórica de ", resaltado: false },
+          { texto: "Acosta", resaltado: true },
+          { texto: " (", resaltado: false },
           { texto: "eduardo", resaltado: true },
           { texto: ") es clara", resaltado: false }
         ]
@@ -45,28 +47,41 @@ describe("seleccionarComentarios", () => {
       {
         codigo: 2,
         cuatrimestre: "1C2024",
-        segmentos: [{ texto: "Acosta es un genio.", resaltado: false }]
+        segmentos: [{ texto: "Explica muy bien.", resaltado: false }]
       }
     ]);
   });
 
-  it("no clasifica como mención ni resalta un comentario que solo incluye el nombre corto", () => {
-    const { menciones, otros } = seleccionarComentarios("ACOSTA EDUARDO OMAR", "Acosta", [
-      comentario(1, "Acosta explica muy bien")
+  it("resalta el apellido solo o junto a un diminutivo en las posibles menciones", () => {
+    const { menciones, otros } = seleccionarComentarios("PASTOR VERONICA ESTELA", [
+      comentario(1, "Este cuatrimestre Pastor"),
+      comentario(2, "Pastor es simpática")
     ]);
 
-    expect(menciones).toEqual([]);
-    expect(otros).toEqual([
+    expect(menciones).toEqual([
       {
         codigo: 1,
         cuatrimestre: "1C2024",
-        segmentos: [{ texto: "Acosta explica muy bien", resaltado: false }]
+        segmentos: [
+          { texto: "Este", resaltado: true },
+          { texto: " cuatrimestre ", resaltado: false },
+          { texto: "Pastor", resaltado: true }
+        ]
+      },
+      {
+        codigo: 2,
+        cuatrimestre: "1C2024",
+        segmentos: [
+          { texto: "Pastor", resaltado: true },
+          { texto: " es simpática", resaltado: false }
+        ]
       }
     ]);
+    expect(otros).toEqual([]);
   });
 
   it("resalta diminutivos solo cuando empiezan con mayúscula, incluso si la minúscula aparece en el mismo comentario", () => {
-    const { menciones, otros } = seleccionarComentarios("GOMEZ FERNANDO", "Gómez", [
+    const { menciones, otros } = seleccionarComentarios("GOMEZ FERNANDO", [
       comentario(1, "Un capo Fer, pero no fer nada"),
       comentario(2, "No fer nada"),
       comentario(3, "Fernandito es un genio")
@@ -88,7 +103,7 @@ describe("seleccionarComentarios", () => {
   });
 
   it("no cuenta las palabras que forman parte de otra", () => {
-    const { menciones, otros } = seleccionarComentarios("RUIZ ANA", "Ruiz", [
+    const { menciones, otros } = seleccionarComentarios("RUIZ ANA", [
       comentario(1, "Explica la banana")
     ]);
 
@@ -102,23 +117,8 @@ describe("seleccionarComentarios", () => {
     ]);
   });
 
-  it("no busca menciones si el nombre corto ya tiene todas las palabras del SIU", () => {
-    const { menciones, otros } = seleccionarComentarios("SOSA MARINA", "Sosa Marina", [
-      comentario(1, "Marina es genial")
-    ]);
-
-    expect(menciones).toEqual([]);
-    expect(otros).toEqual([
-      {
-        codigo: 1,
-        cuatrimestre: "1C2024",
-        segmentos: [{ texto: "Marina es genial", resaltado: false }]
-      }
-    ]);
-  });
-
   it("separa las menciones de los comentarios generales y resalta con acentos", () => {
-    const { menciones, otros } = seleccionarComentarios("PASTOR VERONICA", "Pastor", [
+    const { menciones, otros } = seleccionarComentarios("PASTOR VERONICA", [
       comentario(1, "Buena cursada"),
       comentario(2, "Verónica explica bien")
     ]);
@@ -143,7 +143,7 @@ describe("seleccionarComentarios", () => {
   });
 
   it("resalta múltiples coincidencias en un mismo comentario", () => {
-    const { menciones } = seleccionarComentarios("ACOSTA EDUARDO OMAR", "Acosta", [
+    const { menciones } = seleccionarComentarios("ACOSTA EDUARDO OMAR", [
       comentario(1, "Eduardo Omar explica bien")
     ]);
 
@@ -158,16 +158,16 @@ describe("seleccionarComentarios", () => {
   it("completa otros con los tres comentarios más recientes que no mencionan al docente", () => {
     const comentarios = [1, 2, 3, 4, 5].map((codigo) => comentario(codigo, "Buena cursada"));
 
-    const { menciones, otros } = seleccionarComentarios("PASTOR VERONICA", "Pastor", comentarios);
+    const { menciones, otros } = seleccionarComentarios("PASTOR VERONICA", comentarios);
 
     expect(menciones).toEqual([]);
     expect(otros.map((c) => c.codigo)).toEqual([1, 2, 3]);
   });
 
   it("incluye todas las menciones aunque sean más de tres", () => {
-    const comentarios = [1, 2, 3, 4, 5].map((codigo) => comentario(codigo, "Verónica"));
+    const comentarios = [1, 2, 3, 4, 5].map((codigo) => comentario(codigo, "Pastor"));
 
-    const { menciones, otros } = seleccionarComentarios("PASTOR VERONICA", "Pastor", comentarios);
+    const { menciones, otros } = seleccionarComentarios("PASTOR VERONICA", comentarios);
 
     expect(menciones.map((c) => c.codigo)).toEqual([1, 2, 3, 4, 5]);
     expect(otros).toEqual([]);

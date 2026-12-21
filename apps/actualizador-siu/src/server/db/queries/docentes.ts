@@ -209,7 +209,7 @@ export async function getContextoDocentes(
     return {
       ...d,
       cantidadComentarios: propios.length,
-      comentarios: seleccionarComentarios(nombreSiu, d.nombre, propios)
+      comentarios: seleccionarComentarios(nombreSiu, propios)
     };
   });
 }

@@ -48,7 +48,7 @@ function palabras(texto: string) {
     .filter((p) => p.length >= MIN_LARGO_PALABRA);
 }
 
-function palabrasBuscadas(nombreSiu: string, nombreCorto: string) {
+function palabrasParaResumen(nombreSiu: string, nombreCorto: string) {
   const conocidas = new Set(palabras(nombreCorto));
   return new Set(palabras(nombreSiu).filter((p) => !conocidas.has(p)));
 }
@@ -110,12 +110,8 @@ function segmentarComentario(
   return { esMencion, segmentos };
 }
 
-export function seleccionarComentarios(
-  nombreSiu: string,
-  nombreCorto: string,
-  comentarios: ComentarioContexto[]
-) {
-  const buscadas = palabrasBuscadas(nombreSiu, nombreCorto);
+export function seleccionarComentarios(nombreSiu: string, comentarios: ComentarioContexto[]) {
+  const buscadas = new Set(palabras(nombreSiu));
   const menciones: ComentarioSeleccionado[] = [];
   const otros: ComentarioSeleccionado[] = [];
   for (const { codigo, contenido, cuatrimestre } of comentarios) {
@@ -134,7 +130,7 @@ export function resumirMenciones(
   nombreCorto: string,
   comentarios: { contenido: string }[]
 ) {
-  const buscadas = palabrasBuscadas(nombreSiu, nombreCorto);
+  const buscadas = palabrasParaResumen(nombreSiu, nombreCorto);
   if (!buscadas.size) {
     return [];
   }
