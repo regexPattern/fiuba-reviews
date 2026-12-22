@@ -4,6 +4,8 @@ import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { ConflictoReasignacion } from "@/model/aplicacion/aplicacion";
 import { schema, type Transaccion } from "@/server/db";
 
+const SIN_VINCULO = { nombreSiu: null, fechaVinculo: null, nombres: null, apellidos: null };
+
 async function verificarPares(codigo: string, desde: string | null, conexion: Transaccion) {
   const pares = await conexion.execute(sql`
     SELECT 1 FROM comentario c JOIN calificacion_dolly d ON d.codigo = c.codigo_calificacion_dolly
@@ -53,10 +55,7 @@ export async function transferirVinculo(
       .set({ resumenComentarios: null, volumenUltimoResumen: null })
       .where(inArray(schema.docente.codigo, [de, a]));
   }
-  await conexion
-    .update(schema.docente)
-    .set({ nombreSiu: null, fechaVinculo: null })
-    .where(eq(schema.docente.codigo, de));
+  await conexion.update(schema.docente).set(SIN_VINCULO).where(eq(schema.docente.codigo, de));
 
   await conexion
     .update(schema.docente)
@@ -118,14 +117,30 @@ export async function copiarDocente(
   return copia.codigo;
 }
 
+function columnasNombreCompleto({ nombres, apellidos }: NombreGenerado) {
+  return { nombres: nombres.trim() || null, apellidos: apellidos.trim() };
+}
+
+export async function guardarNombreCompleto(
+  codigo: string,
+  nombre: NombreGenerado,
+  conexion: Transaccion
+) {
+  await conexion
+    .update(schema.docente)
+    .set(columnasNombreCompleto(nombre))
+    .where(eq(schema.docente.codigo, codigo));
+}
+
 export async function darDeAltaDocente(
-  { nombres, apellidos }: NombreGenerado,
+  nombre: NombreGenerado,
   codigoMateria: string,
   conexion: Transaccion
 ) {
+  const columnas = columnasNombreCompleto(nombre);
   const [alta] = await conexion
     .insert(schema.docente)
-    .values({ nombre: apellidos, nombres: nombres.trim() || null, apellidos, codigoMateria })
+    .values({ ...columnas, nombre: columnas.apellidos, codigoMateria })
     .returning({ codigo: schema.docente.codigo });
   return alta!.codigo;
 }
@@ -142,8 +157,5 @@ export async function revincularDocente(codigo: string, nombreSiu: string, conex
 }
 
 export async function desvincularDocente(codigo: string, conexion: Transaccion) {
-  await conexion
-    .update(schema.docente)
-    .set({ nombreSiu: null, fechaVinculo: null })
-    .where(eq(schema.docente.codigo, codigo));
+  await conexion.update(schema.docente).set(SIN_VINCULO).where(eq(schema.docente.codigo, codigo));
 }
