@@ -62,7 +62,8 @@ export function DetalleMateria({
   onReasignar,
   estaGenerando,
   onGenerarNombres,
-  onCambiarNombre
+  onCambiarNombre,
+  onConfirmarNombre
 }: {
   resumen: ResumenMateria;
   estaPuntuando: boolean;
@@ -73,6 +74,7 @@ export function DetalleMateria({
   estaGenerando: boolean;
   onGenerarNombres: (nombresSiu: string[]) => void;
   onCambiarNombre: (nombreSiu: string, nombre: NombreGenerado) => void;
+  onConfirmarNombre: (nombreSiu: string) => void;
 }) {
   const { materia, nombresCompletos } = resumen;
   const sinGenerar = nombresCompletos.filter((n) => !n.propuesto).map((n) => n.nombreSiu);
@@ -206,7 +208,11 @@ export function DetalleMateria({
               />
             }
           >
-            <NombresCompletos nombres={nombresCompletos} onCambiar={onCambiarNombre} />
+            <NombresCompletos
+              nombres={nombresCompletos}
+              onCambiar={onCambiarNombre}
+              onConfirmar={onConfirmarNombre}
+            />
           </Seccion>
         )}
 

@@ -7,8 +7,8 @@ import { DOCENTE_NUEVO } from "@/model/revision/revision";
 const CLASES_ITEM =
   "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-stone-700 outline-none select-none data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-stone-100 data-highlighted:text-stone-900 data-selected:font-medium data-selected:text-stone-900";
 
-function porcentaje(probabilidad: number | undefined) {
-  return probabilidad === undefined ? null : `${Math.round(probabilidad * 100)}%`;
+export function porcentaje(probabilidad: number) {
+  return `${Math.round(probabilidad * 100)}%`;
 }
 
 function Porcentaje({ puntaje, probabilidad }: { puntaje?: number; probabilidad?: number }) {

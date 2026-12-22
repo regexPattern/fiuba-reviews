@@ -36,10 +36,10 @@ export function ListaMaterias({
               {conAvisos.has(materia.codigo) && (
                 <span
                   className="flex h-6 shrink-0 items-center text-amber-500"
-                  title="Tiene nombres con avisos"
+                  title="Tiene nombres sin confirmar"
                 >
                   <HelpCircle size={20} aria-hidden="true" />
-                  <span className="sr-only">Tiene nombres con avisos</span>
+                  <span className="sr-only">Tiene nombres sin confirmar</span>
                 </span>
               )}
               {revisadas.has(materia.codigo) && (

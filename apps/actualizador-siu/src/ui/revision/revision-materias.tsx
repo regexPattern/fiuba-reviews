@@ -9,6 +9,7 @@ import {
 import {
   aplicarNombresPropuestos,
   aplicarPuntuacionIa,
+  confirmarNombre,
   deshacerPuntuacionIa,
   editarNombre,
   elegirDocente,
@@ -176,6 +177,9 @@ export function RevisionMaterias({
                 setEstado((actual) =>
                   editarNombre(actual, resumen.materia.codigo, nombreSiu, nombre)
                 )
+              }
+              onConfirmarNombre={(nombreSiu) =>
+                setEstado((actual) => confirmarNombre(actual, resumen.materia.codigo, nombreSiu))
               }
             />
           ) : (

@@ -376,6 +376,23 @@ export function editarNombre(
   }));
 }
 
+export function confirmarNombre(
+  estado: EstadoRevision,
+  codigoMateria: string,
+  nombreSiu: string
+): EstadoRevision {
+  return actualizarMateria(estado, codigoMateria, (actual) => {
+    const propuesto = actual.nombres[nombreSiu];
+    if (!propuesto?.motivos.length) {
+      return actual;
+    }
+    return {
+      ...actual,
+      nombres: { ...actual.nombres, [nombreSiu]: { ...propuesto, motivos: [] } }
+    };
+  });
+}
+
 export function materiasEnRevision(estado: EstadoRevision): MateriaEnRevision[] {
   return estado.orden.map((codigo) => estado.materias[codigo]!.materia);
 }
@@ -644,7 +661,8 @@ function ausentesSinElegir({ materia, elegidos }: RevisionMateria): DocenteVincu
 }
 
 function tieneNombre({ nombres }: RevisionMateria, nombreSiu: string) {
-  return esNombreCompleto(nombreSiu, nombres[nombreSiu]?.nombre);
+  const propuesto = nombres[nombreSiu];
+  return !propuesto?.motivos.length && esNombreCompleto(nombreSiu, propuesto?.nombre);
 }
 
 function nombresPedidos(revision: RevisionMateria): NombreCompletoPedido[] {

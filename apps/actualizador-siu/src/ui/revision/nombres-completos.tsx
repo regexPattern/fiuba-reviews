@@ -1,33 +1,41 @@
 import type { NombreGenerado } from "@/model/nombres";
-import type { MotivoRevision } from "@/model/revision/nombres-generados";
+import type { MotivoRevision, NombrePropuesto } from "@/model/revision/nombres-generados";
 import type { NombreCompletoPedido } from "@/model/revision/revision";
-import { HelpCircle, Ruler, SpellCheck } from "@withicons/react/duo";
-import { ChevronRight, Sparkles } from "@withicons/react/line";
+import type { ReactNode } from "react";
+import { Ruler, SpellCheck } from "@withicons/react/duo";
+import { Check, ChevronRight, Sparkles } from "@withicons/react/line";
+import { Fragment } from "react";
 import { TextoAlternado } from "@/ui/shared/texto-alternado";
+import { porcentaje } from "./selector-docente";
 
 const CLASES_INPUT =
   "w-40 rounded border border-stone-300 px-2 py-0.5 text-base text-stone-900 placeholder:text-stone-400";
 
 const MOTIVOS: Record<
   MotivoRevision,
-  { Icono: typeof HelpCircle; color: string; texto: (confianza: number | null) => string }
+  {
+    texto: (confianza: number | null) => string;
+    indicador: (confianza: number | null) => ReactNode;
+  }
 > = {
   dudoso: {
-    Icono: HelpCircle,
-    color: "text-amber-500",
     texto: (confianza) =>
-      `La IA no está segura del apellido y el nombre (${Math.round((confianza ?? 0) * 100)} %).`
+      `La IA no está segura del apellido y el nombre (${porcentaje(confianza ?? 0)}).`,
+    indicador: (confianza) => (
+      <span className="flex shrink-0 items-center gap-1">
+        <span className="font-mono text-xs tabular-nums">{porcentaje(confianza ?? 0)}</span>
+        <Sparkles size={12} aria-hidden="true" className="text-fiuba" />
+      </span>
+    )
   },
   "por-regla": {
-    Icono: Ruler,
-    color: "text-orange-500",
     texto: () =>
-      "La IA no respondió o se contradijo: se tomó el primer apellido y el resto como nombre."
+      "La IA no respondió o se contradijo: se tomó el primer apellido y el resto como nombre.",
+    indicador: () => <Ruler size={16} aria-hidden="true" className="shrink-0 text-orange-500" />
   },
   "sin-formato": {
-    Icono: SpellCheck,
-    color: "text-amber-500",
-    texto: () => "El formato de la IA no llegó o cambió letras: falta revisar los acentos."
+    texto: () => "El formato de la IA no llegó o cambió letras: falta revisar los acentos.",
+    indicador: () => <SpellCheck size={16} aria-hidden="true" className="shrink-0 text-amber-500" />
   }
 };
 
@@ -60,10 +68,12 @@ export function BotonGenerarNombres({
 
 export function NombresCompletos({
   nombres,
-  onCambiar
+  onCambiar,
+  onConfirmar
 }: {
   nombres: NombreCompletoPedido[];
   onCambiar: (nombreSiu: string, nombre: NombreGenerado) => void;
+  onConfirmar: (nombreSiu: string) => void;
 }) {
   return (
     <ul className="space-y-3">
@@ -73,6 +83,7 @@ export function NombresCompletos({
           nombreSiu={nombreSiu}
           valor={propuesto}
           onCambiar={(nombre) => onCambiar(nombreSiu, nombre)}
+          onConfirmar={() => onConfirmar(nombreSiu)}
         />
       ))}
     </ul>
@@ -82,11 +93,13 @@ export function NombresCompletos({
 function FilaNombre({
   nombreSiu,
   valor,
-  onCambiar
+  onCambiar,
+  onConfirmar
 }: {
   nombreSiu: string;
   valor: NombreCompletoPedido["propuesto"];
   onCambiar: (nombre: NombreGenerado) => void;
+  onConfirmar: () => void;
 }) {
   const nombre = valor?.nombre ?? { apellidos: "", nombres: "" };
   return (
@@ -97,17 +110,7 @@ function FilaNombre({
       </div>
       <span className="ml-auto flex items-center gap-2">
         {valor && valor.motivos.length > 0 && (
-          <span className="flex items-center gap-1">
-            {valor.motivos.map((motivo) => {
-              const { Icono, color, texto } = MOTIVOS[motivo];
-              return (
-                <span key={motivo} title={texto(valor.confianza)} className="cursor-help">
-                  <Icono size={16} aria-hidden="true" className={`shrink-0 ${color}`} />
-                  <span className="sr-only">{texto(valor.confianza)}</span>
-                </span>
-              );
-            })}
-          </span>
+          <BotonConfirmar nombreSiu={nombreSiu} propuesto={valor} onConfirmar={onConfirmar} />
         )}
         <input
           aria-label={`Apellido de ${nombreSiu}`}
@@ -125,5 +128,31 @@ function FilaNombre({
         />
       </span>
     </li>
+  );
+}
+
+function BotonConfirmar({
+  nombreSiu,
+  propuesto: { motivos, confianza },
+  onConfirmar
+}: {
+  nombreSiu: string;
+  propuesto: NombrePropuesto;
+  onConfirmar: () => void;
+}) {
+  const avisos = motivos.map((motivo) => MOTIVOS[motivo].texto(confianza));
+  return (
+    <button
+      type="button"
+      className="boton-secundario bg-amber-50 text-amber-800 [--relieve:var(--color-amber-500)]"
+      title={[...avisos, "Tocá para confirmar el nombre."].join("\n")}
+      aria-label={`Confirmar el nombre de ${nombreSiu}. ${avisos.join(" ")}`}
+      onClick={onConfirmar}
+    >
+      {motivos.map((motivo) => (
+        <Fragment key={motivo}>{MOTIVOS[motivo].indicador(confianza)}</Fragment>
+      ))}
+      <Check size={14} aria-hidden="true" className="shrink-0" />
+    </button>
   );
 }

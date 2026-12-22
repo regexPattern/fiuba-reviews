@@ -13,6 +13,7 @@ import { clavePar } from "./puntuacion";
 import {
   aplicarNombresPropuestos,
   aplicarPuntuacionIa,
+  confirmarNombre,
   deshacerPuntuacionIa,
   DOCENTE_NUEVO,
   editarNombre,
@@ -824,7 +825,7 @@ describe("nombres completos", () => {
     expect(pedidos(estado, "TA301")).toEqual(["perez juan"]);
   });
 
-  it("pone primero los nombres que llegaron con avisos, sin bloquear ni moverlos al corregirlos", () => {
+  it("pone primero los nombres que llegaron con avisos y no da por lista la materia hasta confirmarlos o corregirlos", () => {
     let estado = estadoCon([
       emparejado("GOMEZ ANA", sinNombre(1, "gomez ana")),
       emparejado("PEREZ JUAN", sinNombre(2, "perez juan"))
@@ -838,11 +839,32 @@ describe("nombres completos", () => {
 
     expect(pedidos(estado)).toEqual(["PEREZ JUAN", "GOMEZ ANA"]);
     expect([...materiasConAvisos(estado)]).toEqual(["TA001"]);
+    expect(resumenMateria(estado, "TA001")).toMatchObject({ resueltos: 1, estaLista: false });
+    expect(planificarAplicacion(estado)).toEqual([]);
+
+    for (const revisado of [
+      confirmarNombre(estado, "TA001", "PEREZ JUAN"),
+      editarNombre(estado, "TA001", "PEREZ JUAN", perez)
+    ]) {
+      expect(pedidos(revisado)).toEqual(["PEREZ JUAN", "GOMEZ ANA"]);
+      expect([...materiasConAvisos(revisado)]).toEqual([]);
+      expect(resumenMateria(revisado, "TA001")).toMatchObject({ resueltos: 2, estaLista: true });
+      expect(conOferta(planificarAplicacion(revisado)[0]).nombres).toContainEqual(
+        expect.objectContaining({ nombreSiu: "perez juan", nombre: perez })
+      );
+    }
+  });
+
+  it("exige confirmar los avisos de los que ya no figuran en la oferta", () => {
+    let estado = estadoCon([], { ausentes: [sinNombre(1, "perez juan")] });
+    estado = aplicarNombresPropuestos(estado, "TA001", {
+      "perez juan": { nombre: perez, confianza: null, motivos: ["por-regla"] }
+    });
+    expect(resumenMateria(estado, "TA001")?.estaLista).toBe(false);
+    expect(materiasRevisadas(estado).has("TA001")).toBe(false);
+
+    estado = confirmarNombre(estado, "TA001", "perez juan");
     expect(resumenMateria(estado, "TA001")?.estaLista).toBe(true);
-
-    estado = editarNombre(estado, "TA001", "PEREZ JUAN", perez);
-
-    expect(pedidos(estado)).toEqual(["PEREZ JUAN", "GOMEZ ANA"]);
-    expect([...materiasConAvisos(estado)]).toEqual([]);
+    expect(materiasRevisadas(estado).has("TA001")).toBe(true);
   });
 });
