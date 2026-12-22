@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizarNombre } from "./nombres";
+import { CONECTORES_APELLIDOS, normalizarNombre } from "./nombres";
 
 const MAX_MENCIONES = 3;
 const MAX_LARGO_MENCION = 300;
@@ -45,7 +45,7 @@ export type ContextoDocente = {
 function palabras(texto: string) {
   return normalizarNombre(texto)
     .split(/[^\p{L}\p{N}]+/u)
-    .filter((p) => p.length >= MIN_LARGO_PALABRA);
+    .filter((p) => p.length >= MIN_LARGO_PALABRA && !CONECTORES_APELLIDOS.has(p));
 }
 
 function palabrasParaResumen(nombreSiu: string, nombreCorto: string) {

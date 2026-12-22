@@ -192,6 +192,12 @@ describe("resumirMenciones", () => {
     ]);
   });
 
+  it("no toma como mención un conector del apellido", () => {
+    expect(
+      resumirMenciones("DEL VALLE ANA", "Valle", [{ contenido: "Lo mejor del cuatrimestre" }])
+    ).toEqual([]);
+  });
+
   it("devuelve vacío si el nombre corto ya tiene todas las palabras del SIU", () => {
     expect(
       resumirMenciones("SOSA MARINA", "Sosa Marina", [{ contenido: "Marina es genial" }])
