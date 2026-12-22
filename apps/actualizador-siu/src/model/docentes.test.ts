@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ausentesSinNombre,
   cambiosDeRol,
   emparejarDocentes,
   razonesCandidato,
@@ -414,5 +415,43 @@ describe("cambiosDeRol", () => {
       [conRol(registrado("d1", "Sosa", "SOSA MARINA"), "ayudante")]
     );
     expect(cambiosDeRol(docentes)).toEqual([]);
+  });
+});
+
+describe("ausentesSinNombre", () => {
+  const ausentes = (registrados: DocenteRegistrado[], ...nombresSiu: string[]) => {
+    const emparejados = emparejarDocentes(
+      "CB001",
+      nombresSiu.map((n) => siu(n)),
+      registrados
+    );
+    return ausentesSinNombre("CB001", emparejados, registrados).map((d) => d.codigo);
+  };
+
+  it("trae a los docentes vinculados de la materia que ya no figuran en la oferta", () => {
+    const registrados = [
+      registrado("ofertado", "Pérez", "perez juan"),
+      registrado("recortado", "Gómez", "gomez ana mar"),
+      registrado("ausente", "Díaz", "diaz luis"),
+      registrado("sin vínculo", "Silva"),
+      registrado("de equivalencia", "Ruiz", "ruiz sofia", "6101")
+    ];
+
+    expect(ausentes(registrados, "PEREZ JUAN", "GOMEZ ANA MARIA")).toEqual(["ausente"]);
+  });
+
+  it("deja afuera a los que ya tienen apellido y nombre", () => {
+    const conNombre = (codigo: string, nombreSiu: string, apellidos: string, nombres: string) => ({
+      ...registrado(codigo, apellidos, nombreSiu),
+      nombreCompleto: { apellidos, nombres }
+    });
+
+    expect(
+      ausentes([
+        conNombre("completo", "diaz luis", "Díaz", "Luis"),
+        conNombre("sin nombre", "silva ana", "Silva", ""),
+        conNombre("de una palabra", "zoppi", "Zoppi", "")
+      ])
+    ).toEqual(["sin nombre"]);
   });
 });

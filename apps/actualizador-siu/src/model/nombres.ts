@@ -33,6 +33,13 @@ export function normalizarNombre(nombre: string) {
     .toLocaleUpperCase("es");
 }
 
+export function esNombreCompleto(nombreSiu: string, nombre: NombreGenerado | undefined) {
+  if (!nombre?.apellidos.trim()) {
+    return false;
+  }
+  return nombre.nombres.trim().length > 0 || !/\s/.test(nombreSiu.trim());
+}
+
 export function partesPorDefecto(nombreSiu: string): { apellidos: string; nombres: string } {
   const palabras = nombreSiu.trim().split(/\s+/).filter(Boolean);
   const normalizadas = palabras.map(normalizarNombre);

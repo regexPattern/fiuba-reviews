@@ -1,12 +1,18 @@
 import type { Docente } from "@fiuba-reviews/parser-siu";
 import { resumirMenciones } from "@/model/menciones";
-import { CONECTORES_APELLIDOS, normalizarNombre } from "@/model/nombres";
+import {
+  CONECTORES_APELLIDOS,
+  esNombreCompleto,
+  normalizarNombre,
+  type NombreGenerado
+} from "@/model/nombres";
 import { rolPrincipal, type Rol } from "@/model/roles";
 
 export type DocenteRegistrado = {
   codigo: string;
   nombre: string;
   nombreSiu: string | null;
+  nombreCompleto?: NombreGenerado;
   codigoMateria: string;
   rol?: Rol | null;
   estaCopiado?: boolean;
@@ -16,6 +22,8 @@ export type DocenteRegistrado = {
     calificaciones: number;
   };
 };
+
+export type DocenteVinculado = DocenteRegistrado & { nombreSiu: string };
 
 export type Candidato = DocenteRegistrado & {
   puntaje: number;
@@ -99,6 +107,23 @@ export function emparejarDocentes(
   return clasificados.map((d) =>
     d.estado === "nuevo" ? { ...d, candidatos: buscarCandidatos(d, disponibles, contexto) } : d
   );
+}
+
+export function leFaltaNombre(docente: DocenteRegistrado): docente is DocenteVinculado {
+  return !!docente.nombreSiu && !esNombreCompleto(docente.nombreSiu, docente.nombreCompleto);
+}
+
+export function ausentesSinNombre(
+  codigoMateria: string,
+  emparejados: DocenteEmparejado[],
+  registrados: DocenteRegistrado[]
+): DocenteVinculado[] {
+  const ofertados = new Set(
+    emparejados.map((d) => (d.estado === "registrado" ? d.docente.codigo : d.anterior?.codigo))
+  );
+  return registrados
+    .filter((d) => d.codigoMateria === codigoMateria && !ofertados.has(d.codigo))
+    .filter(leFaltaNombre);
 }
 
 export function razonesCandidato(

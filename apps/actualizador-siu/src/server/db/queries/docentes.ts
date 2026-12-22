@@ -1,11 +1,20 @@
 import "server-only";
 import type { DocenteRegistrado } from "@/model/docentes";
-import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { seleccionarComentarios, type ContextoDocente } from "@/model/menciones";
 import { formatearCuatrimestre } from "@/model/ofertas";
 import { rolPrincipal } from "@/model/roles";
 import { db, schema } from "@/server/db";
+
+type ColumnasNombre = { nombres: string | null; apellidos: string | null };
+
+function conNombreCompleto<T extends ColumnasNombre>({ nombres, apellidos, ...docente }: T) {
+  return {
+    ...docente,
+    nombreCompleto: apellidos ? { nombres: nombres ?? "", apellidos } : undefined
+  };
+}
 
 export async function getDocentesRegistrados(
   codigos: string[],
@@ -21,6 +30,8 @@ export async function getDocentesRegistrados(
       codigo: schema.docente.codigo,
       nombre: schema.docente.nombre,
       nombreSiu: schema.docente.nombreSiu,
+      nombres: schema.docente.nombres,
+      apellidos: schema.docente.apellidos,
       codigoMateria: schema.docente.codigoMateria
     })
     .from(schema.docente)
@@ -63,7 +74,8 @@ export async function getDocentesRegistrados(
   const roles = await getRolesDocentes([...new Set(filas.map((f) => f.codigo))], conexion);
 
   const vistos = new Set<string>();
-  for (const { materia, ...registrado } of filas) {
+  for (const { materia, ...fila } of filas) {
+    const registrado = conNombreCompleto(fila);
     for (const destino of [registrado.codigoMateria, materia]) {
       const clave = `${destino}\n${registrado.codigo}`;
       const lista = destino ? porMateria.get(destino) : undefined;
@@ -80,6 +92,26 @@ export async function getDocentesRegistrados(
     }
   }
   return porMateria;
+}
+
+export async function getDocentesVinculados(conexion: Pick<typeof db, "select"> = db) {
+  const filas = await conexion
+    .select({
+      materia: { codigo: schema.materia.codigo, nombre: schema.materia.nombre },
+      docente: {
+        codigo: schema.docente.codigo,
+        nombre: schema.docente.nombre,
+        nombreSiu: schema.docente.nombreSiu,
+        nombres: schema.docente.nombres,
+        apellidos: schema.docente.apellidos,
+        codigoMateria: schema.docente.codigoMateria
+      }
+    })
+    .from(schema.docente)
+    .innerJoin(schema.materia, eq(schema.materia.codigo, schema.docente.codigoMateria))
+    .where(isNotNull(schema.docente.nombreSiu))
+    .orderBy(asc(schema.docente.nombreSiu));
+  return filas.map(({ materia, docente }) => ({ materia, docente: conNombreCompleto(docente) }));
 }
 
 async function getRolesDocentes(codigos: string[], conexion: Pick<typeof db, "select">) {
