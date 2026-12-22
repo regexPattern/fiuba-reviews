@@ -103,6 +103,24 @@ describe("generarNombres", () => {
     });
   });
 
+  it("le pide al modelo en mayúsculas los nombres del SIU que la base guarda en minúscula", async () => {
+    const decidirPartes = vi.fn<DecisorPartes>(eligiendo("PEREZ", "MARIA", 0.95));
+
+    const nombres = await generarNombres(["perez maria laura"], {
+      decidirPartes,
+      formatear: conAcentos
+    });
+
+    expect(decidirPartes.mock.calls[0]?.[0][0]?.nombreSiu).toBe("PEREZ MARIA LAURA");
+    expect(nombres).toEqual({
+      "perez maria laura": {
+        nombre: { apellidos: "Pérez", nombres: "María" },
+        confianza: expect.closeTo(0.9025),
+        motivos: []
+      }
+    });
+  });
+
   it("marca como dudoso cuando la confianza combinada queda por debajo del umbral", async () => {
     const nombres = await generarNombres(["PEREZ GOMEZ MARIA LAURA"], {
       decidirPartes: eligiendo("PEREZ", "MARIA", 0.8),

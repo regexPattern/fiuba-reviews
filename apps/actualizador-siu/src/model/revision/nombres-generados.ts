@@ -124,7 +124,8 @@ export async function generarNombres(
   nombresSiu: string[],
   { decidirPartes, formatear }: { decidirPartes: DecisorPartes; formatear: Formateador }
 ): Promise<Record<string, NombrePropuesto>> {
-  const ambiguos = nombresSiu.filter((n) => opcionesApellido(n).length > 1);
+  const enMayusculas = nombresSiu.map((n) => n.toLocaleUpperCase("es"));
+  const ambiguos = enMayusculas.filter((n) => opcionesApellido(n).length > 1);
   const probabilidades = ambiguos.length
     ? await decidirPartes(
         ambiguos.map((nombreSiu) => ({
@@ -136,7 +137,7 @@ export async function generarNombres(
     : [];
   const probabilidadesPorNombre = new Map(ambiguos.map((n, i) => [n, probabilidades[i]]));
 
-  const elegidos = nombresSiu.map((n) => elegirPartes(n, probabilidadesPorNombre.get(n)));
+  const elegidos = enMayusculas.map((n) => elegirPartes(n, probabilidadesPorNombre.get(n)));
   const formateados = await formatear(elegidos.map((e) => e.partes)).catch(() =>
     elegidos.map(() => null)
   );
