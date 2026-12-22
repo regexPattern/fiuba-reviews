@@ -194,6 +194,42 @@ describe("emparejarDocentes", () => {
     });
   });
 
+  it("suma el respaldo de las menciones en comentarios antes de limitar la lista", () => {
+    const comentarios = new Map([
+      ["4", [{ contenido: "Pérez explica bien" }]],
+      ["5", [{ contenido: "Ana explica bien" }, { contenido: "Muy buena Ana" }]]
+    ]);
+    const d = comoNuevo(
+      emparejarDocentes(
+        "CB001",
+        [siu("PEREZ ANA")],
+        Array.from({ length: 6 }, (_, i) => registrado(String(i), "Pérez")),
+        [],
+        new Map(),
+        comentarios
+      )[0]
+    );
+    expect(d.candidatos[0]).toMatchObject({
+      codigo: "5",
+      puntaje: 0.9,
+      menciones: ["Ana explica bien", "Muy buena Ana"],
+      desglose: { bonoMenciones: 0.15 }
+    });
+    expect(d.candidatos.slice(1).every((c) => c.desglose.bonoMenciones === 0)).toBe(true);
+  });
+
+  it("no propone a un docente solo porque sus comentarios mencionan el nombre", () => {
+    const [docente] = emparejarDocentes(
+      "CB001",
+      [siu("PEREZ ANA")],
+      [registrado("d1", "Wu")],
+      [],
+      new Map(),
+      new Map([["d1", [{ contenido: "Ana explica bien" }]]])
+    );
+    expect(comoNuevo(docente).candidatos).toEqual([]);
+  });
+
   it("junta los docentes repetidos entre cátedras y se queda con el rol de mayor prioridad", () => {
     const docentes = emparejarDocentes(
       "CB001",

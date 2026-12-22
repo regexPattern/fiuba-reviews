@@ -93,6 +93,11 @@ const ICONOS_RAZON = {
 
 const porcentaje = (valor: number) => `${Math.round(valor * 100)}%`;
 
+function puntosBono(bono: number) {
+  const puntos = Math.round(bono * 100);
+  return `${puntos > 0 ? "+" : ""}${puntos} puntos`;
+}
+
 const CLASES_PILL =
   "inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-sm text-stone-700";
 
@@ -100,7 +105,6 @@ function Puntaje({ candidato }: { candidato: Candidato }) {
   const idDesglose = useId();
   const { puntaje, desglose } = candidato;
   const total = porcentaje(puntaje);
-  const bono = Math.round(desglose.bonoColegas * 100);
 
   return (
     <Tooltip.Root>
@@ -123,7 +127,8 @@ function Puntaje({ candidato }: { candidato: Candidato }) {
             <dl className="space-y-1">
               <Senal etiqueta="Parecido del nombre" valor={porcentaje(desglose.trigramas)} />
               <Senal etiqueta="Palabras en común" valor={porcentaje(desglose.cobertura)} />
-              <Senal etiqueta="Bono por colegas" valor={`${bono > 0 ? "+" : ""}${bono} puntos`} />
+              <Senal etiqueta="Bono por colegas" valor={puntosBono(desglose.bonoColegas)} />
+              <Senal etiqueta="Bono por menciones" valor={puntosBono(desglose.bonoMenciones)} />
             </dl>
           </Tooltip.Popup>
         </Tooltip.Positioner>

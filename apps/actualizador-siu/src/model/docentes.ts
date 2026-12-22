@@ -1,4 +1,5 @@
 import type { Docente } from "@fiuba-reviews/parser-siu";
+import { resumirMenciones } from "@/model/menciones";
 import { CONECTORES_APELLIDOS, normalizarNombre } from "@/model/nombres";
 import { rolPrincipal, type Rol } from "@/model/roles";
 
@@ -22,6 +23,7 @@ export type Candidato = DocenteRegistrado & {
     trigramas: number;
     cobertura: number;
     bonoColegas: number;
+    bonoMenciones: number;
   };
   probabilidad?: number;
   menciones?: string[];
@@ -61,13 +63,15 @@ type DocenteSiu = { nombreSiu: string; rolesSiu: string[] };
 
 type VinculoPropio = { docente: DocenteRegistrado; clave: string };
 
-type ContextoCatedras = {
+type ContextoCandidatos = {
   catedras: { docentes: { nombre: string }[] }[];
   docentes: DocenteEmparejado[];
   colegasPorDocente: ReadonlyMap<string, Colega[]>;
+  comentariosPorDocente: ReadonlyMap<string, { contenido: string }[]>;
 };
 
 const BONO_COLEGAS = 0.15;
+const BONO_MENCIONES = 0.15;
 const MIN_PUNTAJE_CANDIDATO = 0.3;
 const MAX_CANDIDATOS = 5;
 
@@ -76,7 +80,8 @@ export function emparejarDocentes(
   docentesSiu: Docente[],
   registrados: DocenteRegistrado[],
   catedras: { docentes: { nombre: string }[] }[] = [],
-  colegasPorDocente: ReadonlyMap<string, Colega[]> = new Map()
+  colegasPorDocente: ReadonlyMap<string, Colega[]> = new Map(),
+  comentariosPorDocente: ReadonlyMap<string, { contenido: string }[]> = new Map()
 ): DocenteEmparejado[] {
   const entrantes = agruparPorNombre(docentesSiu);
   const anteriores = vincularAnteriores(entrantes, vinculosPropios(codigoMateria, registrados));
@@ -85,7 +90,12 @@ export function emparejarDocentes(
   );
 
   const disponibles = docentesDisponibles(codigoMateria, registrados);
-  const contexto = { catedras, docentes: clasificados, colegasPorDocente };
+  const contexto = {
+    catedras,
+    docentes: clasificados,
+    colegasPorDocente,
+    comentariosPorDocente
+  };
   return clasificados.map((d) =>
     d.estado === "nuevo" ? { ...d, candidatos: buscarCandidatos(d, disponibles, contexto) } : d
   );
@@ -274,7 +284,7 @@ function docentesDisponibles(
 function buscarCandidatos(
   nuevo: DocenteNuevo,
   disponibles: DocenteRegistrado[],
-  contexto: ContextoCatedras
+  contexto: ContextoCandidatos
 ): Candidato[] {
   const ordenados = disponibles
     .flatMap((docente) => {
@@ -293,7 +303,7 @@ function buscarCandidatos(
 function puntuarCandidato(
   nuevo: DocenteNuevo,
   docente: DocenteRegistrado,
-  { catedras, docentes, colegasPorDocente }: ContextoCatedras
+  { catedras, docentes, colegasPorDocente, comentariosPorDocente }: ContextoCandidatos
 ): Candidato | null {
   const { comunes, cobertura } = coberturaPalabras(nuevo.nombreSiu, docente.nombre);
   const trigramas = puntuarNombres(nuevo.nombreSiu, docente.nombre);
@@ -306,12 +316,19 @@ function puntuarCandidato(
     docentes,
     colegasPorDocente.get(docente.codigo) ?? []
   );
+  const menciones = resumirMenciones(
+    nuevo.nombreSiu,
+    docente.nombre,
+    comentariosPorDocente.get(docente.codigo) ?? []
+  );
   const bonoColegas = colegas.length ? BONO_COLEGAS : 0;
+  const bonoMenciones = menciones.length ? BONO_MENCIONES : 0;
   return {
     ...docente,
-    puntaje: Math.min(1, (trigramas + cobertura) / 2 + bonoColegas),
-    desglose: { trigramas, cobertura, bonoColegas },
-    colegas
+    puntaje: Math.min(1, (trigramas + cobertura) / 2 + bonoColegas + bonoMenciones),
+    desglose: { trigramas, cobertura, bonoColegas, bonoMenciones },
+    colegas,
+    menciones
   };
 }
 
@@ -326,7 +343,7 @@ function recortarConAnterior(ordenados: Candidato[], anterior?: DocenteRegistrad
 
 function buscarColegas(
   nombreSiu: string,
-  catedras: ContextoCatedras["catedras"],
+  catedras: ContextoCandidatos["catedras"],
   docentes: DocenteEmparejado[],
   colegasBase: Colega[]
 ): string[] {

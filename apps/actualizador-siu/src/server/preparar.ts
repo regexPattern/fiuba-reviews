@@ -6,7 +6,6 @@ import {
   type SincronizacionCodigos
 } from "@/model/codigos";
 import { emparejarDocentes, type DocenteEmparejado } from "@/model/docentes";
-import { resumirMenciones } from "@/model/menciones";
 import { formatearCuatrimestre, type MateriaOfertada } from "@/model/ofertas";
 import {
   consolidarOfertas,
@@ -184,10 +183,11 @@ async function emparejarMaterias(
     unicos(materias.flatMap((m) => materiasBuscadas(m.codigo))),
     tx
   );
-  const colegas = await getColegasDocentes(
-    unicos([...docentesRegistrados.values()].flat().map((d) => d.codigo)),
-    tx
-  );
+  const codigosRegistrados = unicos([...docentesRegistrados.values()].flat().map((d) => d.codigo));
+  const [colegas, comentarios] = await Promise.all([
+    getColegasDocentes(codigosRegistrados, tx),
+    getComentariosDocentes(codigosRegistrados, tx)
+  ]);
 
   const emparejadas = materias.map((materia) => {
     const { codigo, nombre, cuatrimestre, carreras, catedras, resolucion } = materia;
@@ -207,7 +207,8 @@ async function emparejarMaterias(
             docentesSiu,
             docentesRegistrados.get(materiaBuscada) ?? [],
             catedras,
-            colegas
+            colegas,
+            comentarios
           )
         ])
       )
@@ -219,27 +220,17 @@ async function emparejarMaterias(
       .flat()
       .filter((d): d is DocenteNuevo => d.estado === "nuevo")
   );
-  const [comentarios, recibidos] = await Promise.all([
-    getComentariosDocentes(
-      unicos(docentesNuevos.flatMap((d) => d.candidatos.map((c) => c.codigo))),
-      tx
-    ),
-    getRecibidoDesdeVinculo(
-      unicos(docentesNuevos.flatMap((d) => (d.anterior ? [d.anterior.codigo] : []))),
-      tx
-    )
-  ]);
+  const recibidos = await getRecibidoDesdeVinculo(
+    unicos(docentesNuevos.flatMap((d) => (d.anterior ? [d.anterior.codigo] : []))),
+    tx
+  );
 
   const contextualizar = (d: DocenteNuevo): DocenteNuevo => ({
     ...d,
     anterior: d.anterior && {
       ...d.anterior,
       recibidoDesdeVinculo: recibidos.get(d.anterior.codigo)
-    },
-    candidatos: d.candidatos.map((c) => ({
-      ...c,
-      menciones: resumirMenciones(d.nombreSiu, c.nombre, comentarios.get(c.codigo) ?? [])
-    }))
+    }
   });
 
   return emparejadas.map((materia) => ({

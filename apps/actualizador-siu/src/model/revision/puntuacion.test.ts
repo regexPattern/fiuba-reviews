@@ -15,7 +15,7 @@ function candidato(codigo: string, codigoMateria = "CB001"): Candidato {
     nombreSiu: null,
     codigoMateria,
     puntaje: 1,
-    desglose: { trigramas: 1, cobertura: 0, bonoColegas: 0 }
+    desglose: { trigramas: 1, cobertura: 0, bonoColegas: 0, bonoMenciones: 0 }
   };
 }
 

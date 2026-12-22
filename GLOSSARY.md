@@ -139,6 +139,9 @@ _Evitar_: sugerencia, match
 **Colegas en común**:
 Docentes que comparten una **Cátedra** con el **Nombre SIU** en la **Oferta** y que también figuran junto al **Candidato** en cátedras registradas en la base, sean activas o históricas.
 
+**Mención**:
+Aparición en un **Comentario** de un **Candidato** de alguna palabra del **Nombre SIU**, o de su diminutivo. Suma al puntaje del candidato solo si esa palabra no está en su **Nombre corto**.
+
 **Alta**:
 Registro de un docente o materia nuevos, cuando ninguno existente les corresponde.
 _Evitar_: creación, inserción

@@ -45,7 +45,7 @@ function candidato(
   return {
     ...docente,
     puntaje,
-    desglose: { trigramas, cobertura: 1, bonoColegas: 0 }
+    desglose: { trigramas, cobertura: 1, bonoColegas: 0, bonoMenciones: 0 }
   };
 }
 
