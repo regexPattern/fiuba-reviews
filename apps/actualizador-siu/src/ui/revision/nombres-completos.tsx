@@ -1,5 +1,6 @@
 import type { NombreGenerado } from "@/model/nombres";
-import type { MotivoRevision, NombrePropuesto } from "@/model/revision/nombres-generados";
+import type { MotivoRevision } from "@/model/revision/nombres-generados";
+import type { NombreCompletoPedido } from "@/model/revision/revision";
 import { HelpCircle, Ruler, SpellCheck } from "@withicons/react/duo";
 import { ChevronRight, Sparkles } from "@withicons/react/line";
 import { TextoAlternado } from "@/ui/shared/texto-alternado";
@@ -57,22 +58,20 @@ export function BotonGenerarNombres({
   );
 }
 
-export function NombresNuevos({
-  nombresSiu,
+export function NombresCompletos({
   nombres,
   onCambiar
 }: {
-  nombresSiu: string[];
-  nombres: Readonly<Record<string, NombrePropuesto>>;
+  nombres: NombreCompletoPedido[];
   onCambiar: (nombreSiu: string, nombre: NombreGenerado) => void;
 }) {
   return (
     <ul className="space-y-3">
-      {nombresSiu.map((nombreSiu) => (
+      {nombres.map(({ nombreSiu, propuesto }) => (
         <FilaNombre
           key={nombreSiu}
           nombreSiu={nombreSiu}
-          valor={nombres[nombreSiu]}
+          valor={propuesto}
           onCambiar={(nombre) => onCambiar(nombreSiu, nombre)}
         />
       ))}
@@ -86,7 +85,7 @@ function FilaNombre({
   onCambiar
 }: {
   nombreSiu: string;
-  valor: NombrePropuesto | undefined;
+  valor: NombreCompletoPedido["propuesto"];
   onCambiar: (nombre: NombreGenerado) => void;
 }) {
   const nombre = valor?.nombre ?? { apellidos: "", nombres: "" };
@@ -94,7 +93,7 @@ function FilaNombre({
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <div className="flex min-w-0 items-center gap-2">
         <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
-        <span className="text-base tracking-tight text-stone-900">{nombreSiu}</span>
+        <span className="text-base tracking-tight text-stone-900 uppercase">{nombreSiu}</span>
       </div>
       <span className="ml-auto flex items-center gap-2">
         {valor && valor.motivos.length > 0 && (

@@ -3,9 +3,11 @@ import type { ReactNode } from "react";
 import { CheckCircle } from "@withicons/react/line";
 
 export function ResumenPreparacion({
-  estadisticas
+  estadisticas,
+  soloNombres
 }: {
   estadisticas: Preparacion["estadisticas"];
+  soloNombres: number;
 }) {
   const { ofertasEnUso, sinMateriasEnUso, materias, catedras, docentes } = estadisticas;
 
@@ -18,6 +20,15 @@ export function ResumenPreparacion({
         </Indicador>
       )}
       <Indicador>{contar(materias, "materia para revisar", "materias para revisar")}</Indicador>
+      {soloNombres > 0 && (
+        <Indicador>
+          {contar(
+            soloNombres,
+            "materia que no está en ninguna oferta y tiene nombres de docentes para completar",
+            "materias que no están en ninguna oferta y tienen nombres de docentes para completar"
+          )}
+        </Indicador>
+      )}
       <Indicador>
         {contar(catedras, "cátedra agrupada", "cátedras agrupadas")} y{" "}
         {contar(docentes, "docente distinto encontrado", "docentes distintos encontrados")}

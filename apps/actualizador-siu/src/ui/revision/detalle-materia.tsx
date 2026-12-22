@@ -4,6 +4,7 @@ import type {
   CatedraEnRevision,
   DocentePendiente,
   IntegranteCatedra,
+  MateriaConOferta,
   ResumenMateria
 } from "@/model/revision/revision";
 import type { ReactNode } from "react";
@@ -28,7 +29,7 @@ import { ICONOS_RESOLUCION } from "@/ui/shared/iconos-resolucion";
 import { Progreso } from "@/ui/shared/progreso";
 import { TextoAlternado } from "@/ui/shared/texto-alternado";
 import { ContextoDocentes } from "./contexto-docentes";
-import { BotonGenerarNombres, NombresNuevos } from "./nombres-nuevos";
+import { BotonGenerarNombres, NombresCompletos } from "./nombres-completos";
 import { describirTransferencia, ReasignarDocente } from "./reasignar-docente";
 import { SelectorDocente } from "./selector-docente";
 
@@ -73,9 +74,8 @@ export function DetalleMateria({
   onGenerarNombres: (nombresSiu: string[]) => void;
   onCambiarNombre: (nombreSiu: string, nombre: NombreGenerado) => void;
 }) {
-  const { materia } = resumen;
-  const IconoResolucion = ICONOS_RESOLUCION[materia.resolucion];
-  const describir = RESOLUCIONES[materia.resolucion];
+  const { materia, nombresCompletos } = resumen;
+  const sinGenerar = nombresCompletos.filter((n) => !n.propuesto).map((n) => n.nombreSiu);
   return (
     <div className="relative -mt-5 -ml-1 min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain pr-5 pb-8 pl-1 md:-ml-6 md:pl-6">
       <header className="sticky top-0 z-10 -mr-5 -ml-1 space-y-3 border-b border-stone-200 bg-linear-to-b from-white to-white/75 pt-5 pr-5 pb-4 pl-1 backdrop-blur-xl md:-ml-6 md:pl-6">
@@ -117,20 +117,14 @@ export function DetalleMateria({
             </span>
           )}
         </div>
-        <p className="flex flex-wrap items-center gap-2">
-          <span className={`${CLASES_PILL} border-stone-200 bg-stone-50 font-mono text-stone-700`}>
-            <CalendarDays size={14} aria-hidden="true" className="shrink-0 text-stone-500" />
-            {formatearCuatrimestre(materia.cuatrimestre)}
-          </span>
-          <span
-            className={`${CLASES_PILL} border-stone-200 bg-stone-50 text-stone-700`}
-            title={materia.carreras.join("\n")}
-          >
-            <IconoResolucion size={14} aria-hidden="true" className="shrink-0 text-stone-500" />
-            {describir(materia.carreras.length)}
-            {materia.carreras.length === 1 && <span>{materia.carreras[0]}</span>}
-          </span>
-        </p>
+        {materia.tipo === "solo-nombres" ? (
+          <p className="flex items-start gap-2 rounded-md border-[1.5px] border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            <AlertTriangle size={18} aria-hidden="true" className="mt-px shrink-0" />
+            No está en ninguna oferta. Solo falta completar los nombres de sus docentes.
+          </p>
+        ) : (
+          <EtiquetasOferta materia={materia} />
+        )}
       </header>
 
       <div className="space-y-10 pt-6">
@@ -195,47 +189,71 @@ export function DetalleMateria({
           </Seccion>
         )}
 
-        {resumen.altas.length > 0 && (
+        {nombresCompletos.length > 0 && (
           <Seccion
-            titulo="Docentes nuevos"
-            contador={<Progreso resueltos={resumen.altasConNombre} total={resumen.altas.length} />}
+            titulo="Nombres completos"
+            contador={
+              <Progreso
+                resueltos={nombresCompletos.filter((n) => n.estaCompleto).length}
+                total={nombresCompletos.length}
+              />
+            }
             accion={
               <BotonGenerarNombres
                 estaGenerando={estaGenerando}
-                esCompleto={resumen.altas.every((n) => resumen.nombres[n])}
-                onGenerar={() => onGenerarNombres(resumen.altas.filter((n) => !resumen.nombres[n]))}
+                esCompleto={sinGenerar.length === 0}
+                onGenerar={() => onGenerarNombres(sinGenerar)}
               />
             }
           >
-            <NombresNuevos
-              nombresSiu={resumen.altas}
-              nombres={resumen.nombres}
-              onCambiar={onCambiarNombre}
-            />
+            <NombresCompletos nombres={nombresCompletos} onCambiar={onCambiarNombre} />
           </Seccion>
         )}
 
-        <Seccion
-          titulo="Cátedras activas"
-          contador={
-            <Progreso resueltos={resumen.catedrasResueltas} total={resumen.catedras.length} />
-          }
-        >
-          {resumen.catedras.length === 0 ? (
-            <p className="text-sm text-stone-500">No tiene comisiones de cursada con docentes.</p>
-          ) : (
-            <ul className="space-y-3">
-              {resumen.catedras.map((catedra) => (
-                <FilaCatedra
-                  key={catedra.integrantes.map((i) => i.nombreSiu).join("\n")}
-                  catedra={catedra}
-                />
-              ))}
-            </ul>
-          )}
-        </Seccion>
+        {materia.tipo === "con-oferta" && (
+          <Seccion
+            titulo="Cátedras activas"
+            contador={
+              <Progreso resueltos={resumen.catedrasResueltas} total={resumen.catedras.length} />
+            }
+          >
+            {resumen.catedras.length === 0 ? (
+              <p className="text-sm text-stone-500">No tiene comisiones de cursada con docentes.</p>
+            ) : (
+              <ul className="space-y-3">
+                {resumen.catedras.map((catedra) => (
+                  <FilaCatedra
+                    key={catedra.integrantes.map((i) => i.nombreSiu).join("\n")}
+                    catedra={catedra}
+                  />
+                ))}
+              </ul>
+            )}
+          </Seccion>
+        )}
       </div>
     </div>
+  );
+}
+
+function EtiquetasOferta({ materia }: { materia: MateriaConOferta }) {
+  const IconoResolucion = ICONOS_RESOLUCION[materia.resolucion];
+  const describir = RESOLUCIONES[materia.resolucion];
+  return (
+    <p className="flex flex-wrap items-center gap-2">
+      <span className={`${CLASES_PILL} border-stone-200 bg-stone-50 font-mono text-stone-700`}>
+        <CalendarDays size={14} aria-hidden="true" className="shrink-0 text-stone-500" />
+        {formatearCuatrimestre(materia.cuatrimestre)}
+      </span>
+      <span
+        className={`${CLASES_PILL} border-stone-200 bg-stone-50 text-stone-700`}
+        title={materia.carreras.join("\n")}
+      >
+        <IconoResolucion size={14} aria-hidden="true" className="shrink-0 text-stone-500" />
+        {describir(materia.carreras.length)}
+        {materia.carreras.length === 1 && <span>{materia.carreras[0]}</span>}
+      </span>
+    </p>
   );
 }
 

@@ -1,7 +1,13 @@
+import type { PlanificacionMateria } from "@/model/aplicacion/aplicacion";
 import type { SincronizacionCodigos } from "@/model/codigos";
-import type { Candidato, DocenteEmparejado, DocenteRegistrado } from "@/model/docentes";
+import type {
+  Candidato,
+  DocenteEmparejado,
+  DocenteRegistrado,
+  DocenteVinculado
+} from "@/model/docentes";
 import type { Catedra } from "@/model/ofertas";
-import type { MateriaPreparada } from "@/model/preparacion/preparacion";
+import type { MateriaPreparada, MateriaSoloNombres } from "@/model/preparacion/preparacion";
 import { describe, expect, it } from "vitest";
 import { clavePar } from "./puntuacion";
 import {
@@ -13,6 +19,7 @@ import {
   elegirDocente,
   iniciarRevision,
   marcarReasignacion,
+  materiasConAvisos,
   materiasEnRevision,
   materiasRevisadas,
   planificarAplicacion,
@@ -35,7 +42,17 @@ function registrado(
   codigoMateria = "TA001",
   nombre = `Docente ${n}`
 ): DocenteRegistrado {
-  return { codigo: uuid(n), nombre, nombreSiu, codigoMateria };
+  return {
+    codigo: uuid(n),
+    nombre,
+    nombreSiu,
+    codigoMateria,
+    nombreCompleto: nombreSiu ? { apellidos: "Apellido", nombres: "Nombre" } : undefined
+  };
+}
+
+function sinNombre(n: number, nombreSiu: string, codigoMateria = "TA001"): DocenteVinculado {
+  return { ...registrado(n, nombreSiu, codigoMateria), nombreSiu, nombreCompleto: undefined };
 }
 
 function candidato(
@@ -78,7 +95,8 @@ function materiaPreparada(
   docentesPorCodigo: Record<string, DocenteEmparejado[]>,
   catedras: Catedra[] = [
     { docentes: [{ nombre: "PEREZ JUAN", rol: "Ayudante" }], comisiones: ["Curso 1"], carreras: [] }
-  ]
+  ],
+  ausentes: Record<string, DocenteVinculado[]> = {}
 ): MateriaPreparada {
   return {
     ...materiaBase(codigo),
@@ -86,7 +104,8 @@ function materiaPreparada(
     carreras: ["Ingeniería en Informática"],
     resolucion: "unica",
     catedras,
-    docentes: docentesPorCodigo
+    docentes: docentesPorCodigo,
+    ausentes
   };
 }
 
@@ -113,6 +132,11 @@ function sincronizacion({
 const SIN_DECISIONES: Confirmacion = { decisiones: [], apartarConflictos: false };
 
 const perez = { nombres: "Juan", apellidos: "Pérez" };
+
+function nombreDe(nombreSiu: string) {
+  const [apellidos, nombres] = nombreSiu.split(" ") as [string, string];
+  return { apellidos: `Apellido ${apellidos}`, nombres: `Nombre ${nombres}` };
+}
 
 describe("resolverDecisiones", () => {
   const conPendientes = sincronizacion({
@@ -188,6 +212,7 @@ describe("iniciarRevision", () => {
           materiaPreparada("TA302", { TA302: [nuevo("DE TA302", [])] }),
           materiaPreparada("TA303", { TA303: [nuevo("DE TA303", [])] })
         ],
+        soloNombres: [],
         sincronizacionCodigos: sincronizacion({
           sinRegistrar: ["TA301", "TA302", "TA303"],
           pendientes: ["XX001"]
@@ -206,8 +231,7 @@ describe("iniciarRevision", () => {
     expect(
       materiasEnRevision(estado).map((m) => ({
         codigo: m.codigo,
-        codigoEnBase: m.codigoEnBase,
-        esAlta: m.esAlta,
+        ...(m.tipo === "con-oferta" && { codigoEnBase: m.codigoEnBase, esAlta: m.esAlta }),
         docentes: m.docentes.map((d) => d.nombreSiu)
       }))
     ).toEqual([
@@ -231,6 +255,7 @@ describe("selecciones, transferencias de vínculo y reasignación", () => {
             TA001: [nuevo("PEREZ JUAN", [candidato(anterior), candidato(otro)], anterior)]
           })
         ],
+        soloNombres: [],
         sincronizacionCodigos: sincronizacion()
       },
       SIN_DECISIONES
@@ -272,6 +297,7 @@ describe("puntuación con IA y deshacer", () => {
     return iniciarRevision(
       {
         materias: [materiaPreparada(codigo, { [codigo]: docentes })],
+        soloNombres: [],
         sincronizacionCodigos: sincronizacion()
       },
       SIN_DECISIONES
@@ -449,16 +475,23 @@ describe("consistencia de progreso, nombres nuevos y nombre de cátedra", () => 
             ]
           )
         ],
+        soloNombres: [],
         sincronizacionCodigos: sincronizacion()
       },
       SIN_DECISIONES
     );
   }
 
-  it("un docente nuevo no cuenta como resuelto hasta tener apellido, ni si hay candidato duplicado", () => {
+  const propuesto = (estado: ReturnType<typeof estadoCatedra>) =>
+    resumenMateria(estado, "TA001")!.nombresCompletos.find(
+      (n) => n.nombreSiu === "DE LA FUENTE JUAN"
+    )?.propuesto;
+
+  it("un docente no cuenta como resuelto hasta tener apellido y nombre, ni si hay candidato duplicado", () => {
     let estado = estadoCatedra();
     estado = elegirDocente(estado, "TA001", "DE LA FUENTE JUAN", DOCENTE_NUEVO);
     estado = elegirDocente(estado, "TA001", "PEREZ JUAN", propio.codigo);
+    estado = editarNombre(estado, "TA001", "PEREZ JUAN", perez);
 
     let resumen = resumenMateria(estado, "TA001")!;
     expect(resumen.resueltos).toBe(2);
@@ -480,9 +513,7 @@ describe("consistencia de progreso, nombres nuevos y nombre de cátedra", () => 
         motivos: ["dudoso"]
       }
     });
-    expect(resumenMateria(estado, "TA001")?.nombres["DE LA FUENTE JUAN"]?.nombre.apellidos).toBe(
-      "   "
-    );
+    expect(propuesto(estado)?.nombre.apellidos).toBe("   ");
 
     estado = editarNombre(estado, "TA001", "DE LA FUENTE JUAN", {
       apellidos: "De la Fuente",
@@ -493,7 +524,7 @@ describe("consistencia de progreso, nombres nuevos y nombre de cátedra", () => 
     expect(resumen.estaLista).toBe(true);
     expect(materiasRevisadas(estado).has("TA001")).toBe(true);
     expect(resumen.catedrasResueltas).toBe(1);
-    expect(resumen.nombres["DE LA FUENTE JUAN"]).toEqual({
+    expect(propuesto(estado)).toEqual({
       nombre: { apellidos: "De la Fuente", nombres: "Juan" },
       confianza: null,
       motivos: []
@@ -523,6 +554,13 @@ describe("consistencia de progreso, nombres nuevos y nombre de cátedra", () => 
   });
 });
 
+function conOferta(planificacion: PlanificacionMateria | undefined) {
+  if (planificacion?.tipo !== "con-oferta") {
+    throw new Error("Se esperaba la planificación de una materia con oferta");
+  }
+  return planificacion;
+}
+
 describe("planificarAplicacion", () => {
   it("planifica mantener, revincular, vincular, copiar, alta, desvinculo y omite materias incompletas", () => {
     const gomez = registrado(1, "GOMEZ ANA", "TA001");
@@ -550,6 +588,7 @@ describe("planificarAplicacion", () => {
           materiaPreparada("TA003", { TA003: [] }),
           materiaPreparada("TA004", { TA004: [nuevo("PENDIENTE UNO", [])] })
         ],
+        soloNombres: [],
         sincronizacionCodigos: sincronizacion({
           sinRegistrar: ["TA002", "TA003"],
           pendientes: ["XX001"]
@@ -571,36 +610,44 @@ describe("planificarAplicacion", () => {
     estado = elegirDocente(estado, "TA001", "PEREZ JUAN", DOCENTE_NUEVO);
     estado = editarNombre(estado, "TA001", "PEREZ JUAN", perez);
 
+    for (const nombreSiu of ["DIAZ MARIA", "LOPEZ LUIS", "SILVA CARLOS"]) {
+      estado = editarNombre(estado, "TA001", nombreSiu, nombreDe(nombreSiu));
+    }
+
     estado = elegirDocente(estado, "TA002", "RUIZ SOFIA", deNoIdentificada.codigo);
+    estado = editarNombre(estado, "TA002", "RUIZ SOFIA", nombreDe("RUIZ SOFIA"));
 
     const planificaciones = planificarAplicacion(estado);
 
     expect(planificaciones.map((p) => p.codigo)).toEqual(["TA001", "TA002", "TA003"]);
-    expect(planificaciones[0]?.docentes).toEqual([
+    expect(conOferta(planificaciones[0]).docentes).toEqual([
       { tipo: "mantener", nombreSiu: "GOMEZ ANA", codigo: gomez.codigo },
       {
         tipo: "revincular",
         nombreSiu: "DIAZ MARIA",
         codigo: recortado.codigo,
-        nombreSiuAnterior: "DIAZ M"
+        nombreSiuAnterior: "DIAZ M",
+        nombre: nombreDe("DIAZ MARIA")
       },
       {
         tipo: "vincular",
         nombreSiu: "LOPEZ LUIS",
         codigo: propio.codigo,
+        nombre: nombreDe("LOPEZ LUIS"),
         desvinculo: { codigo: equivocado.codigo, nombreSiu: "LOPEZ LUIS", mover: true }
       },
       {
         tipo: "copiar",
         nombreSiu: "SILVA CARLOS",
         codigo: deEquivalencia.codigo,
+        nombre: nombreDe("SILVA CARLOS"),
         desvinculo: undefined
       },
       { tipo: "alta", nombreSiu: "PEREZ JUAN", nombre: perez, desvinculo: undefined }
     ]);
 
     const sinMover = marcarReasignacion(estado, "TA001", "LOPEZ LUIS", false);
-    expect(planificarAplicacion(sinMover)[0]?.docentes[2]).toMatchObject({
+    expect(conOferta(planificarAplicacion(sinMover)[0]).docentes[2]).toMatchObject({
       tipo: "vincular",
       desvinculo: { codigo: equivocado.codigo, nombreSiu: "LOPEZ LUIS", mover: false }
     });
@@ -618,5 +665,184 @@ describe("planificarAplicacion", () => {
       esAlta: true,
       docentes: []
     });
+  });
+});
+
+describe("nombres completos", () => {
+  function estadoCon(
+    docentes: DocenteEmparejado[],
+    {
+      ausentes = [],
+      soloNombres = []
+    }: { ausentes?: DocenteVinculado[]; soloNombres?: MateriaSoloNombres[] } = {}
+  ) {
+    return iniciarRevision(
+      {
+        materias: [materiaPreparada("TA001", { TA001: docentes }, undefined, { TA001: ausentes })],
+        soloNombres,
+        sincronizacionCodigos: sincronizacion()
+      },
+      SIN_DECISIONES
+    );
+  }
+
+  const pedidos = (estado: ReturnType<typeof estadoCon>, codigo = "TA001") =>
+    resumenMateria(estado, codigo)!.nombresCompletos.map((n) => n.nombreSiu);
+
+  it("pide el nombre de un docente registrado que no lo tiene y lo planifica aparte del vínculo", () => {
+    const perezSinNombre = sinNombre(1, "perez juan");
+    let estado = estadoCon([
+      emparejado("PEREZ JUAN", perezSinNombre),
+      emparejado("GOMEZ ANA", registrado(2, "gomez ana"))
+    ]);
+
+    expect(pedidos(estado)).toEqual(["PEREZ JUAN"]);
+    expect(resumenMateria(estado, "TA001")).toMatchObject({ resueltos: 1, estaLista: false });
+
+    estado = editarNombre(estado, "TA001", "PEREZ JUAN", perez);
+
+    expect(resumenMateria(estado, "TA001")).toMatchObject({ resueltos: 2, estaLista: true });
+    expect(conOferta(planificarAplicacion(estado)[0])).toMatchObject({
+      docentes: [{ tipo: "mantener" }, { tipo: "mantener" }],
+      nombres: [{ codigo: perezSinNombre.codigo, nombreSiu: "perez juan", nombre: perez }]
+    });
+  });
+
+  it("pide el nombre de un docente sin vincular recién cuando se elige con quién vincularlo", () => {
+    const yaVinculado = registrado(1, "OTRO NOMBRE");
+    let estado = estadoCon([nuevo("PEREZ JUAN", [candidato(yaVinculado)])]);
+    expect(pedidos(estado)).toEqual([]);
+
+    estado = elegirDocente(estado, "TA001", "PEREZ JUAN", yaVinculado.codigo);
+    expect(pedidos(estado)).toEqual(["PEREZ JUAN"]);
+    expect(resumenMateria(estado, "TA001")?.estaLista).toBe(false);
+  });
+
+  it("no toca el nombre si el vínculo anterior solo cambia en acentos o mayúsculas", () => {
+    const nunez = registrado(1, "nunez natalia");
+    let estado = estadoCon([nuevo("NÚÑEZ NATALIA", [candidato(nunez)], nunez)]);
+    estado = elegirDocente(estado, "TA001", "NÚÑEZ NATALIA", nunez.codigo);
+
+    expect(pedidos(estado)).toEqual([]);
+    expect(conOferta(planificarAplicacion(estado)[0])).toMatchObject({
+      docentes: [{ tipo: "mantener", codigo: nunez.codigo }],
+      nombres: []
+    });
+  });
+
+  it("exige apellido y nombre, salvo que el nombre del SIU sea de una sola palabra", () => {
+    let estado = estadoCon([
+      emparejado("PEREZ JUAN", sinNombre(1, "perez juan")),
+      emparejado("ZOPPI", sinNombre(2, "zoppi"))
+    ]);
+    estado = editarNombre(estado, "TA001", "PEREZ JUAN", { apellidos: "Pérez", nombres: " " });
+    estado = editarNombre(estado, "TA001", "ZOPPI", { apellidos: "Zoppi", nombres: "" });
+
+    expect(
+      resumenMateria(estado, "TA001")?.nombresCompletos.map((n) => [n.nombreSiu, n.estaCompleto])
+    ).toEqual([
+      ["PEREZ JUAN", false],
+      ["ZOPPI", true]
+    ]);
+    expect(resumenMateria(estado, "TA001")).toMatchObject({ resueltos: 1, estaLista: false });
+  });
+
+  it("cuenta a los que ya no figuran en la oferta, salvo que se los elija para otro nombre del SIU", () => {
+    const ausente = sinNombre(1, "diaz luis");
+    let estado = estadoCon([nuevo("DIAZ LUIS ALBERTO", [candidato(ausente)])], {
+      ausentes: [ausente]
+    });
+    estado = elegirDocente(estado, "TA001", "DIAZ LUIS ALBERTO", DOCENTE_NUEVO);
+    estado = editarNombre(estado, "TA001", "DIAZ LUIS ALBERTO", {
+      apellidos: "Díaz",
+      nombres: "Luis"
+    });
+
+    expect(pedidos(estado)).toEqual(["DIAZ LUIS ALBERTO", "diaz luis"]);
+    expect(resumenMateria(estado, "TA001")).toMatchObject({
+      resueltos: 1,
+      totalDocentes: 2,
+      estaLista: false
+    });
+    expect(planificarAplicacion(estado)).toEqual([]);
+
+    const completado = editarNombre(estado, "TA001", "diaz luis", perez);
+    expect(conOferta(planificarAplicacion(completado)[0]).nombres).toEqual([
+      { codigo: ausente.codigo, nombreSiu: "diaz luis", nombre: perez }
+    ]);
+
+    const elegido = elegirDocente(estado, "TA001", "DIAZ LUIS ALBERTO", ausente.codigo);
+    expect(pedidos(elegido)).toEqual(["DIAZ LUIS ALBERTO"]);
+    expect(resumenMateria(elegido, "TA001")).toMatchObject({
+      resueltos: 1,
+      totalDocentes: 1,
+      estaLista: true
+    });
+    expect(conOferta(planificarAplicacion(elegido)[0]).nombres).toEqual([]);
+  });
+
+  it("deja al final las materias que solo tienen nombres para completar y planifica nada más que eso", () => {
+    const docente = sinNombre(1, "perez juan", "TA000");
+    let estado = estadoCon([], {
+      soloNombres: [{ ...materiaBase("TA000"), docentes: [docente] }]
+    });
+
+    expect(materiasEnRevision(estado).map((m) => m.codigo)).toEqual(["TA001", "TA000"]);
+    expect(resumenMateria(estado, "TA000")).toMatchObject({
+      resueltos: 0,
+      totalDocentes: 1,
+      tienePendientesIa: false
+    });
+    expect([...materiasRevisadas(estado)]).toEqual(["TA001"]);
+
+    estado = editarNombre(estado, "TA000", "perez juan", perez);
+
+    expect(planificarAplicacion(estado)[1]).toEqual({
+      tipo: "solo-nombres",
+      codigo: "TA000",
+      nombres: [{ codigo: docente.codigo, nombreSiu: "perez juan", nombre: perez }]
+    });
+  });
+
+  it("no repite una materia no identificada que se vinculó con una de la oferta", () => {
+    const docente = sinNombre(1, "perez juan", "XX001");
+    const estado = iniciarRevision(
+      {
+        materias: [
+          materiaPreparada("TA301", { TA301: [], XX001: [] }, undefined, { XX001: [docente] })
+        ],
+        soloNombres: [{ ...materiaBase("XX001"), docentes: [docente] }],
+        sincronizacionCodigos: sincronizacion({ sinRegistrar: ["TA301"], pendientes: ["XX001"] })
+      },
+      {
+        decisiones: [{ codigo: "TA301", accion: "vincular", de: "XX001" }],
+        apartarConflictos: false
+      }
+    );
+
+    expect(materiasEnRevision(estado).map((m) => m.codigo)).toEqual(["TA301"]);
+    expect(pedidos(estado, "TA301")).toEqual(["perez juan"]);
+  });
+
+  it("pone primero los nombres que llegaron con avisos, sin bloquear ni moverlos al corregirlos", () => {
+    let estado = estadoCon([
+      emparejado("GOMEZ ANA", sinNombre(1, "gomez ana")),
+      emparejado("PEREZ JUAN", sinNombre(2, "perez juan"))
+    ]);
+    expect([...materiasConAvisos(estado)]).toEqual([]);
+
+    estado = aplicarNombresPropuestos(estado, "TA001", {
+      "GOMEZ ANA": { nombre: nombreDe("GOMEZ ANA"), confianza: 1, motivos: [] },
+      "PEREZ JUAN": { nombre: perez, confianza: 0.5, motivos: ["dudoso"] }
+    });
+
+    expect(pedidos(estado)).toEqual(["PEREZ JUAN", "GOMEZ ANA"]);
+    expect([...materiasConAvisos(estado)]).toEqual(["TA001"]);
+    expect(resumenMateria(estado, "TA001")?.estaLista).toBe(true);
+
+    estado = editarNombre(estado, "TA001", "PEREZ JUAN", perez);
+
+    expect(pedidos(estado)).toEqual(["PEREZ JUAN", "GOMEZ ANA"]);
+    expect([...materiasConAvisos(estado)]).toEqual([]);
   });
 });

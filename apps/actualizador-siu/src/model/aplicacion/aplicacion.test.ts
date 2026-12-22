@@ -2,9 +2,12 @@ import type { DocenteRegistrado } from "@/model/docentes";
 import { describe, expect, it } from "vitest";
 import {
   ConflictoAplicacion,
+  SchemaPlanificacionMateria,
   verificarPlanificacion,
   type AccionDocente,
-  type PlanificacionMateria
+  type NombreFaltante,
+  type PlanificacionConOferta,
+  type PlanificacionSoloNombres
 } from "./aplicacion";
 
 function uuid(n: number) {
@@ -20,8 +23,9 @@ function registrado(
   return { codigo: uuid(n), nombre: `Docente ${n}`, nombreSiu, codigoMateria, estaCopiado };
 }
 
-function planificacion(...docentes: AccionDocente[]): PlanificacionMateria {
+function planificacion(...docentes: AccionDocente[]): PlanificacionConOferta {
   return {
+    tipo: "con-oferta",
     codigo: "TA001",
     nombre: "Materia",
     codigoEnBase: "TA001",
@@ -29,8 +33,15 @@ function planificacion(...docentes: AccionDocente[]): PlanificacionMateria {
     carreras: ["Ingeniería en Informática"],
     cuatrimestre: { numero: 1, anio: 2027 },
     docentes,
-    catedras: [{ docentes: [{ nombre: "PEREZ JUAN", rol: "Ayudante" }] }]
+    catedras: [{ docentes: [{ nombre: "PEREZ JUAN", rol: "Ayudante" }] }],
+    nombres: []
   };
+}
+
+const perez = { apellidos: "Pérez", nombres: "Juan" };
+
+function soloNombres(...nombres: NombreFaltante[]): PlanificacionSoloNombres {
+  return { tipo: "solo-nombres", codigo: "TA001", nombres };
 }
 
 describe("verificarPlanificacion", () => {
@@ -42,6 +53,7 @@ describe("verificarPlanificacion", () => {
     tipo: "vincular",
     nombreSiu: "PEREZ JUAN",
     codigo: propio.codigo,
+    nombre: perez,
     desvinculo: { codigo: anterior.codigo, nombreSiu: "PEREZ J", mover: false }
   });
 
@@ -66,9 +78,15 @@ describe("verificarPlanificacion", () => {
         tipo: "revincular",
         nombreSiu: "PEREZ JUAN",
         codigo: anterior.codigo,
-        nombreSiuAnterior: "PEREZ J"
+        nombreSiuAnterior: "PEREZ J",
+        nombre: perez
       },
-      { tipo: "copiar", nombreSiu: "LOPEZ LUIS", codigo: deEquivalencia.codigo },
+      {
+        tipo: "copiar",
+        nombreSiu: "LOPEZ LUIS",
+        codigo: deEquivalencia.codigo,
+        nombre: { apellidos: "López", nombres: "Luis" }
+      },
       { tipo: "alta", nombreSiu: "DIAZ MARIA", nombre: { apellidos: "Díaz", nombres: "María" } }
     );
     const gomez = registrado(4, "GOMEZ ANA");
@@ -80,5 +98,49 @@ describe("verificarPlanificacion", () => {
     expect(() =>
       verificarPlanificacion(acciones, [anterior, deEquivalencia, { ...gomez, nombreSiu: "OTRO" }])
     ).toThrow(ConflictoAplicacion);
+  });
+
+  it("verifica que a cada docente todavía le falte el nombre y conserve su nombre del SIU", () => {
+    const docente = registrado(1, "perez juan");
+    const nombre = { codigo: docente.codigo, nombreSiu: "perez juan", nombre: perez };
+
+    for (const conNombre of [soloNombres(nombre), { ...planificacion(), nombres: [nombre] }]) {
+      expect(() => verificarPlanificacion(conNombre, [docente])).not.toThrow();
+      for (const cambiado of [
+        { ...docente, nombreSiu: "gomez ana" },
+        { ...docente, nombreSiu: null },
+        { ...docente, codigoMateria: "TA002" },
+        { ...docente, nombreCompleto: { apellidos: "Pérez", nombres: "Juan Carlos" } }
+      ]) {
+        expect(() => verificarPlanificacion(conNombre, [cambiado])).toThrow(ConflictoAplicacion);
+      }
+      expect(() => verificarPlanificacion(conNombre, [])).toThrow(ConflictoAplicacion);
+    }
+  });
+});
+
+describe("SchemaPlanificacionMateria", () => {
+  const esValida = (datos: unknown) => SchemaPlanificacionMateria.safeParse(datos).success;
+  const nombre = { codigo: uuid(1), nombreSiu: "PEREZ JUAN", nombre: perez };
+
+  it("no admite cátedras ni cuatrimestre en una materia que solo completa nombres", () => {
+    const materia = soloNombres(nombre);
+
+    expect(esValida(materia)).toBe(true);
+    expect(esValida({ ...materia, catedras: [] })).toBe(false);
+    expect(esValida({ ...materia, cuatrimestre: { numero: 1, anio: 2027 } })).toBe(false);
+  });
+
+  it("exige apellido y nombre, salvo que el nombre del SIU sea de una sola palabra", () => {
+    const soloApellido = { apellidos: "Pérez", nombres: "" };
+    const alta = (nombreSiu: string) =>
+      planificacion({ tipo: "alta", nombreSiu, nombre: soloApellido });
+
+    expect(esValida(alta("PEREZ JUAN"))).toBe(false);
+    expect(esValida(alta("PEREZ"))).toBe(true);
+    expect(esValida(soloNombres({ ...nombre, nombre: soloApellido }))).toBe(false);
+    expect(esValida(soloNombres({ ...nombre, nombreSiu: "PEREZ", nombre: soloApellido }))).toBe(
+      true
+    );
   });
 });

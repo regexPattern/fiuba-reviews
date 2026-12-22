@@ -8,7 +8,7 @@ import type {
   Subcomision
 } from "@fiuba-reviews/parser-siu";
 import { describe, expect, it } from "vitest";
-import { consolidarOfertas } from "./preparacion";
+import { consolidarOfertas, materiasSoloNombres } from "./preparacion";
 
 function docente(nombre: string, rol: string | null = null): Docente {
   return { nombre, rol };
@@ -454,5 +454,39 @@ describe("consolidarOfertas", () => {
       docentes: 2,
       sinCatedras: [{ codigo: "CB003", nombre: "MATERIA CB003" }]
     });
+  });
+});
+
+describe("materiasSoloNombres", () => {
+  const vinculado = (codigo: string, codigoMateria: string, apellidos?: string) => ({
+    materia: { codigo: codigoMateria, nombre: `MATERIA ${codigoMateria}` },
+    docente: {
+      codigo,
+      nombre: "Pérez",
+      nombreSiu: "perez juan",
+      codigoMateria,
+      nombreCompleto: apellidos ? { apellidos, nombres: "Juan" } : undefined
+    }
+  });
+
+  it("junta por materia a los docentes sin nombre completo de las que no están en ninguna oferta", () => {
+    const vinculados = [
+      vinculado("d1", "TB053"),
+      vinculado("d2", "TA099"),
+      vinculado("d3", "TA099"),
+      vinculado("d4", "TA099", "Pérez"),
+      vinculado("d5", "TA103", "Pérez"),
+      vinculado("d6", "CB001")
+    ];
+
+    const materias = materiasSoloNombres(
+      [{ codigo: "CB001", nombre: "MATERIA CB001" }],
+      vinculados
+    );
+
+    expect(materias.map((m) => [m.codigo, m.nombre, m.docentes.map((d) => d.codigo)])).toEqual([
+      ["TA099", "MATERIA TA099", ["d2", "d3"]],
+      ["TB053", "MATERIA TB053", ["d1"]]
+    ]);
   });
 });

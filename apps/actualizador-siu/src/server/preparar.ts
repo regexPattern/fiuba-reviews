@@ -5,10 +5,11 @@ import {
   type MateriaConCodigo,
   type SincronizacionCodigos
 } from "@/model/codigos";
-import { emparejarDocentes, type DocenteEmparejado } from "@/model/docentes";
+import { ausentesSinNombre, emparejarDocentes, type DocenteEmparejado } from "@/model/docentes";
 import { formatearCuatrimestre, type MateriaOfertada } from "@/model/ofertas";
 import {
   consolidarOfertas,
+  materiasSoloNombres,
   type MateriaPreparada,
   type Preparacion
 } from "@/model/preparacion/preparacion";
@@ -16,6 +17,7 @@ import {
   getColegasDocentes,
   getComentariosDocentes,
   getDocentesRegistrados,
+  getDocentesVinculados,
   getRecibidoDesdeVinculo
 } from "@/server/db/queries/docentes";
 import {
@@ -47,7 +49,7 @@ async function prepararOfertas(): Promise<Preparacion> {
 
   log.info("preparando las ofertas");
 
-  const { estadisticas, sincronizacionCodigos, materias } = await db.transaction(
+  const { estadisticas, sincronizacionCodigos, materias, soloNombres } = await db.transaction(
     async (tx) => {
       const recibidas = await getOfertasRecibidas(tx);
 
@@ -60,7 +62,8 @@ async function prepararOfertas(): Promise<Preparacion> {
       return {
         estadisticas: consolidadas.estadisticas,
         sincronizacionCodigos,
-        materias
+        materias,
+        soloNombres: materiasSoloNombres(consolidadas.materias, await getDocentesVinculados(tx))
       };
     },
     { isolationLevel: "serializable" }
@@ -114,12 +117,13 @@ async function prepararOfertas(): Promise<Preparacion> {
       sinRegistrar: sincronizacionCodigos.sinRegistrar.length,
       conflictos: sincronizacionCodigos.ambiguos.length + sincronizacionCodigos.fallidos.length,
       noIdentificadasSinOferta: sincronizacionCodigos.pendientes.length,
+      soloNombres: soloNombres.length,
       duracionMs: Math.round(performance.now() - inicio)
     },
     "ofertas preparadas"
   );
 
-  return { estadisticas: resumen, sincronizacionCodigos, materias };
+  return { estadisticas: resumen, sincronizacionCodigos, materias, soloNombres };
 }
 
 function parsearRecibida({
@@ -192,6 +196,20 @@ async function emparejarMaterias(
   const emparejadas = materias.map((materia) => {
     const { codigo, nombre, cuatrimestre, carreras, catedras, resolucion } = materia;
     const docentesSiu = catedras.flatMap((c) => c.docentes);
+    const docentes: Record<string, DocenteEmparejado[]> = {};
+    const ausentes: MateriaPreparada["ausentes"] = {};
+    for (const buscada of materiasBuscadas(codigo)) {
+      const registrados = docentesRegistrados.get(buscada) ?? [];
+      docentes[buscada] = emparejarDocentes(
+        buscada,
+        docentesSiu,
+        registrados,
+        catedras,
+        colegas,
+        comentarios
+      );
+      ausentes[buscada] = ausentesSinNombre(buscada, docentes[buscada], registrados);
+    }
     return {
       codigo,
       nombre,
@@ -199,19 +217,8 @@ async function emparejarMaterias(
       carreras,
       catedras,
       resolucion,
-      docentes: Object.fromEntries(
-        materiasBuscadas(codigo).map((materiaBuscada) => [
-          materiaBuscada,
-          emparejarDocentes(
-            materiaBuscada,
-            docentesSiu,
-            docentesRegistrados.get(materiaBuscada) ?? [],
-            catedras,
-            colegas,
-            comentarios
-          )
-        ])
-      )
+      docentes,
+      ausentes
     };
   });
 

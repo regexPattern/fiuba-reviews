@@ -13,12 +13,13 @@ import {
   editarNombre,
   elegirDocente,
   marcarReasignacion,
+  materiasConAvisos,
   materiasEnRevision,
   materiasRevisadas,
   planificarAplicacion,
   resumenMateria,
   type EstadoRevision,
-  type MateriaEnRevision
+  type MateriaConOferta
 } from "@/model/revision/revision";
 import { aplicarRevision } from "@/server/aplicar";
 import { Progreso } from "@/ui/shared/progreso";
@@ -77,7 +78,7 @@ export function RevisionMaterias({
     });
   }
 
-  function resolverConIa(materia: MateriaEnRevision) {
+  function resolverConIa(materia: MateriaConOferta) {
     const { codigo } = materia;
     if (puntuacionesEnCurso[codigo]) {
       return;
@@ -105,6 +106,8 @@ export function RevisionMaterias({
   const revisadas = materiasRevisadas(estado);
   const activa = materias.find((m) => m.codigo === codigoActivo) ?? materias[0];
   const resumen = activa ? resumenMateria(estado, activa.codigo) : null;
+  const puntuable =
+    resumen?.tienePendientesIa && resumen.materia.tipo === "con-oferta" ? resumen.materia : null;
   const estaPuntuando = activa ? puntuacionesEnCurso[activa.codigo] : false;
 
   return (
@@ -122,6 +125,7 @@ export function RevisionMaterias({
             materias={materias}
             codigoActivo={activa?.codigo}
             revisadas={revisadas}
+            conAvisos={materiasConAvisos(estado)}
             onSelect={setCodigoActivo}
           />
           <footer className="border-t border-stone-200 p-4">
@@ -150,9 +154,7 @@ export function RevisionMaterias({
               key={resumen.materia.codigo}
               resumen={resumen}
               estaPuntuando={estaPuntuando ?? false}
-              onResolverConIa={
-                resumen.tienePendientesIa ? () => resolverConIa(resumen.materia) : undefined
-              }
+              onResolverConIa={puntuable ? () => resolverConIa(puntuable) : undefined}
               onDeshacerIa={
                 resumen.puedeDeshacerIa && !estaPuntuando
                   ? () => deshacerResolucion(resumen.materia.codigo)

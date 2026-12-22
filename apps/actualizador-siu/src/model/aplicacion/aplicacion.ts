@@ -1,6 +1,6 @@
-import type { DocenteRegistrado } from "@/model/docentes";
 import { z } from "zod";
-import { normalizarNombre, SchemaNombreGenerado } from "@/model/nombres";
+import { leFaltaNombre, type DocenteRegistrado } from "@/model/docentes";
+import { esNombreCompleto, normalizarNombre, SchemaNombreGenerado } from "@/model/nombres";
 
 const texto = z.string().refine((s) => s.trim().length > 0);
 
@@ -16,18 +16,21 @@ const SchemaAccionDocente = z.discriminatedUnion("tipo", [
     tipo: z.literal("revincular"),
     nombreSiu: texto,
     codigo: z.uuid(),
-    nombreSiuAnterior: texto
+    nombreSiuAnterior: texto,
+    nombre: SchemaNombreGenerado
   }),
   z.object({
     tipo: z.literal("vincular"),
     nombreSiu: texto,
     codigo: z.uuid(),
+    nombre: SchemaNombreGenerado,
     desvinculo: SchemaDesvinculo.optional()
   }),
   z.object({
     tipo: z.literal("copiar"),
     nombreSiu: texto,
     codigo: z.uuid(),
+    nombre: SchemaNombreGenerado,
     desvinculo: SchemaDesvinculo.optional()
   }),
   z.object({
@@ -39,18 +42,43 @@ const SchemaAccionDocente = z.discriminatedUnion("tipo", [
 ]);
 export type AccionDocente = z.infer<typeof SchemaAccionDocente>;
 
-export const SchemaPlanificacionMateria = z.object({
+const SchemaNombreFaltante = z
+  .object({ codigo: z.uuid(), nombreSiu: texto, nombre: SchemaNombreGenerado })
+  .refine((n) => esNombreCompleto(n.nombreSiu, n.nombre));
+export type NombreFaltante = z.infer<typeof SchemaNombreFaltante>;
+
+const SchemaPlanificacionConOferta = z.object({
+  tipo: z.literal("con-oferta"),
   codigo: texto,
   nombre: texto,
   codigoEnBase: texto,
   esAlta: z.boolean(),
   carreras: z.array(texto),
   cuatrimestre: z.object({ numero: z.union([z.literal(1), z.literal(2)]), anio: z.number().int() }),
-  docentes: z.array(SchemaAccionDocente),
+  docentes: z.array(
+    SchemaAccionDocente.refine(
+      (a) => a.tipo === "mantener" || esNombreCompleto(a.nombreSiu, a.nombre)
+    )
+  ),
   catedras: z.array(
     z.object({ docentes: z.array(z.object({ nombre: texto, rol: z.string().nullable() })) })
-  )
+  ),
+  nombres: z.array(SchemaNombreFaltante)
 });
+export type PlanificacionConOferta = z.infer<typeof SchemaPlanificacionConOferta>;
+
+// Es estricto para que nunca lleve cátedras: aplicarlas sin una oferta desactivaría las activas.
+const SchemaPlanificacionSoloNombres = z.strictObject({
+  tipo: z.literal("solo-nombres"),
+  codigo: texto,
+  nombres: z.array(SchemaNombreFaltante).min(1)
+});
+export type PlanificacionSoloNombres = z.infer<typeof SchemaPlanificacionSoloNombres>;
+
+export const SchemaPlanificacionMateria = z.discriminatedUnion("tipo", [
+  SchemaPlanificacionConOferta,
+  SchemaPlanificacionSoloNombres
+]);
 export type PlanificacionMateria = z.infer<typeof SchemaPlanificacionMateria>;
 
 export class ConflictoAplicacion extends Error {}
@@ -87,12 +115,23 @@ export function verificarPlanificacion(
     }
   };
 
+  const conflicto = (nombreSiu: string) =>
+    new ConflictoAplicacion(
+      `${nombreSiu} en ${planificacion.codigo}: el docente cambió en la base desde que se preparó la revisión.`
+    );
+
+  for (const { codigo, nombreSiu } of planificacion.nombres) {
+    if (!esPropio(codigo, nombreSiu) || !leFaltaNombre(porCodigo.get(codigo)!)) {
+      throw conflicto(nombreSiu);
+    }
+  }
+  if (planificacion.tipo === "solo-nombres") {
+    return;
+  }
   for (const accion of planificacion.docentes) {
     const desvinculo = "desvinculo" in accion ? accion.desvinculo : undefined;
     if (!esValida(accion) || (desvinculo && !esPropio(desvinculo.codigo, desvinculo.nombreSiu))) {
-      throw new ConflictoAplicacion(
-        `${accion.nombreSiu} en ${planificacion.codigo}: el docente cambió en la base desde que se preparó la revisión.`
-      );
+      throw conflicto(accion.nombreSiu);
     }
   }
 }

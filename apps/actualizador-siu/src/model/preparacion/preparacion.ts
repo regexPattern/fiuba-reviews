@@ -1,6 +1,11 @@
 import type { MateriaConCodigo, SincronizacionCodigos } from "@/model/codigos";
-import type { DocenteEmparejado } from "@/model/docentes";
 import type { Comision, Docente, Oferta } from "@fiuba-reviews/parser-siu";
+import {
+  leFaltaNombre,
+  type DocenteEmparejado,
+  type DocenteRegistrado,
+  type DocenteVinculado
+} from "@/model/docentes";
 import { logger } from "@/model/log";
 import { normalizarNombre } from "@/model/nombres";
 import {
@@ -53,7 +58,10 @@ export type EstadisticasConsolidacion = {
 
 export type MateriaPreparada = MateriaListada & {
   docentes: Record<string, DocenteEmparejado[]>;
+  ausentes: Record<string, DocenteVinculado[]>;
 };
+
+export type MateriaSoloNombres = MateriaConCodigo & { docentes: DocenteVinculado[] };
 
 export type Preparacion = {
   estadisticas: {
@@ -65,6 +73,7 @@ export type Preparacion = {
   };
   sincronizacionCodigos: SincronizacionCodigos;
   materias: MateriaPreparada[];
+  soloNombres: MateriaSoloNombres[];
 };
 
 export function consolidarOfertas(ofertas: Oferta[]): {
@@ -190,6 +199,23 @@ function agregarSinRepetir(lista: string[], valor: string) {
   if (!lista.includes(valor)) {
     lista.push(valor);
   }
+}
+
+export function materiasSoloNombres(
+  ofertadas: MateriaConCodigo[],
+  vinculados: { materia: MateriaConCodigo; docente: DocenteRegistrado }[]
+): MateriaSoloNombres[] {
+  const codigosOfertados = new Set(ofertadas.map((m) => m.codigo));
+  const materias = new Map<string, MateriaSoloNombres>();
+  for (const { materia, docente } of vinculados) {
+    if (codigosOfertados.has(materia.codigo) || !leFaltaNombre(docente)) {
+      continue;
+    }
+    const actual = materias.get(materia.codigo) ?? { ...materia, docentes: [] };
+    actual.docentes.push(docente);
+    materias.set(materia.codigo, actual);
+  }
+  return [...materias.values()].toSorted((a, b) => a.codigo.localeCompare(b.codigo));
 }
 
 function unificarSubcomisiones(comision: Comision): Comision {

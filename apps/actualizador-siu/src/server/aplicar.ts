@@ -7,6 +7,7 @@ import {
   SchemaPlanificacionMateria,
   verificarPlanificacion,
   type AccionDocente,
+  type PlanificacionConOferta,
   type PlanificacionMateria
 } from "@/model/aplicacion/aplicacion";
 import { planificarCatedras, type PlanificacionCatedras } from "@/model/aplicacion/catedras";
@@ -23,6 +24,7 @@ import {
   copiarDocente,
   darDeAltaDocente,
   desvincularDocente,
+  guardarNombreCompleto,
   revincularDocente,
   transferirVinculo,
   vincularDocente
@@ -40,6 +42,7 @@ async function aplicarAccion(accion: AccionDocente, codigoMateria: string, tx: T
       return accion.codigo;
     case "revincular":
       await revincularDocente(accion.codigo, nombreSiu, tx);
+      await guardarNombreCompleto(accion.codigo, accion.nombre, tx);
       return accion.codigo;
     case "vincular":
       destino = accion.codigo;
@@ -56,11 +59,23 @@ async function aplicarAccion(accion: AccionDocente, codigoMateria: string, tx: T
   } else {
     await vincularDocente(destino, nombreSiu, tx);
   }
+  if (accion.tipo !== "alta") {
+    await guardarNombreCompleto(destino, accion.nombre, tx);
+  }
   return destino;
 }
 
+async function verificarYNombrar(planificacion: PlanificacionMateria, tx: Transaccion) {
+  const { codigo, nombres } = planificacion;
+  const registrados = (await getDocentesRegistrados([codigo], tx)).get(codigo) ?? [];
+  verificarPlanificacion(planificacion, registrados);
+  for (const { codigo: codigoDocente, nombre } of nombres) {
+    await guardarNombreCompleto(codigoDocente, nombre, tx);
+  }
+}
+
 async function aplicarMateria(
-  planificacion: PlanificacionMateria,
+  planificacion: PlanificacionConOferta,
   tx: Transaccion
 ): Promise<PlanificacionCatedras> {
   const { codigo } = planificacion;
@@ -72,8 +87,7 @@ async function aplicarMateria(
       throw new ConflictoAplicacion(`No se pudo pasar ${cambio.de} a ${codigo}.`);
     }
   }
-  const registrados = (await getDocentesRegistrados([codigo], tx)).get(codigo) ?? [];
-  verificarPlanificacion(planificacion, registrados);
+  await verificarYNombrar(planificacion, tx);
 
   for (const accion of planificacion.docentes) {
     if ("desvinculo" in accion && accion.desvinculo && !accion.desvinculo.mover) {
@@ -118,8 +132,12 @@ export async function aplicarRevision(planificaciones: PlanificacionMateria[]) {
           catedrasDesactivadas: 0
         };
         for (const planificacion of datos.data) {
-          const catedras = await aplicarMateria(planificacion, tx);
           resumen.materias++;
+          if (planificacion.tipo === "solo-nombres") {
+            await verificarYNombrar(planificacion, tx);
+            continue;
+          }
+          const catedras = await aplicarMateria(planificacion, tx);
           resumen.catedrasCreadas += catedras.crear.length;
           resumen.catedrasActivadas += catedras.activar.length;
           resumen.catedrasDesactivadas += catedras.desactivar.length;

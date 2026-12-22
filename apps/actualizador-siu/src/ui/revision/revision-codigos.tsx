@@ -68,7 +68,10 @@ export function RevisionCodigos({
             decisión.
           </p>
         </header>
-        <ResumenPreparacion estadisticas={preparacion.estadisticas} />
+        <ResumenPreparacion
+          estadisticas={preparacion.estadisticas}
+          soloNombres={preparacion.soloNombres.length}
+        />
         <div className="min-w-0 space-y-10">
           <Seccion
             titulo="Materias sin registrar"
