@@ -1,14 +1,12 @@
-import { AlertCircle, Play } from "@withicons/react/line";
+import { Play } from "@withicons/react/line";
 import { SpinnerCarga } from "@/ui/shared/spinner-carga";
 import { TextoAlternado } from "@/ui/shared/texto-alternado";
 
 export function Inicio({
   estaPreparando,
-  error,
   onPreparar
 }: {
   estaPreparando: boolean;
-  error?: string;
   onPreparar: () => void;
 }) {
   return (
@@ -43,13 +41,6 @@ export function Inicio({
           alternativo="Preparando…"
         />
       </button>
-
-      {error && (
-        <p role="alert" className="flex items-start gap-2 text-sm text-red-700">
-          <AlertCircle size={18} aria-hidden="true" className="mt-px shrink-0" />
-          <span className="min-w-0">{error}</span>
-        </p>
-      )}
     </main>
   );
 }

@@ -8,18 +8,28 @@ import { Aplicada } from "@/ui/aplicacion/aplicada";
 import { Inicio } from "@/ui/preparacion/inicio";
 import { RevisionCodigos } from "@/ui/revision/revision-codigos";
 import { RevisionMaterias, type Resultado } from "@/ui/revision/revision-materias";
+import { mostrarError } from "@/ui/shared/toasts";
 
-type Estado = { preparacion?: Preparacion; error?: string };
-
-async function prepararOfertas(): Promise<Estado> {
-  const respuesta = await preparar();
-  return respuesta.ok ? { preparacion: respuesta.preparacion } : { error: respuesta.error };
+async function prepararOfertas(): Promise<Preparacion | undefined> {
+  try {
+    const respuesta = await preparar();
+    if (!respuesta.ok) {
+      mostrarError(respuesta.error);
+      return;
+    }
+    if (respuesta.preparacion.sincronizacionCodigos.fallidos.length) {
+      mostrarError("No se pudieron sincronizar algunos códigos. Revisá los conflictos de código.");
+    }
+    return respuesta.preparacion;
+  } catch {
+    mostrarError("No se recibió la respuesta del servidor al preparar las ofertas.");
+  }
 }
 
 export function Actualizador() {
-  const [{ preparacion, error }, dispatchPreparacion, estaPreparando] = useActionState(
+  const [preparacion, dispatchPreparacion, estaPreparando] = useActionState(
     prepararOfertas,
-    {}
+    undefined
   );
   const [revisionInicial, setRevisionInicial] = useState<EstadoRevision>();
   const [resultado, setResultado] = useState<Resultado>();
@@ -28,7 +38,6 @@ export function Actualizador() {
     return (
       <Inicio
         estaPreparando={estaPreparando}
-        error={error}
         onPreparar={() => startTransition(dispatchPreparacion)}
       />
     );

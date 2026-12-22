@@ -8,11 +8,7 @@ import { Quote } from "@withicons/react/plush";
 import { useEffect, useId, useState } from "react";
 import { razonesCandidato, type Razon } from "@/model/docentes";
 import { Anillo } from "@/ui/shared/progreso";
-
-type Estado =
-  | { tipo: "cargando" }
-  | { tipo: "listo"; docentes: ContextoDocente[] }
-  | { tipo: "error"; mensaje: string };
+import { mostrarError } from "@/ui/shared/toasts";
 
 export function ContextoDocentes({
   nombreSiu,
@@ -25,7 +21,7 @@ export function ContextoDocentes({
   anterior?: DocenteRegistrado;
   motivo: MotivoRevision;
 }) {
-  const [estado, setEstado] = useState<Estado>({ tipo: "cargando" });
+  const [docentes, setDocentes] = useState<ContextoDocente[]>();
   const codigos = candidatos.map((c) => c.codigo).join(",");
 
   useEffect(() => {
@@ -38,30 +34,26 @@ export function ContextoDocentes({
     })
       .then(async (respuesta) => {
         const datos = await respuesta.json();
-        setEstado(
-          respuesta.ok
-            ? { tipo: "listo", docentes: datos.docentes }
-            : {
-                tipo: "error",
-                mensaje: datos.mensaje ?? `HTTP ${respuesta.status}`
-              }
-        );
-      })
-      .catch((err) => {
         if (controlador.signal.aborted) {
           return;
         }
-        setEstado({
-          tipo: "error",
-          mensaje: err instanceof Error ? err.message : String(err)
-        });
+        if (!respuesta.ok) {
+          mostrarError(datos.mensaje ?? "No se pudo leer el contexto.");
+          setDocentes([]);
+          return;
+        }
+        setDocentes(datos.docentes);
+      })
+      .catch(() => {
+        if (!controlador.signal.aborted) {
+          mostrarError("No se pudo leer el contexto.");
+          setDocentes([]);
+        }
       });
     return () => controlador.abort();
   }, [nombreSiu, codigos]);
 
-  const porCodigo = new Map(
-    estado.tipo === "listo" ? estado.docentes.map((d) => [d.codigo, d]) : []
-  );
+  const porCodigo = new Map(docentes?.map((d) => [d.codigo, d]));
   return (
     <ul className={`grid gap-3 ${candidatos.length > 1 ? "lg:grid-cols-2" : ""}`}>
       {candidatos.map((c, i) => {
@@ -78,15 +70,11 @@ export function ContextoDocentes({
               <Puntaje candidato={c} />
             </header>
             <RazonesCandidato candidato={c} pendiente={{ nombreSiu, anterior, motivo }} />
-            {estado.tipo === "error" ? (
-              <p role="alert" className="text-sm text-yellow-800">
-                {estado.mensaje}
-              </p>
-            ) : docente ? (
+            {docente ? (
               <TarjetaContexto docente={docente} nombreSiu={nombreSiu} />
             ) : (
               <p className="text-sm text-stone-500">
-                {estado.tipo === "cargando" ? "Cargando comentarios…" : "Sin contexto disponible."}
+                {!docentes ? "Cargando comentarios…" : "Sin contexto disponible."}
               </p>
             )}
           </li>

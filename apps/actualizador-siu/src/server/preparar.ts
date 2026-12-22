@@ -38,7 +38,7 @@ export async function preparar() {
     log.error({ err }, "no se pudieron preparar las ofertas");
     return {
       ok: false,
-      error: "no se pudieron preparar las ofertas (mirá los logs para obtener más detalles)"
+      error: "No se pudieron preparar las ofertas. El detalle está en la terminal."
     } as const;
   }
 }

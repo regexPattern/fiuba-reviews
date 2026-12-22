@@ -1,4 +1,3 @@
-import type { EstadoOperacion } from "./revision-materias";
 import type { DocenteEmparejado, MotivoRevision } from "@/model/docentes";
 import type { NombreGenerado } from "@/model/nombres";
 import type {
@@ -55,22 +54,22 @@ function describirComision(nombre: string) {
 
 export function DetalleMateria({
   resumen,
-  puntuacionIa,
+  estaPuntuando,
   onResolverConIa,
   onDeshacerIa,
   onElegir,
   onReasignar,
-  generacionNombres,
+  estaGenerando,
   onGenerarNombres,
   onCambiarNombre
 }: {
   resumen: ResumenMateria;
-  puntuacionIa: EstadoOperacion;
+  estaPuntuando: boolean;
   onResolverConIa: (() => void) | undefined;
   onDeshacerIa: (() => void) | undefined;
   onElegir: (nombreSiu: string, valor: string) => void;
   onReasignar: (nombreSiu: string, esReasignado: boolean) => void;
-  generacionNombres: EstadoOperacion;
+  estaGenerando: boolean;
   onGenerarNombres: (nombresSiu: string[]) => void;
   onCambiarNombre: (nombreSiu: string, nombre: NombreGenerado) => void;
 }) {
@@ -104,13 +103,13 @@ export function DetalleMateria({
               <button
                 type="button"
                 className="boton-ia boton-secundario w-40 justify-center"
-                aria-busy={puntuacionIa.enCurso}
-                disabled={puntuacionIa.enCurso}
+                aria-busy={estaPuntuando}
+                disabled={estaPuntuando}
                 onClick={onResolverConIa}
               >
                 <Sparkles size={16} aria-hidden="true" className="shrink-0 text-fiuba" />
                 <TextoAlternado
-                  esAlternativo={puntuacionIa.enCurso}
+                  esAlternativo={estaPuntuando}
                   texto="Resolver con IA"
                   alternativo="Resolviendo…"
                 />
@@ -161,12 +160,6 @@ export function DetalleMateria({
           )}
         </Seccion>
 
-        {puntuacionIa.error && (
-          <p role="alert" className="text-sm text-yellow-800">
-            {puntuacionIa.error}
-          </p>
-        )}
-
         {resumen.vinculados.length > 0 && (
           <Seccion
             titulo="Vínculos para revisar"
@@ -208,17 +201,12 @@ export function DetalleMateria({
             contador={<Progreso resueltos={resumen.altasConNombre} total={resumen.altas.length} />}
             accion={
               <BotonGenerarNombres
-                estaGenerando={generacionNombres.enCurso}
+                estaGenerando={estaGenerando}
                 esCompleto={resumen.altas.every((n) => resumen.nombres[n])}
                 onGenerar={() => onGenerarNombres(resumen.altas.filter((n) => !resumen.nombres[n]))}
               />
             }
           >
-            {generacionNombres.error && (
-              <p role="alert" className="text-sm text-yellow-800">
-                {generacionNombres.error}
-              </p>
-            )}
             <NombresNuevos
               nombresSiu={resumen.altas}
               nombres={resumen.nombres}

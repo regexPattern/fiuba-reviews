@@ -1,5 +1,5 @@
 import type { NombrePropuesto } from "@/model/revision/nombres-generados";
-import { AlertCircle, Database } from "@withicons/react/line";
+import { Database } from "@withicons/react/line";
 import { useState, useTransition } from "react";
 import {
   armarPedido,
@@ -24,12 +24,11 @@ import { aplicarRevision } from "@/server/aplicar";
 import { Progreso } from "@/ui/shared/progreso";
 import { SpinnerCarga } from "@/ui/shared/spinner-carga";
 import { TextoAlternado } from "@/ui/shared/texto-alternado";
+import { mostrarError } from "@/ui/shared/toasts";
 import { DetalleMateria } from "./detalle-materia";
 import { ListaMaterias } from "./lista-materias";
 
 export type Resultado = Extract<Awaited<ReturnType<typeof aplicarRevision>>, { ok: true }>;
-
-export type EstadoOperacion = { enCurso: boolean; error?: string };
 
 export function RevisionMaterias({
   inicial,
@@ -40,31 +39,26 @@ export function RevisionMaterias({
 }) {
   const [estado, setEstado] = useState(inicial);
   const [codigoActivo, setCodigoActivo] = useState<string>();
-  const [puntuacionesEnCurso, setPuntuacionesEnCurso] = useState<Record<string, EstadoOperacion>>(
-    {}
-  );
-  const [generaciones, setGeneraciones] = useState<Record<string, EstadoOperacion>>({});
-  const [error, setError] = useState<string>();
+  const [puntuacionesEnCurso, setPuntuacionesEnCurso] = useState<Record<string, boolean>>({});
+  const [generacionesEnCurso, setGeneracionesEnCurso] = useState<Record<string, boolean>>({});
   const [estaAplicando, iniciarAplicacion] = useTransition();
 
   function generarNombres(codigo: string, nombresSiu: string[]) {
-    if (!nombresSiu.length || generaciones[codigo]?.enCurso) {
+    if (!nombresSiu.length || generacionesEnCurso[codigo]) {
       return;
     }
-    setGeneraciones((actuales) => ({ ...actuales, [codigo]: { enCurso: true } }));
-    void pedirNombres(nombresSiu).then((respuesta) => {
-      setGeneraciones((actuales) => ({
-        ...actuales,
-        [codigo]: { enCurso: false, error: respuesta.error }
-      }));
-      if (respuesta.nombres) {
-        setEstado((actual) => aplicarNombresPropuestos(actual, codigo, respuesta.nombres!));
+    setGeneracionesEnCurso((actuales) => ({ ...actuales, [codigo]: true }));
+    void pedirNombres(nombresSiu).then(({ nombres, error }) => {
+      setGeneracionesEnCurso((actuales) => ({ ...actuales, [codigo]: false }));
+      if (error) {
+        mostrarError(`${codigo} · ${error}`);
+      } else if (nombres) {
+        setEstado((actual) => aplicarNombresPropuestos(actual, codigo, nombres));
       }
     });
   }
 
   function aplicar() {
-    setError(undefined);
     const planificaciones = planificarAplicacion(estado);
     if (!planificaciones.length) {
       return;
@@ -75,48 +69,43 @@ export function RevisionMaterias({
         if (respuesta.ok) {
           onAplicada(respuesta);
         } else {
-          setError(respuesta.error);
+          mostrarError(respuesta.error);
         }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+      } catch {
+        mostrarError("No se recibió la respuesta del servidor al aplicar la revisión.");
       }
     });
   }
 
   function resolverConIa(materia: MateriaEnRevision) {
     const { codigo } = materia;
-    if (puntuacionesEnCurso[codigo]?.enCurso) {
+    if (puntuacionesEnCurso[codigo]) {
       return;
     }
     const pedido = armarPedido(materia);
-    setPuntuacionesEnCurso((actuales) => ({ ...actuales, [codigo]: { enCurso: true } }));
+    setPuntuacionesEnCurso((actuales) => ({ ...actuales, [codigo]: true }));
     const respuesta: Promise<{ probabilidades?: Probabilidades; error?: string }> = pedido
       ? puntuar(pedido)
       : Promise.resolve({ probabilidades: {} });
-    void respuesta.then((resultado) => {
-      setPuntuacionesEnCurso((actuales) => ({
-        ...actuales,
-        [codigo]: { enCurso: false, error: resultado.error }
-      }));
-      if (resultado.probabilidades) {
-        setEstado((actual) => aplicarPuntuacionIa(actual, codigo, resultado.probabilidades!));
+    void respuesta.then(({ probabilidades, error }) => {
+      setPuntuacionesEnCurso((actuales) => ({ ...actuales, [codigo]: false }));
+      if (error) {
+        mostrarError(`${codigo} · ${error}`);
+      } else if (probabilidades) {
+        setEstado((actual) => aplicarPuntuacionIa(actual, codigo, probabilidades));
       }
     });
   }
 
   function deshacerResolucion(codigo: string) {
     setEstado((actual) => deshacerPuntuacionIa(actual, codigo));
-    setPuntuacionesEnCurso((actuales) => {
-      const { [codigo]: _, ...resto } = actuales;
-      return resto;
-    });
   }
 
   const materias = materiasEnRevision(estado);
   const revisadas = materiasRevisadas(estado);
   const activa = materias.find((m) => m.codigo === codigoActivo) ?? materias[0];
   const resumen = activa ? resumenMateria(estado, activa.codigo) : null;
-  const puntuacionIa = activa ? puntuacionesEnCurso[activa.codigo] : undefined;
+  const estaPuntuando = activa ? puntuacionesEnCurso[activa.codigo] : false;
 
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col space-y-1 px-6 pt-8">
@@ -135,13 +124,7 @@ export function RevisionMaterias({
             revisadas={revisadas}
             onSelect={setCodigoActivo}
           />
-          <footer className="space-y-2 border-t border-stone-200 p-4">
-            {error && (
-              <p role="alert" className="flex items-start gap-2 text-sm text-red-700">
-                <AlertCircle size={18} aria-hidden="true" className="mt-px shrink-0" />
-                <span className="min-w-0">{error}</span>
-              </p>
-            )}
+          <footer className="border-t border-stone-200 p-4">
             <button
               type="button"
               disabled={revisadas.size === 0 || estaAplicando}
@@ -166,12 +149,12 @@ export function RevisionMaterias({
             <DetalleMateria
               key={resumen.materia.codigo}
               resumen={resumen}
-              puntuacionIa={puntuacionIa ?? { enCurso: false }}
+              estaPuntuando={estaPuntuando ?? false}
               onResolverConIa={
                 resumen.tienePendientesIa ? () => resolverConIa(resumen.materia) : undefined
               }
               onDeshacerIa={
-                resumen.puedeDeshacerIa && !puntuacionIa?.enCurso
+                resumen.puedeDeshacerIa && !estaPuntuando
                   ? () => deshacerResolucion(resumen.materia.codigo)
                   : undefined
               }
@@ -185,7 +168,7 @@ export function RevisionMaterias({
                   marcarReasignacion(actual, resumen.materia.codigo, nombreSiu, reasignar)
                 )
               }
-              generacionNombres={generaciones[resumen.materia.codigo] ?? { enCurso: false }}
+              estaGenerando={generacionesEnCurso[resumen.materia.codigo] ?? false}
               onGenerarNombres={(nombresSiu) => generarNombres(resumen.materia.codigo, nombresSiu)}
               onCambiarNombre={(nombreSiu, nombre) =>
                 setEstado((actual) =>
@@ -218,8 +201,8 @@ async function puntuar(
       return { error: datos.mensaje ?? `HTTP ${respuesta.status}` };
     }
     return { probabilidades: datos.probabilidades as Probabilidades };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : String(err) };
+  } catch {
+    return { error: "No se pudieron puntuar los candidatos. Se muestran por parecido." };
   }
 }
 
@@ -237,7 +220,7 @@ async function pedirNombres(
       return { error: datos.mensaje ?? `HTTP ${respuesta.status}` };
     }
     return { nombres: datos.nombres as Record<string, NombrePropuesto> };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : String(err) };
+  } catch {
+    return { error: "No se pudieron generar los nombres." };
   }
 }
