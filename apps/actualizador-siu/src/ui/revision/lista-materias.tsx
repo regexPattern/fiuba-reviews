@@ -18,7 +18,7 @@ export function ListaMaterias({
   return (
     <nav
       aria-label="Materias"
-      className="-ml-2.5 min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain pr-3 pl-0.5"
+      className="-ml-2.5 min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain pr-5 pl-0.5"
     >
       <ul className="space-y-1.5 pb-8">
         {materias.map((materia) => (
