@@ -109,7 +109,7 @@ async function aplicarMateria(
   const catedras = planificarCatedras(
     planificacion.catedras,
     codigos,
-    await getCatedrasRegistradas(codigo, tx)
+    await getCatedrasRegistradas([codigo], tx)
   );
   await aplicarCatedras(codigo, catedras, tx);
   await marcarActualizacion(codigo, planificacion.cuatrimestre, tx);

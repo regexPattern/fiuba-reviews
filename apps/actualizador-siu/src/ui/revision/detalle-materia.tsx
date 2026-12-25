@@ -21,6 +21,7 @@ import {
   CalendarDays,
   ChevronRight,
   Close,
+  Plus,
   Sparkles,
   Undo
 } from "@withicons/react/line";
@@ -291,16 +292,20 @@ function Seccion({
 function FilaCatedra({ catedra }: { catedra: CatedraEnRevision }) {
   const cursos = [...new Set(catedra.comisiones.map(describirComision))];
   return (
-    <li>
-      <div className="flex min-h-[31px] items-center gap-2">
-        <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
-          <NombreCatedra integrantes={catedra.integrantes} />
-          <span className="text-sm text-stone-500" title={catedra.comisiones.join("\n")}>
-            <ConNumerosMono texto={cursos.join(" · ")} />
-          </span>
-        </div>
+    <li className="flex min-h-[31px] items-start gap-2 pt-1">
+      <ChevronRight size={14} aria-hidden="true" className="mt-[5px] shrink-0 text-stone-400" />
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 wrap-anywhere">
+        <NombreCatedra integrantes={catedra.integrantes} />
+        <span className="text-sm text-stone-500" title={catedra.comisiones.join("\n")}>
+          <ConNumerosMono texto={cursos.join(" · ")} />
+        </span>
       </div>
+      {catedra.esNueva && (
+        <span className="flex shrink-0 items-center gap-1 text-sm/6 whitespace-nowrap text-stone-500">
+          <Plus size={14} aria-hidden="true" className="text-fiuba" />
+          Nueva
+        </span>
+      )}
     </li>
   );
 }

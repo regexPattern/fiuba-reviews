@@ -1,5 +1,5 @@
-import type { Catedra } from "@/model/ofertas";
 import { normalizarNombre } from "@/model/nombres";
+import { firmaCatedra, type Catedra } from "@/model/ofertas";
 import { rolPrincipal, type Rol } from "@/model/roles";
 
 export type CatedraRegistrada = { codigo: string; activa: boolean; docentes: string[] };
@@ -11,10 +11,6 @@ export type PlanificacionCatedras = {
   crear: { docentes: DocenteEnCatedra[] }[];
   desactivar: string[];
 };
-
-function firmar(codigos: Iterable<string>) {
-  return [...new Set(codigos)].toSorted().join("\n");
-}
 
 function agruparPorDocentes(
   catedras: Pick<Catedra, "docentes">[],
@@ -30,7 +26,7 @@ function agruparPorDocentes(
       }
       roles.set(codigo, [...(roles.get(codigo) ?? []), rol]);
     }
-    const firma = firmar(roles.keys());
+    const firma = firmaCatedra(roles.keys());
     const previa = rolesPorFirma.get(firma);
     if (previa) {
       for (const [codigo, r] of roles) {
@@ -55,7 +51,7 @@ export function planificarCatedras(
 ): PlanificacionCatedras {
   const registradasPorFirma = new Map<string, CatedraRegistrada>();
   for (const registrada of registradas.toSorted((a, b) => Number(b.activa) - Number(a.activa))) {
-    const firma = firmar(registrada.docentes);
+    const firma = firmaCatedra(registrada.docentes);
     if (!registradasPorFirma.has(firma)) {
       registradasPorFirma.set(firma, registrada);
     }

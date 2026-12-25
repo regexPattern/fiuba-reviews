@@ -105,6 +105,7 @@ function materiaPreparada(
     carreras: ["Ingeniería en Informática"],
     resolucion: "unica",
     catedras,
+    firmasCatedras: {},
     docentes: docentesPorCodigo,
     ausentes
   };
@@ -552,6 +553,52 @@ describe("consistencia de progreso, nombres nuevos y nombre de cátedra", () => 
       },
       { nombreSiu: "PEREZ JUAN", nombreCorto: "Perez", pendiente: true, motivo: "sin-vinculo" }
     ]);
+  });
+
+  it("marca como nueva solo la combinación de docentes que no figura en la materia vinculada", () => {
+    const ana = registrado(1, "LOPEZ ANA", "XX001", "López");
+    const juan = registrado(2, null, "XX001", "Pérez");
+    const otro = registrado(3, null, "XX001", "Pérez");
+    const materia = materiaPreparada(
+      "TA001",
+      {
+        XX001: [
+          emparejado("LOPEZ ANA", ana),
+          nuevo("PEREZ JUAN", [candidato(juan), candidato(otro)])
+        ]
+      },
+      [
+        {
+          docentes: [
+            { nombre: "PEREZ JUAN", rol: null },
+            { nombre: "LOPEZ ANA", rol: null }
+          ],
+          comisiones: ["Curso 1"],
+          carreras: []
+        }
+      ]
+    );
+    materia.firmasCatedras = { XX001: [`${ana.codigo}\n${juan.codigo}`] };
+    let estado = iniciarRevision(
+      {
+        materias: [materia],
+        soloNombres: [],
+        sincronizacionCodigos: sincronizacion({ sinRegistrar: ["TA001"], pendientes: ["XX001"] })
+      },
+      {
+        decisiones: [{ codigo: "TA001", accion: "vincular", de: "XX001" }],
+        apartarConflictos: false
+      }
+    );
+    const esNueva = () => resumenMateria(estado, "TA001")!.catedras[0]!.esNueva;
+
+    expect(esNueva()).toBe(false);
+    estado = elegirDocente(estado, "TA001", "PEREZ JUAN", otro.codigo);
+    expect(esNueva()).toBe(true);
+    estado = elegirDocente(estado, "TA001", "PEREZ JUAN", juan.codigo);
+    expect(esNueva()).toBe(false);
+    estado = elegirDocente(estado, "TA001", "PEREZ JUAN", DOCENTE_NUEVO);
+    expect(esNueva()).toBe(true);
   });
 });
 

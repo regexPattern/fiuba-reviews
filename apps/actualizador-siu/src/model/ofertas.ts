@@ -24,6 +24,10 @@ export type MateriaOfertada = OfertaMateria & { catedras: Catedra[]; resolucion:
 
 export type MateriaListada = Omit<MateriaOfertada, "comisiones">;
 
+export function firmaCatedra(docentes: Iterable<string>) {
+  return [...new Set(docentes)].toSorted().join("\n");
+}
+
 export function compararCuatrimestres(a: Cuatrimestre, b: Cuatrimestre) {
   return a.anio - b.anio || a.numero - b.numero;
 }

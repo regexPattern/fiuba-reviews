@@ -5,7 +5,6 @@ import type {
   PlanificacionMateria
 } from "@/model/aplicacion/aplicacion";
 import type { SincronizacionCodigos } from "@/model/codigos";
-import type { Catedra, MateriaListada } from "@/model/ofertas";
 import type { Preparacion } from "@/model/preparacion/preparacion";
 import {
   cambiosDeRol,
@@ -23,6 +22,7 @@ import {
   normalizarNombre,
   type NombreGenerado
 } from "@/model/nombres";
+import { firmaCatedra, type Catedra, type MateriaListada } from "@/model/ofertas";
 import { mapearRol, prioridadRol } from "@/model/roles";
 import { clavePar, type Probabilidades } from "./puntuacion";
 
@@ -34,6 +34,7 @@ export type MateriaConOferta = MateriaListada & {
   tipo: "con-oferta";
   codigoEnBase: string;
   esAlta: boolean;
+  firmasCatedras: ReadonlySet<string>;
   docentes: DocenteEmparejado[];
   ausentes: DocenteVinculado[];
 };
@@ -84,6 +85,7 @@ export type CatedraEnRevision = {
   comisiones: string[];
   integrantes: IntegranteCatedra[];
   nombre: string;
+  esNueva: boolean;
   estaResuelta: boolean;
 };
 
@@ -189,7 +191,7 @@ export function iniciarRevision(
       destacados: new Set()
     };
   };
-  for (const { docentes, ausentes, ...resto } of preparacion.materias) {
+  for (const { docentes, ausentes, firmasCatedras, ...resto } of preparacion.materias) {
     if (apartados.has(resto.codigo)) {
       continue;
     }
@@ -199,6 +201,7 @@ export function iniciarRevision(
       tipo: "con-oferta",
       codigoEnBase,
       esAlta: altas.has(resto.codigo),
+      firmasCatedras: new Set(firmasCatedras[codigoEnBase]),
       docentes: docentes[codigoEnBase] ?? [],
       ausentes: ausentes[codigoEnBase] ?? []
     });
@@ -457,9 +460,19 @@ export function resumenMateria(
   const sinVincular = pendientes.filter((p) => !p.docente.anterior);
 
   const docentesPorNombre = new Map(docentes.map((d) => [normalizarNombre(d.nombreSiu), d]));
-  const catedras = materia.catedras.map((catedra) =>
-    proyectarCatedra(catedra, docentesPorNombre, elegidos, nombres, nombresResueltos)
-  );
+  const catedras =
+    materia.tipo === "con-oferta"
+      ? materia.catedras.map((catedra) =>
+          proyectarCatedra(
+            catedra,
+            docentesPorNombre,
+            elegidos,
+            nombres,
+            nombresResueltos,
+            materia.firmasCatedras
+          )
+        )
+      : [];
 
   return {
     materia,
@@ -713,7 +726,8 @@ function proyectarCatedra(
   docentesPorNombre: ReadonlyMap<string, DocenteEmparejado>,
   elegidos: Readonly<Record<string, string>>,
   nombres: Readonly<Record<string, NombrePropuesto>>,
-  nombresResueltos: ReadonlySet<string>
+  nombresResueltos: ReadonlySet<string>,
+  firmasCatedras: ReadonlySet<string>
 ): CatedraEnRevision {
   const unicos = catedra.docentes
     .filter(
@@ -727,12 +741,12 @@ function proyectarCatedra(
       const docente = docentesPorNombre.get(clave);
       const rolMapeado = mapearRol(d.rol);
       let nombreCorto = nombreCortoPorDefecto(d.nombre);
-      let pendiente = true;
+      let codigo: string | undefined;
       let motivo: MotivoRevision | undefined = "sin-vinculo";
 
       if (docente?.estado === "registrado") {
         nombreCorto = docente.docente.nombre;
-        pendiente = false;
+        codigo = docente.docente.codigo;
         motivo = undefined;
       } else if (docente?.estado === "nuevo") {
         const valor = elegidos[docente.nombreSiu];
@@ -742,7 +756,7 @@ function proyectarCatedra(
           nombreCorto =
             nombres[docente.nombreSiu]?.nombre.apellidos.trim() ||
             nombreCortoPorDefecto(docente.nombreSiu);
-          pendiente = false;
+          codigo = DOCENTE_NUEVO;
           motivo = undefined;
         } else {
           const elegidoDocente =
@@ -751,7 +765,7 @@ function proyectarCatedra(
               : docente.candidatos.find((c) => c.codigo === valor);
           if (elegidoDocente) {
             nombreCorto = elegidoDocente.nombre;
-            pendiente = false;
+            codigo = elegidoDocente.codigo;
             motivo = undefined;
           } else {
             motivo = docente.motivo;
@@ -759,22 +773,27 @@ function proyectarCatedra(
         }
       }
 
-      return { nombreSiu: d.nombre, nombreCorto, pendiente, motivo, rolMapeado };
+      return { nombreSiu: d.nombre, nombreCorto, codigo, motivo, rolMapeado };
     })
     .sort((a, b) => prioridadRol(a.rolMapeado) - prioridadRol(b.rolMapeado));
 
   const integrantes: IntegranteCatedra[] = unicos.map(
-    ({ nombreSiu, nombreCorto, pendiente, motivo }) => ({
+    ({ nombreSiu, nombreCorto, codigo, motivo }) => ({
       nombreSiu,
       nombreCorto,
-      pendiente,
+      pendiente: codigo === undefined,
       motivo
     })
   );
+  const codigos = unicos.map((d) => d.codigo);
   return {
     comisiones: catedra.comisiones,
     integrantes,
     nombre: integrantes.map((i) => i.nombreCorto).join("-"),
+    esNueva:
+      firmasCatedras.size === 0 ||
+      codigos.includes(DOCENTE_NUEVO) ||
+      (codigos.every((c) => c !== undefined) && !firmasCatedras.has(firmaCatedra(codigos))),
     estaResuelta: integrantes.every((i) => nombresResueltos.has(normalizarNombre(i.nombreSiu)))
   };
 }

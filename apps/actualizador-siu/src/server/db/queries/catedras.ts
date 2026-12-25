@@ -1,14 +1,12 @@
 import "server-only";
-import type { CatedraRegistrada, PlanificacionCatedras } from "@/model/aplicacion/catedras";
+import type { PlanificacionCatedras } from "@/model/aplicacion/catedras";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { schema, type Transaccion as Conexion } from "@/server/db";
 
-export async function getCatedrasRegistradas(
-  codigoMateria: string,
-  conexion: Conexion
-): Promise<CatedraRegistrada[]> {
-  const filas = await conexion
+export async function getCatedrasRegistradas(codigos: string[], conexion: Conexion) {
+  return conexion
     .select({
+      codigoMateria: schema.catedra.codigoMateria,
       codigo: schema.catedra.codigo,
       activa: schema.catedra.activa,
       docentes: sql<
@@ -17,9 +15,8 @@ export async function getCatedrasRegistradas(
     })
     .from(schema.catedra)
     .leftJoin(schema.catedraDocente, eq(schema.catedraDocente.codigoCatedra, schema.catedra.codigo))
-    .where(eq(schema.catedra.codigoMateria, codigoMateria))
+    .where(inArray(schema.catedra.codigoMateria, codigos))
     .groupBy(schema.catedra.codigo, schema.catedra.activa);
-  return filas;
 }
 
 export async function aplicarCatedras(

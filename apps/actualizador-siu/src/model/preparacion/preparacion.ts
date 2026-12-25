@@ -17,6 +17,7 @@ import {
   type OfertaMateria,
   type Resolucion,
   compararCuatrimestres,
+  firmaCatedra,
   formatearCuatrimestre
 } from "@/model/ofertas";
 import { mapearRol, prioridadRol } from "@/model/roles";
@@ -57,6 +58,7 @@ export type EstadisticasConsolidacion = {
 };
 
 export type MateriaPreparada = MateriaListada & {
+  firmasCatedras: Record<string, string[]>;
   docentes: Record<string, DocenteEmparejado[]>;
   ausentes: Record<string, DocenteVinculado[]>;
 };
@@ -296,7 +298,7 @@ function esComisionDeCursada(comision: Comision) {
 }
 
 function firmarDocentes(docentes: Docente[]) {
-  return [...new Set(docentes.map((d) => normalizarNombre(d.nombre)))].toSorted().join("\n");
+  return firmaCatedra(docentes.map((d) => normalizarNombre(d.nombre)));
 }
 
 function determinarResolucion(materia: OfertaMateria): Resolucion {

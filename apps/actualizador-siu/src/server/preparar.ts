@@ -6,13 +6,14 @@ import {
   type SincronizacionCodigos
 } from "@/model/codigos";
 import { ausentesSinNombre, emparejarDocentes, type DocenteEmparejado } from "@/model/docentes";
-import { formatearCuatrimestre, type MateriaOfertada } from "@/model/ofertas";
+import { firmaCatedra, formatearCuatrimestre, type MateriaOfertada } from "@/model/ofertas";
 import {
   consolidarOfertas,
   materiasSoloNombres,
   type MateriaPreparada,
   type Preparacion
 } from "@/model/preparacion/preparacion";
+import { getCatedrasRegistradas } from "@/server/db/queries/catedras";
 import {
   getColegasDocentes,
   getComentariosDocentes,
@@ -183,10 +184,14 @@ async function emparejarMaterias(
   const materiasBuscadas = (codigo: string) =>
     materiasSinRegistrar.has(codigo) ? [codigo, ...materiasNoIdentificadas] : [codigo];
 
-  const docentesRegistrados = await getDocentesRegistrados(
-    unicos(materias.flatMap((m) => materiasBuscadas(m.codigo))),
-    tx
-  );
+  const codigos = unicos(materias.flatMap((m) => materiasBuscadas(m.codigo)));
+  const docentesRegistrados = await getDocentesRegistrados(codigos, tx);
+  const firmasPorMateria = new Map<string, string[]>();
+  for (const { codigoMateria, docentes } of await getCatedrasRegistradas(codigos, tx)) {
+    const firmas = firmasPorMateria.get(codigoMateria) ?? [];
+    firmas.push(firmaCatedra(docentes));
+    firmasPorMateria.set(codigoMateria, firmas);
+  }
   const codigosRegistrados = unicos([...docentesRegistrados.values()].flat().map((d) => d.codigo));
   const [colegas, comentarios] = await Promise.all([
     getColegasDocentes(codigosRegistrados, tx),
@@ -198,7 +203,9 @@ async function emparejarMaterias(
     const docentesSiu = catedras.flatMap((c) => c.docentes);
     const docentes: Record<string, DocenteEmparejado[]> = {};
     const ausentes: MateriaPreparada["ausentes"] = {};
+    const firmasCatedras: MateriaPreparada["firmasCatedras"] = {};
     for (const buscada of materiasBuscadas(codigo)) {
+      firmasCatedras[buscada] = firmasPorMateria.get(buscada) ?? [];
       const registrados = docentesRegistrados.get(buscada) ?? [];
       docentes[buscada] = emparejarDocentes(
         buscada,
@@ -216,6 +223,7 @@ async function emparejarMaterias(
       cuatrimestre,
       carreras,
       catedras,
+      firmasCatedras,
       resolucion,
       docentes,
       ausentes
