@@ -104,9 +104,11 @@ function FilaNombre({
   const nombre = valor?.nombre ?? { apellidos: "", nombres: "" };
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 grow basis-48 items-center gap-2">
         <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
-        <span className="text-base tracking-tight text-stone-900 uppercase">{nombreSiu}</span>
+        <span className="text-base tracking-tight text-balance wrap-anywhere text-stone-900 uppercase">
+          {nombreSiu}
+        </span>
       </div>
       <span className="ml-auto flex items-center gap-2">
         {valor && valor.motivos.length > 0 && (
