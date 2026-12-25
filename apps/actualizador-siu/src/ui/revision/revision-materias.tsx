@@ -1,4 +1,4 @@
-import type { NombrePropuesto } from "@/model/revision/nombres-generados";
+import type { NombrePropuesto, PedidoNombres } from "@/model/revision/nombres-generados";
 import { Database } from "@withicons/react/line";
 import { useState, useTransition } from "react";
 import {
@@ -45,12 +45,12 @@ export function RevisionMaterias({
   const [generacionesEnCurso, setGeneracionesEnCurso] = useState<Record<string, boolean>>({});
   const [estaAplicando, iniciarAplicacion] = useTransition();
 
-  function generarNombres(codigo: string, nombresSiu: string[]) {
-    if (!nombresSiu.length || generacionesEnCurso[codigo]) {
+  function generarNombres(codigo: string, pedido: PedidoNombres) {
+    if (!pedido.nombresSiu.length || generacionesEnCurso[codigo]) {
       return;
     }
     setGeneracionesEnCurso((actuales) => ({ ...actuales, [codigo]: true }));
-    void pedirNombres(nombresSiu).then(({ nombres, error }) => {
+    void pedirNombres(pedido).then(({ nombres, error }) => {
       setGeneracionesEnCurso((actuales) => ({ ...actuales, [codigo]: false }));
       if (error) {
         mostrarError(`${codigo} · ${error}`);
@@ -172,7 +172,7 @@ export function RevisionMaterias({
                 )
               }
               estaGenerando={generacionesEnCurso[resumen.materia.codigo] ?? false}
-              onGenerarNombres={(nombresSiu) => generarNombres(resumen.materia.codigo, nombresSiu)}
+              onGenerarNombres={(pedido) => generarNombres(resumen.materia.codigo, pedido)}
               onCambiarNombre={(nombreSiu, nombre) =>
                 setEstado((actual) =>
                   editarNombre(actual, resumen.materia.codigo, nombreSiu, nombre)
@@ -213,13 +213,13 @@ async function puntuar(
 }
 
 async function pedirNombres(
-  nombresSiu: string[]
+  pedido: PedidoNombres
 ): Promise<{ nombres?: Record<string, NombrePropuesto>; error?: string }> {
   try {
     const respuesta = await fetch("/api/docentes/nombres", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nombresSiu })
+      body: JSON.stringify(pedido)
     });
     const datos = await respuesta.json();
     if (!respuesta.ok) {

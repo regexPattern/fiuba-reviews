@@ -175,6 +175,15 @@ describe("seleccionarComentarios", () => {
 });
 
 describe("resumirMenciones", () => {
+  it("conserva la mención al final de un comentario largo", () => {
+    const [fragmento] = resumirMenciones("PASTOR VERONICA", null, [
+      { contenido: `${"Muy buena clase. ".repeat(40)}Gracias, Vero.` }
+    ]);
+
+    expect(fragmento).toMatch(/^….*Gracias, Vero\.$/);
+    expect(fragmento?.length).toBeLessThanOrEqual(301);
+  });
+
   it("devuelve hasta tres comentarios con menciones reales y recorta los largos", () => {
     const largo = `Eduardo ${"a".repeat(310)}`;
     const resumen = resumirMenciones("ACOSTA EDUARDO OMAR", "Acosta", [

@@ -1,5 +1,6 @@
 import type { DocenteEmparejado, MotivoRevision } from "@/model/docentes";
 import type { NombreGenerado } from "@/model/nombres";
+import type { PedidoNombres } from "@/model/revision/nombres-generados";
 import type {
   CatedraEnRevision,
   DocentePendiente,
@@ -26,6 +27,7 @@ import {
   Undo
 } from "@withicons/react/line";
 import { formatearCuatrimestre, type Resolucion } from "@/model/ofertas";
+import { armarPedidoNombres } from "@/model/revision/revision";
 import { ICONOS_RESOLUCION } from "@/ui/shared/iconos-resolucion";
 import { Progreso } from "@/ui/shared/progreso";
 import { TextoAlternado } from "@/ui/shared/texto-alternado";
@@ -73,12 +75,12 @@ export function DetalleMateria({
   onElegir: (nombreSiu: string, valor: string) => void;
   onReasignar: (nombreSiu: string, esReasignado: boolean) => void;
   estaGenerando: boolean;
-  onGenerarNombres: (nombresSiu: string[]) => void;
+  onGenerarNombres: (pedido: PedidoNombres) => void;
   onCambiarNombre: (nombreSiu: string, nombre: NombreGenerado) => void;
   onConfirmarNombre: (nombreSiu: string) => void;
 }) {
   const { materia, nombresCompletos } = resumen;
-  const sinGenerar = nombresCompletos.filter((n) => !n.propuesto).map((n) => n.nombreSiu);
+  const pedido = armarPedidoNombres(nombresCompletos);
   return (
     <div className="relative -mt-5 -ml-1 min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain pr-5 pb-8 pl-1 md:-ml-6 md:pl-6">
       <header className="sticky top-0 z-10 -mr-5 -ml-1 space-y-3 border-b border-stone-200 bg-linear-to-b from-white to-white/75 pt-5 pr-5 pb-4 pl-1 backdrop-blur-xl md:-ml-6 md:pl-6">
@@ -204,8 +206,8 @@ export function DetalleMateria({
             accion={
               <BotonGenerarNombres
                 estaGenerando={estaGenerando}
-                esCompleto={sinGenerar.length === 0}
-                onGenerar={() => onGenerarNombres(sinGenerar)}
+                esCompleto={pedido.nombresSiu.length === 0}
+                onGenerar={() => onGenerarNombres(pedido)}
               />
             }
           >

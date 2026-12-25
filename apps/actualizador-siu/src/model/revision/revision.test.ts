@@ -13,6 +13,7 @@ import { clavePar } from "./puntuacion";
 import {
   aplicarNombresPropuestos,
   aplicarPuntuacionIa,
+  armarPedidoNombres,
   confirmarNombre,
   deshacerPuntuacionIa,
   DOCENTE_NUEVO,
@@ -736,6 +737,32 @@ describe("nombres completos", () => {
 
   const pedidos = (estado: ReturnType<typeof estadoCon>, codigo = "TA001") =>
     resumenMateria(estado, codigo)!.nombresCompletos.map((n) => n.nombreSiu);
+
+  it("pide comentarios solo del docente elegido, del registrado o del ausente sin nombre completo", () => {
+    const anterior = registrado(1, "PEREZ JUAN");
+    const elegido = registrado(2, null, "6101");
+    let estado = estadoCon(
+      [
+        nuevo("PEREZ JUAN CARLOS", [candidato(anterior), candidato(elegido)], anterior),
+        nuevo("RUIZ ANA", [candidato(registrado(3, null))]),
+        emparejado("PASTOR VERO", sinNombre(4, "pastor vero")),
+        emparejado("LUNA LUIS", sinNombre(5, "luna luis"))
+      ],
+      { ausentes: [sinNombre(6, "sosa marina")] }
+    );
+    estado = elegirDocente(estado, "TA001", "PEREZ JUAN CARLOS", elegido.codigo);
+    estado = elegirDocente(estado, "TA001", "RUIZ ANA", DOCENTE_NUEVO);
+    estado = editarNombre(estado, "TA001", "LUNA LUIS", { apellidos: "Luna", nombres: "Luis" });
+
+    expect(armarPedidoNombres(resumenMateria(estado, "TA001")!.nombresCompletos)).toEqual({
+      nombresSiu: ["PEREZ JUAN CARLOS", "RUIZ ANA", "PASTOR VERO", "sosa marina"],
+      codigosPorNombreSiu: {
+        "PEREZ JUAN CARLOS": elegido.codigo,
+        "PASTOR VERO": uuid(4),
+        "sosa marina": uuid(6)
+      }
+    });
+  });
 
   it("pide el nombre de un docente registrado que no lo tiene y lo planifica aparte del vínculo", () => {
     const perezSinNombre = sinNombre(1, "perez juan");

@@ -7,8 +7,13 @@ import {
 } from "@/model/nombres";
 
 export const SchemaPedidoNombres = z.object({
-  nombresSiu: z.array(z.string().min(1)).min(1)
+  nombresSiu: z.array(z.string().min(1)).min(1),
+  codigosPorNombreSiu: z.record(z.string(), z.guid()).optional()
 });
+
+export type PedidoNombres = z.infer<typeof SchemaPedidoNombres>;
+
+type ContextoNombre = { menciones?: string[] };
 
 export type Partes = { apellidos: string; nombres: string };
 
@@ -17,10 +22,12 @@ type Tramo = { texto: string; desde: number; hasta: number };
 export type ProbabilidadesPartes = { apellidos: number[]; nombres: number[] };
 
 export type DecisorPartes = (
-  pedidos: { nombreSiu: string; apellidos: string[]; nombres: string[] }[]
+  pedidos: (ContextoNombre & { nombreSiu: string; apellidos: string[]; nombres: string[] })[]
 ) => Promise<(ProbabilidadesPartes | null)[]>;
 
-export type Formateador = (partes: Partes[]) => Promise<(NombreGenerado | null)[]>;
+export type Formateador = (
+  partes: (Partes & ContextoNombre)[]
+) => Promise<(NombreGenerado | null)[]>;
 
 export type NombrePropuesto = {
   nombre: NombreGenerado;
@@ -122,25 +129,35 @@ function proponerNombre(
 
 export async function generarNombres(
   nombresSiu: string[],
-  { decidirPartes, formatear }: { decidirPartes: DecisorPartes; formatear: Formateador }
+  { decidirPartes, formatear }: { decidirPartes: DecisorPartes; formatear: Formateador },
+  mencionesPorNombre: ReadonlyMap<string, string[]> = new Map()
 ): Promise<Record<string, NombrePropuesto>> {
-  const enMayusculas = nombresSiu.map((n) => n.toLocaleUpperCase("es"));
-  const ambiguos = enMayusculas.filter((n) => opcionesApellido(n).length > 1);
+  const pedidos = nombresSiu.map((n) => {
+    const menciones = mencionesPorNombre.get(n);
+    return {
+      nombreSiu: n.toLocaleUpperCase("es"),
+      contexto: menciones?.length ? { menciones } : {}
+    };
+  });
+  const ambiguos = pedidos.filter(({ nombreSiu }) => opcionesApellido(nombreSiu).length > 1);
   const probabilidades = ambiguos.length
     ? await decidirPartes(
-        ambiguos.map((nombreSiu) => ({
+        ambiguos.map(({ nombreSiu, contexto }) => ({
           nombreSiu,
+          ...contexto,
           apellidos: opcionesApellido(nombreSiu).map((t) => t.texto),
           nombres: opcionesNombre(nombreSiu).map((t) => t.texto)
         }))
       ).catch(() => ambiguos.map(() => null))
     : [];
-  const probabilidadesPorNombre = new Map(ambiguos.map((n, i) => [n, probabilidades[i]]));
+  const probabilidadesPorPedido = new Map(ambiguos.map((pedido, i) => [pedido, probabilidades[i]]));
 
-  const elegidos = enMayusculas.map((n) => elegirPartes(n, probabilidadesPorNombre.get(n)));
-  const formateados = await formatear(elegidos.map((e) => e.partes)).catch(() =>
-    elegidos.map(() => null)
+  const elegidos = pedidos.map((pedido) =>
+    elegirPartes(pedido.nombreSiu, probabilidadesPorPedido.get(pedido))
   );
+  const formateados = await formatear(
+    elegidos.map((e, i) => ({ ...e.partes, ...pedidos[i]!.contexto }))
+  ).catch(() => elegidos.map(() => null));
 
   return Object.fromEntries(
     nombresSiu.map((nombreSiu, i) => {

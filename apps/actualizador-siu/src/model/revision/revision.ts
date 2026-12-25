@@ -1,4 +1,4 @@
-import type { NombrePropuesto } from "./nombres-generados";
+import type { NombrePropuesto, PedidoNombres } from "./nombres-generados";
 import type {
   AccionDocente,
   NombreFaltante,
@@ -91,6 +91,7 @@ export type CatedraEnRevision = {
 
 export type NombreCompletoPedido = {
   nombreSiu: string;
+  codigoDocente?: string;
   propuesto: NombrePropuesto | undefined;
   estaCompleto: boolean;
 };
@@ -680,16 +681,32 @@ function tieneNombre({ nombres }: RevisionMateria, nombreSiu: string) {
 
 function nombresPedidos(revision: RevisionMateria): NombreCompletoPedido[] {
   const { materia, elegidos, nombres, destacados } = revision;
+  const pedido = (nombreSiu: string, codigo: string | undefined): NombreCompletoPedido => ({
+    nombreSiu,
+    codigoDocente: codigo === DOCENTE_NUEVO ? undefined : codigo,
+    propuesto: nombres[nombreSiu],
+    estaCompleto: tieneNombre(revision, nombreSiu)
+  });
   return [
-    ...materia.docentes.filter((d) => necesitaNombre(d, elegidos)),
-    ...ausentesSinElegir(revision)
-  ]
-    .map(({ nombreSiu }) => ({
-      nombreSiu,
-      propuesto: nombres[nombreSiu],
-      estaCompleto: tieneNombre(revision, nombreSiu)
-    }))
-    .toSorted((a, b) => Number(destacados.has(b.nombreSiu)) - Number(destacados.has(a.nombreSiu)));
+    ...materia.docentes
+      .filter((d) => necesitaNombre(d, elegidos))
+      .map((d) =>
+        pedido(d.nombreSiu, d.estado === "registrado" ? d.docente.codigo : elegidos[d.nombreSiu])
+      ),
+    ...ausentesSinElegir(revision).map((d) => pedido(d.nombreSiu, d.codigo))
+  ].toSorted((a, b) => Number(destacados.has(b.nombreSiu)) - Number(destacados.has(a.nombreSiu)));
+}
+
+export function armarPedidoNombres(nombres: NombreCompletoPedido[]): PedidoNombres {
+  const pendientes = nombres.filter((n) => !n.propuesto);
+  return {
+    nombresSiu: pendientes.map((n) => n.nombreSiu),
+    codigosPorNombreSiu: Object.fromEntries(
+      pendientes.flatMap(({ nombreSiu, codigoDocente }) =>
+        codigoDocente ? [[nombreSiu, codigoDocente]] : []
+      )
+    )
+  };
 }
 
 function esDocenteResuelto(

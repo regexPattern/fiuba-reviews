@@ -2,6 +2,11 @@ import type { Partes } from "@/model/revision/nombres-generados";
 import { describe, expect, it, vi } from "vitest";
 import { clavePar, type PedidoPuntuacion } from "@/model/revision/puntuacion";
 import { generarNombresDocentes, puntuarDocentes, type ClienteOpenAI } from "./asistente";
+import { getComentariosDocentes } from "./db/queries/docentes";
+
+vi.mock("./db/queries/docentes", () => ({
+  getComentariosDocentes: vi.fn(async () => new Map())
+}));
 
 function pedidoConPares(cantidad: number): PedidoPuntuacion {
   return {
@@ -128,6 +133,68 @@ describe("puntuarDocentes", () => {
 });
 
 describe("generarNombresDocentes", () => {
+  it("usa solo las posibles menciones de cada docente para elegir y formatear su nombre", async () => {
+    const { cliente, decisionsCreate, responsesParse } = crearClienteMock();
+    vi.mocked(getComentariosDocentes).mockResolvedValueOnce(
+      new Map([
+        ["d1", [{ contenido: "Muy claro Pérez." }]],
+        ["d2", [{ contenido: "Vero explica bien." }, { contenido: "Se aprende mucho." }]],
+        ["d3", [{ contenido: "Otra vez con Vero." }]]
+      ])
+    );
+
+    await generarNombresDocentes(
+      {
+        nombresSiu: ["PEREZ JUAN", "pastor veronica estela", "RUIZ ANA MARIA", "SOSA MARINA"],
+        codigosPorNombreSiu: {
+          "PEREZ JUAN": "d1",
+          "pastor veronica estela": "d2",
+          "RUIZ ANA MARIA": "d3"
+        }
+      },
+      cliente
+    );
+
+    expect(getComentariosDocentes).toHaveBeenCalledWith(["d1", "d2", "d3"]);
+    const conMenciones = [
+      { type: "input_text", text: expect.stringContaining("PASTOR VERONICA ESTELA") },
+      { type: "input_json", data: { menciones: ["Vero explica bien."] } }
+    ];
+    expect(decisionsCreate.mock.calls[0]![0].questions.map((q) => q.instructions)).toEqual([
+      conMenciones,
+      conMenciones,
+      expect.stringContaining("RUIZ ANA MARIA"),
+      expect.stringContaining("RUIZ ANA MARIA")
+    ]);
+    expect(JSON.parse(responsesParse.mock.calls[0]![0].input)).toEqual([
+      { apellidos: "PEREZ", nombres: "JUAN", menciones: ["Muy claro Pérez."] },
+      { apellidos: "PASTOR", nombres: "VERONICA ESTELA", menciones: ["Vero explica bien."] },
+      { apellidos: "RUIZ", nombres: "ANA MARIA" },
+      { apellidos: "SOSA", nombres: "MARINA" }
+    ]);
+  });
+
+  it("omite el contexto en ambos pedidos cuando los comentarios no tienen menciones", async () => {
+    const { cliente, decisionsCreate, responsesParse } = crearClienteMock();
+    vi.mocked(getComentariosDocentes).mockResolvedValueOnce(
+      new Map([["d1", [{ contenido: "Muy buena clase." }]]])
+    );
+
+    await generarNombresDocentes(
+      {
+        nombresSiu: ["PEREZ JUAN CARLOS"],
+        codigosPorNombreSiu: { "PEREZ JUAN CARLOS": "d1" }
+      },
+      cliente
+    );
+
+    expect(JSON.stringify(decisionsCreate.mock.calls[0]![0])).not.toContain("menciones");
+    expect(responsesParse.mock.calls[0]![0].instructions).not.toContain("menciones");
+    expect(JSON.parse(responsesParse.mock.calls[0]![0].input)).toEqual([
+      { apellidos: "PEREZ", nombres: "JUAN CARLOS" }
+    ]);
+  });
+
   it("alinea respuestas desordenadas por nombre y probabilidades por valor", async () => {
     const { cliente, decisionsCreate, responsesParse } = crearClienteMock({
       decisionsCreate: async () => ({
@@ -156,7 +223,10 @@ describe("generarNombresDocentes", () => {
       })
     });
 
-    const resultado = await generarNombresDocentes(["PEREZ JUAN", "PEREZ GOMEZ MARIA"], cliente);
+    const resultado = await generarNombresDocentes(
+      { nombresSiu: ["PEREZ JUAN", "PEREZ GOMEZ MARIA"] },
+      cliente
+    );
 
     expect(decisionsCreate).toHaveBeenCalledTimes(1);
     expect(decisionsCreate.mock.calls[0]?.[0].questions.map((q) => q.name)).toEqual([
@@ -191,7 +261,7 @@ describe("generarNombresDocentes", () => {
       })
     });
 
-    const resultado = await generarNombresDocentes(nombresSiu, cliente);
+    const resultado = await generarNombresDocentes({ nombresSiu }, cliente);
 
     expect(decisionsCreate.mock.calls.map(([body]) => body.questions.length)).toEqual([400, 2]);
     expect(
@@ -216,7 +286,7 @@ describe("generarNombresDocentes", () => {
     });
 
     const resultado = await generarNombresDocentes(
-      ["DI IORIO MARIA", "PEREZ JUAN CARLOS"],
+      { nombresSiu: ["DI IORIO MARIA", "PEREZ JUAN CARLOS"] },
       cliente
     );
 
@@ -241,7 +311,7 @@ describe("generarNombresDocentes", () => {
       })
       .mockResolvedValueOnce({ output_parsed: null });
 
-    const resultado = await generarNombresDocentes(nombresSiu, cliente);
+    const resultado = await generarNombresDocentes({ nombresSiu }, cliente);
 
     expect(resultado["PEREZ JUAN0"]).toEqual({
       nombre: { apellidos: "Perez", nombres: "Juan0" },

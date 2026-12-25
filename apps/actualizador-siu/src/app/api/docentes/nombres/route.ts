@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     return Response.json({ mensaje: "Pedido inválido." }, { status: 400 });
   }
   try {
-    return Response.json({ nombres: await generarNombresDocentes(pedido.data.nombresSiu) });
+    return Response.json({ nombres: await generarNombresDocentes(pedido.data) });
   } catch (err) {
     logger.error({ err }, "no se pudieron generar los nombres");
     return Response.json({ mensaje: "No se pudieron generar los nombres." }, { status: 502 });

@@ -48,11 +48,6 @@ function palabras(texto: string) {
     .filter((p) => p.length >= MIN_LARGO_PALABRA && !CONECTORES_APELLIDOS.has(p));
 }
 
-function palabrasParaResumen(nombreSiu: string, nombreCorto: string) {
-  const conocidas = new Set(palabras(nombreCorto));
-  return new Set(palabras(nombreSiu).filter((p) => !conocidas.has(p)));
-}
-
 function esDiminutivo(original: string, normalizada: string, buscada: string) {
   const inicial = original.charAt(0);
   return (
@@ -78,36 +73,31 @@ function coincidePalabra(original: string, buscadas: Set<string>) {
   return false;
 }
 
-function segmentarComentario(
-  contenido: string,
-  buscadas: Set<string>
-): { esMencion: boolean; segmentos: SegmentoComentario[] } {
+function* buscarMenciones(contenido: string, buscadas: Set<string>) {
   if (!buscadas.size) {
-    return {
-      esMencion: false,
-      segmentos: contenido ? [{ texto: contenido, resaltado: false }] : []
-    };
+    return;
   }
-  let esMencion = false;
+  for (const palabra of contenido.matchAll(/[\p{L}\p{N}]+/gu)) {
+    if (coincidePalabra(palabra[0], buscadas)) {
+      yield palabra;
+    }
+  }
+}
+
+function segmentarComentario(contenido: string, buscadas: Set<string>) {
   const segmentos: SegmentoComentario[] = [];
-  const partes = contenido.split(/([\p{L}\p{N}]+)/u);
-  for (let i = 0; i < partes.length; i++) {
-    const texto = partes[i];
-    if (!texto) {
-      continue;
+  let desde = 0;
+  for (const mencion of buscarMenciones(contenido, buscadas)) {
+    if (desde < mencion.index) {
+      segmentos.push({ texto: contenido.slice(desde, mencion.index), resaltado: false });
     }
-    const resaltado = i % 2 === 1 && coincidePalabra(texto, buscadas);
-    if (resaltado) {
-      esMencion = true;
-    }
-    const anterior = segmentos.at(-1);
-    if (anterior && anterior.resaltado === resaltado) {
-      anterior.texto += texto;
-    } else {
-      segmentos.push({ texto, resaltado });
-    }
+    segmentos.push({ texto: mencion[0], resaltado: true });
+    desde = mencion.index + mencion[0].length;
   }
-  return { esMencion, segmentos };
+  if (desde < contenido.length) {
+    segmentos.push({ texto: contenido.slice(desde), resaltado: false });
+  }
+  return { esMencion: desde > 0, segmentos };
 }
 
 export function seleccionarComentarios(nombreSiu: string, comentarios: ComentarioContexto[]) {
@@ -125,23 +115,39 @@ export function seleccionarComentarios(nombreSiu: string, comentarios: Comentari
   return { menciones, otros };
 }
 
+function recortarMencion(contenido: string, posicion: number) {
+  if (contenido.length <= MAX_LARGO_MENCION) {
+    return contenido;
+  }
+  const inicio = Math.max(
+    0,
+    Math.min(posicion - MAX_LARGO_MENCION / 2, contenido.length - MAX_LARGO_MENCION)
+  );
+  const fin = inicio + MAX_LARGO_MENCION;
+  return `${inicio ? "…" : ""}${contenido.slice(inicio, fin)}${fin < contenido.length ? "…" : ""}`;
+}
+
 export function resumirMenciones(
   nombreSiu: string,
-  nombreCorto: string,
+  nombreCorto: string | null,
   comentarios: { contenido: string }[]
 ) {
-  const buscadas = palabrasParaResumen(nombreSiu, nombreCorto);
+  const buscadas = new Set(palabras(nombreSiu));
+  if (nombreCorto) {
+    for (const palabra of palabras(nombreCorto)) {
+      buscadas.delete(palabra);
+    }
+  }
   if (!buscadas.size) {
     return [];
   }
   const resumen: string[] = [];
   for (const { contenido } of comentarios) {
-    if (!segmentarComentario(contenido, buscadas).esMencion) {
+    const primera = buscarMenciones(contenido, buscadas).next().value;
+    if (!primera) {
       continue;
     }
-    resumen.push(
-      contenido.length > MAX_LARGO_MENCION ? `${contenido.slice(0, MAX_LARGO_MENCION)}…` : contenido
-    );
+    resumen.push(recortarMencion(contenido, primera.index));
     if (resumen.length === MAX_MENCIONES) {
       break;
     }
