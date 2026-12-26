@@ -13,11 +13,11 @@ export const ROLES = [
 export type Rol = (typeof ROLES)[number];
 
 const REGLAS_ROL: [RegExp, Rol][] = [
-  [/^profesor\/?a? consulto/, "profesor consulto"],
-  [/^(profesor\/?a? )?titular/, "profesor titular"],
-  [/^profesor\/?a? asociado/, "profesor asociado"],
-  [/^profesor\/?a? adjunto/, "profesor adjunto"],
-  [/^(jefe\/?a? (de )?trabajos practicos|jtp)$/, "jefe de trabajos prácticos"],
+  [/^profesor(\/?a)? consult[oa]/, "profesor consulto"],
+  [/^(profesor(\/?a)? )?titular/, "profesor titular"],
+  [/^profesor(\/?a)? asociad[oa]/, "profesor asociado"],
+  [/^profesor(\/?a)? adjunt[oa]/, "profesor adjunto"],
+  [/^(jef(e|a|e\/a) (de )?trabajos practicos|jtp)$/, "jefe de trabajos prácticos"],
   [/^ayudante\b/, "ayudante"],
   [/^responsable (de )?asignatura$/, "responsable asignatura"]
 ];
