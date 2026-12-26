@@ -35,6 +35,7 @@ export type VersionComision = {
   campoDocentes: CampoDocentes;
   docentes: Docente[];
   clases: Clase[];
+  clasesPropias: Clase[];
   subcomisiones: Subcomision[];
   porDesignar: string[];
 };

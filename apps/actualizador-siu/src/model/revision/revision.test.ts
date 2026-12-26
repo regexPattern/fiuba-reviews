@@ -126,6 +126,7 @@ function materiaPreparada(
     nombre: "Curso 1",
     docentes: publicados,
     clases: [],
+    clasesPropias: [],
     subcomisiones: [],
     campoDocentes: "publicado" as const,
     porDesignar: []

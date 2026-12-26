@@ -43,6 +43,7 @@ function subcomisionesDe({ versiones }: ComisionPublicada): ComisionPublicada[] 
     v.subcomisiones.map((s): VersionComision => ({
       ...s,
       carrera: v.carrera,
+      clasesPropias: s.clases,
       subcomisiones: [],
       porDesignar: []
     }))

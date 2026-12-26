@@ -33,6 +33,7 @@ import {
   refrescarVistas
 } from "@/server/db/queries/materias";
 import { db, type Transaccion } from "./db";
+import { guardarHorarios, informarHorarios } from "./horarios";
 import { logger } from "./logger";
 import {
   evaluarMateriasRecibidas,
@@ -66,7 +67,8 @@ async function prepararOfertas(): Promise<Preparacion> {
     materias,
     soloNombres,
     carrerasSinPlan,
-    ofertasProcesadas
+    ofertasProcesadas,
+    horarios
   } = await db.transaction(
     async (tx) => {
       const recibidas = await leerOfertasRecibidas(tx);
@@ -87,13 +89,15 @@ async function prepararOfertas(): Promise<Preparacion> {
         soloNombres: materiasSoloNombres(consolidadas.materias, await getDocentesVinculados(tx)),
         carrerasSinPlan: unicos(recibidas.filter((r) => !r.tienePlanVigente).map((r) => r.carrera)),
         // Una oferta puede llegar con todas sus materias ya al día y no tener nada que aplicar.
-        ofertasProcesadas: await registrarOfertasProcesadas(tx, recibidas, evaluadas)
+        ofertasProcesadas: await registrarOfertasProcesadas(tx, recibidas, evaluadas),
+        horarios: await guardarHorarios(tx, evaluadas)
       };
     },
     { isolationLevel: "serializable" }
   );
 
   await publicarOfertasProcesadas(ofertasProcesadas);
+  informarHorarios(horarios);
   informarApartadas(materias);
 
   if (carrerasSinPlan.length > 0) {

@@ -79,6 +79,7 @@ export function leerVersion(carrera: string, comision: Comision): VersionComisio
     campoDocentes: comision.campoDocentes,
     docentes: combinarDocentes(publicados.filter((d) => !estaPorDesignar(d))),
     clases: partes.flatMap((p) => p.clases),
+    clasesPropias: comision.clases,
     subcomisiones: subcomisiones.map((s) => ({
       ...s,
       docentes: s.docentes.filter((d) => !estaPorDesignar(d))

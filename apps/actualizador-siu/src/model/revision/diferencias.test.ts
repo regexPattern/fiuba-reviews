@@ -28,6 +28,7 @@ describe("compararVersiones", () => {
       nombre: "CURSO 1",
       docentes: docentes.map((nombre) => ({ nombre, rol: null })),
       clases: [],
+      clasesPropias: [],
       subcomisiones: [],
       campoDocentes: "publicado",
       porDesignar: []

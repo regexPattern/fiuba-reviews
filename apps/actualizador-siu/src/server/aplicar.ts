@@ -33,6 +33,7 @@ import {
   vincularDocente
 } from "@/server/db/queries/vinculos";
 import { db, type Transaccion } from "./db";
+import { guardarHorarios, informarHorarios } from "./horarios";
 import { logger } from "./logger";
 import {
   evaluarMateriasRecibidas,
@@ -150,7 +151,7 @@ export async function aplicarRevision(planificaciones: PlanificacionMateria[]) {
   }
   const inicio = performance.now();
   try {
-    const { ofertasProcesadas, ...resumen } = await db.transaction(
+    const { ofertasProcesadas, horarios, ...resumen } = await db.transaction(
       async (tx) => {
         const resumen = {
           materias: 0,
@@ -178,7 +179,8 @@ export async function aplicarRevision(planificaciones: PlanificacionMateria[]) {
         );
         return {
           ...resumen,
-          ofertasProcesadas: await registrarOfertasProcesadas(tx, recibidas, evaluadas)
+          ofertasProcesadas: await registrarOfertasProcesadas(tx, recibidas, evaluadas),
+          horarios: await guardarHorarios(tx, evaluadas)
         };
       },
       { isolationLevel: "serializable" }
@@ -187,6 +189,7 @@ export async function aplicarRevision(planificaciones: PlanificacionMateria[]) {
       { ...resumen, duracionMs: Math.round(performance.now() - inicio) },
       "revisión aplicada"
     );
+    informarHorarios(horarios);
     const estadoSitio = await publicarOfertasProcesadas(ofertasProcesadas);
     return { ok: true, ...resumen, ofertasProcesadas, estadoSitio } as const;
   } catch (error) {
