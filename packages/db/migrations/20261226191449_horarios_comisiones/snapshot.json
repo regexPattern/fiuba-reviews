@@ -1,0 +1,495 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "19f5b460-74bd-41ab-a89a-6b0460216c68",
+  "prevIds": ["21e98c72-1ae1-409c-b522-2c983de79ea0"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "dia_semana"],
+      "writes": [
+        "s|enum|public.dia_semana",
+        "n|enum|public.dia_semana",
+        "e|enum|public.dia_semana",
+        "n|type|public.dia_semana"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "sede"],
+      "writes": [
+        "s|enum|public.sede",
+        "n|enum|public.sede",
+        "e|enum|public.sede",
+        "n|type|public.sede"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "clase"],
+      "writes": [
+        "s|tbl|public.clase",
+        "n|tbl|public.clase",
+        "e|tbl|public.clase",
+        "n|rel|public.clase",
+        "n|type|public.clase",
+        "n|rel|public.clase_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.dia_semana", "n|enum|public.sede"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "comision"],
+      "writes": [
+        "s|tbl|public.comision",
+        "n|tbl|public.comision",
+        "e|tbl|public.comision",
+        "n|rel|public.comision",
+        "n|type|public.comision",
+        "n|rel|public.comision_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "clase", "clase_codigo_comision_idx"],
+      "writes": [
+        "s|idx|public.clase_codigo_comision_idx",
+        "n|idx|public.clase_codigo_comision_idx",
+        "e|idx|public.clase_codigo_comision_idx",
+        "n|rel|public.clase_codigo_comision_idx"
+      ],
+      "reads": ["n|tbl|public.clase", "n|sch|public", "n|col|public.clase.codigo_comision"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "comision",
+        "comision_codigo_catedra_cuatrimestre_idx"
+      ],
+      "writes": [
+        "s|idx|public.comision_codigo_catedra_cuatrimestre_idx",
+        "n|idx|public.comision_codigo_catedra_cuatrimestre_idx",
+        "e|idx|public.comision_codigo_catedra_cuatrimestre_idx",
+        "n|rel|public.comision_codigo_catedra_cuatrimestre_idx"
+      ],
+      "reads": [
+        "n|tbl|public.comision",
+        "n|sch|public",
+        "n|col|public.comision.codigo_catedra",
+        "n|col|public.comision.codigo_cuatrimestre"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "clase"],
+      "writes": [
+        "s|fk|public.clase.clase_codigo_comision_fkey",
+        "n|fk|public.clase.clase_codigo_comision_fkey",
+        "e|fk|public.clase.clase_codigo_comision_fkey",
+        "n|con|public.clase.clase_codigo_comision_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.clase",
+        "n|sch|public",
+        "n|tbl|public.comision",
+        "n|sch|public",
+        "n|col|public.clase.codigo_comision",
+        "n|col|public.comision.codigo",
+        "e|uniqueness|public.comision.codigo"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "comision"],
+      "writes": [
+        "s|fk|public.comision.comision_codigo_catedra_fkey",
+        "n|fk|public.comision.comision_codigo_catedra_fkey",
+        "e|fk|public.comision.comision_codigo_catedra_fkey",
+        "n|con|public.comision.comision_codigo_catedra_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.comision",
+        "n|sch|public",
+        "n|tbl|public.catedra",
+        "n|sch|public",
+        "n|col|public.comision.codigo_catedra",
+        "n|col|public.catedra.codigo",
+        "e|uniqueness|public.catedra.codigo"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "comision"],
+      "writes": [
+        "s|fk|public.comision.comision_codigo_cuatrimestre_fkey",
+        "n|fk|public.comision.comision_codigo_cuatrimestre_fkey",
+        "e|fk|public.comision.comision_codigo_cuatrimestre_fkey",
+        "n|con|public.comision.comision_codigo_cuatrimestre_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.comision",
+        "n|sch|public",
+        "n|tbl|public.cuatrimestre",
+        "n|sch|public",
+        "n|col|public.comision.codigo_cuatrimestre",
+        "n|col|public.cuatrimestre.codigo",
+        "e|uniqueness|public.cuatrimestre.codigo"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "clase",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "comision",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "dia_semana",
+        "values": ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "sede",
+        "values": ["paseo-colon", "las-heras", "virtual"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clase",
+        "name": "codigo",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "byDefault",
+          "name": "clase_codigo_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clase",
+        "name": "codigo_comision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clase",
+        "name": "dia",
+        "type": "dia_semana",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clase",
+        "name": "inicio",
+        "type": "time",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clase",
+        "name": "fin",
+        "type": "time",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clase",
+        "name": "sede",
+        "type": "sede",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clase",
+        "name": "asincronica",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comision",
+        "name": "codigo",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "byDefault",
+          "name": "comision_codigo_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comision",
+        "name": "codigo_catedra",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comision",
+        "name": "codigo_cuatrimestre",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clase",
+        "name": "clase_codigo_comision_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "codigo_comision",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comision",
+        "name": "comision_codigo_catedra_cuatrimestre_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "codigo_catedra",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "codigo_cuatrimestre",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clase",
+        "name": "clase_codigo_comision_fkey",
+        "nameExplicit": true,
+        "columns": ["codigo_comision"],
+        "schemaTo": "public",
+        "tableTo": "comision",
+        "columnsTo": ["codigo"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comision",
+        "name": "comision_codigo_catedra_fkey",
+        "nameExplicit": true,
+        "columns": ["codigo_catedra"],
+        "schemaTo": "public",
+        "tableTo": "catedra",
+        "columnsTo": ["codigo"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comision",
+        "name": "comision_codigo_cuatrimestre_fkey",
+        "nameExplicit": true,
+        "columns": ["codigo_cuatrimestre"],
+        "schemaTo": "public",
+        "tableTo": "cuatrimestre",
+        "columnsTo": ["codigo"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clase",
+        "name": "clase_pkey",
+        "columns": ["codigo"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comision",
+        "name": "comision_pkey",
+        "columns": ["codigo"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clase",
+        "name": "clase_horario_check",
+        "value": "(inicio < fin)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

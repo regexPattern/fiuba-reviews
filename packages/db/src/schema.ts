@@ -8,15 +8,29 @@ import {
   integer,
   jsonb,
   numeric,
+  pgEnum,
   primaryKey,
   smallint,
   snakeCase,
   text,
+  time,
   timestamp,
   unique,
   uniqueIndex,
   uuid
 } from "drizzle-orm/pg-core";
+
+export const diaSemana = pgEnum("dia_semana", [
+  "lunes",
+  "martes",
+  "miercoles",
+  "jueves",
+  "viernes",
+  "sabado",
+  "domingo"
+]);
+
+export const sede = pgEnum("sede", ["paseo-colon", "las-heras", "virtual"]);
 
 export const cuatrimestre = snakeCase.table(
   "cuatrimestre",
@@ -219,6 +233,52 @@ export const catedraDocente = snakeCase.table(
       foreignColumns: [prioridadRol.rol]
     }).onUpdate("cascade"),
     index("catedra_docente_codigo_docente_idx").on(t.codigoDocente)
+  ]
+);
+
+export const comision = snakeCase.table(
+  "comision",
+  {
+    codigo: integer().primaryKey().generatedByDefaultAsIdentity(),
+    codigoCatedra: uuid().notNull(),
+    codigoCuatrimestre: integer().notNull()
+  },
+  (t) => [
+    foreignKey({
+      name: "comision_codigo_catedra_fkey",
+      columns: [t.codigoCatedra],
+      foreignColumns: [catedra.codigo]
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "comision_codigo_cuatrimestre_fkey",
+      columns: [t.codigoCuatrimestre],
+      foreignColumns: [cuatrimestre.codigo]
+    }),
+    index("comision_codigo_catedra_cuatrimestre_idx").on(t.codigoCatedra, t.codigoCuatrimestre)
+  ]
+);
+
+export const clase = snakeCase.table(
+  "clase",
+  {
+    codigo: integer().primaryKey().generatedByDefaultAsIdentity(),
+    codigoComision: integer().notNull(),
+    dia: diaSemana().notNull(),
+    inicio: time().notNull(),
+    fin: time().notNull(),
+    /** Con `null`, el SIU no publicó dónde se dicta. */
+    sede: sede(),
+    /** El SIU les pone un día y un horario aunque no haya que asistir. */
+    asincronica: boolean().default(false).notNull()
+  },
+  (t) => [
+    foreignKey({
+      name: "clase_codigo_comision_fkey",
+      columns: [t.codigoComision],
+      foreignColumns: [comision.codigo]
+    }).onDelete("cascade"),
+    check("clase_horario_check", sql`(inicio < fin)`),
+    index("clase_codigo_comision_idx").on(t.codigoComision)
   ]
 );
 
