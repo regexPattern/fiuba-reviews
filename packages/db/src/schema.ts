@@ -244,6 +244,31 @@ export const catedraDocente = snakeCase.table(
   ]
 );
 
+/** Con `conservada` en `null`, las dos grafías son de personas distintas. */
+export const decisionGrafias = snakeCase.table(
+  "decision_grafias",
+  {
+    codigoMateria: text().notNull(),
+    grafiaA: text().notNull(),
+    grafiaB: text().notNull(),
+    conservada: text()
+  },
+  (t) => [
+    primaryKey({
+      name: "decision_grafias_pkey",
+      columns: [t.codigoMateria, t.grafiaA, t.grafiaB]
+    }),
+    foreignKey({
+      name: "decision_grafias_codigo_materia_fkey",
+      columns: [t.codigoMateria],
+      foreignColumns: [materia.codigo]
+    }).onUpdate("cascade"),
+    // Compara byte a byte porque el orden del idioma de la base no es el que usa la aplicación.
+    check("decision_grafias_orden_check", sql`((grafia_a COLLATE "C") < (grafia_b COLLATE "C"))`),
+    check("decision_grafias_conservada_check", sql`(conservada = ANY (ARRAY[grafia_a, grafia_b]))`)
+  ]
+);
+
 export const prioridadRol = snakeCase.table(
   "prioridad_rol",
   {
