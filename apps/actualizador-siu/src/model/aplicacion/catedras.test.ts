@@ -1,6 +1,6 @@
 import type { Catedra } from "@/model/ofertas";
 import { describe, expect, it } from "vitest";
-import { planificarCatedras, type CatedraRegistrada } from "./catedras";
+import { cambiaCatedras, planificarCatedras, type CatedraRegistrada } from "./catedras";
 
 function catedra(...docentes: [string, string?][]): Catedra {
   return {
@@ -11,7 +11,7 @@ function catedra(...docentes: [string, string?][]): Catedra {
 }
 
 function registrada(codigo: string, activa: boolean, ...docentes: string[]): CatedraRegistrada {
-  return { codigo, activa, docentes };
+  return { codigo, activa, docentes: docentes.map((d) => ({ codigo: d, rol: null })) };
 }
 
 const codigos = new Map([
@@ -90,5 +90,42 @@ describe("planificarCatedras", () => {
     ]);
     expect(planificacion.activar.map((c) => c.codigo)).toEqual(["c2"]);
     expect(planificacion.desactivar).toEqual([]);
+  });
+});
+
+describe("cambiaCatedras", () => {
+  const cambia = (ofertadas: Catedra[], registradas: CatedraRegistrada[]) =>
+    cambiaCatedras(planificarCatedras(ofertadas, codigos, registradas), registradas);
+  const perezAyudante: CatedraRegistrada = {
+    codigo: "c1",
+    activa: true,
+    docentes: [{ codigo: "d1", rol: "ayudante" }]
+  };
+
+  it("no hay cambios si las activas son las de la oferta, con los mismos roles", () => {
+    expect(
+      cambia([catedra(["PEREZ JUAN", "Ayudante"])], [perezAyudante, registrada("c2", false, "d2")])
+    ).toBe(false);
+  });
+
+  it.each<[string, Catedra[], CatedraRegistrada[]]>([
+    [
+      "se crea una cátedra",
+      [catedra(["PEREZ JUAN", "Ayudante"]), catedra(["GOMEZ ANA"])],
+      [perezAyudante]
+    ],
+    [
+      "se desactiva una cátedra",
+      [catedra(["PEREZ JUAN", "Ayudante"])],
+      [perezAyudante, registrada("c2", true, "d2")]
+    ],
+    [
+      "se reactiva una cátedra",
+      [catedra(["PEREZ JUAN", "Ayudante"])],
+      [{ ...perezAyudante, activa: false }]
+    ],
+    ["cambia un rol", [catedra(["PEREZ JUAN", "JTP"])], [perezAyudante]]
+  ])("hay cambios si %s", (_, ofertadas, registradas) => {
+    expect(cambia(ofertadas, registradas)).toBe(true);
   });
 });

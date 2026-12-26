@@ -1,3 +1,5 @@
+import type { CatedraRegistrada } from "@/model/aplicacion/catedras";
+import type { DocenteEmparejado, DocenteRegistrado, DocenteVinculado } from "@/model/docentes";
 import type {
   Clase,
   Comision,
@@ -8,7 +10,7 @@ import type {
   Subcomision
 } from "@fiuba-reviews/parser-siu";
 import { describe, expect, it } from "vitest";
-import { consolidarOfertas, materiasSoloNombres } from "./preparacion";
+import { consolidarOfertas, estaAlDia, materiasSoloNombres } from "./preparacion";
 
 function docente(nombre: string, rol: string | null = null): Docente {
   return { nombre, rol };
@@ -488,5 +490,72 @@ describe("materiasSoloNombres", () => {
       ["TA099", "MATERIA TA099", ["d2", "d3"]],
       ["TB053", "MATERIA TB053", ["d1"]]
     ]);
+  });
+});
+
+describe("estaAlDia", () => {
+  const perez: DocenteRegistrado = {
+    codigo: "d1",
+    nombre: "Pérez",
+    nombreSiu: "PEREZ JUAN",
+    codigoMateria: "CB001",
+    nombreCompleto: { nombres: "Juan", apellidos: "Pérez" }
+  };
+  const emparejado: DocenteEmparejado = {
+    nombreSiu: "PEREZ JUAN",
+    rol: "ayudante",
+    rolesSiu: ["Ayudante"],
+    estado: "registrado",
+    docente: perez
+  };
+  const pendiente: DocenteEmparejado = {
+    nombreSiu: "PEREZ JUAN",
+    rol: "ayudante",
+    rolesSiu: ["Ayudante"],
+    estado: "nuevo",
+    motivo: "sin-vinculo",
+    candidatos: []
+  };
+  const ausente: DocenteVinculado = {
+    ...perez,
+    codigo: "d2",
+    nombreSiu: "GOMEZ ANA",
+    nombreCompleto: undefined
+  };
+  const catedras: CatedraRegistrada[] = [
+    { codigo: "c1", activa: true, docentes: [{ codigo: "d1", rol: "ayudante" }] }
+  ];
+  const ofertada = {
+    cuatrimestre: { numero: 1 as const, anio: 2027 },
+    catedras: [
+      { docentes: [docente("PEREZ JUAN", "Ayudante")], comisiones: ["Curso 1"], carreras: [] }
+    ]
+  };
+  const ultimaActualizacion = { numero: 1, anio: 2027 };
+
+  it("está al día si ya se aplicó su última oferta y no le falta nada", () => {
+    expect(estaAlDia(ofertada, [emparejado], [], { ultimaActualizacion, catedras })).toBe(true);
+  });
+
+  type Cambio = {
+    docentes?: DocenteEmparejado[];
+    ausentes?: DocenteVinculado[];
+    ultimaActualizacion?: { numero: number; anio: number };
+    catedras?: CatedraRegistrada[];
+  };
+
+  it.each<[string, Cambio]>([
+    ["nunca se actualizó", { ultimaActualizacion: undefined }],
+    ["la oferta es de otro cuatrimestre", { ultimaActualizacion: { numero: 2, anio: 2026 } }],
+    ["hay un docente sin vincular", { docentes: [pendiente] }],
+    [
+      "a un docente le falta el nombre completo",
+      { docentes: [{ ...emparejado, docente: { ...perez, nombreCompleto: undefined } }] }
+    ],
+    ["a un docente que ya no figura le falta el nombre completo", { ausentes: [ausente] }],
+    ["cambian las cátedras", { catedras: [] }]
+  ])("no está al día si %s", (_, cambio) => {
+    const caso = { docentes: [emparejado], ausentes: [], ultimaActualizacion, catedras, ...cambio };
+    expect(estaAlDia(ofertada, caso.docentes, caso.ausentes, caso)).toBe(false);
   });
 });

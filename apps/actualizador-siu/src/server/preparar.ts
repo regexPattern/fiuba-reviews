@@ -9,6 +9,7 @@ import { ausentesSinNombre, emparejarDocentes, type DocenteEmparejado } from "@/
 import { firmaCatedra, formatearCuatrimestre, type MateriaOfertada } from "@/model/ofertas";
 import {
   consolidarOfertas,
+  estaAlDia,
   materiasSoloNombres,
   type MateriaPreparada,
   type Preparacion
@@ -24,6 +25,7 @@ import {
 import {
   cambiarCodigoMateria,
   getMateriasRegistradas,
+  getUltimasActualizaciones,
   refrescarVistas
 } from "@/server/db/queries/materias";
 import { getOfertasRecibidas } from "@/server/db/queries/ofertas";
@@ -119,6 +121,7 @@ async function prepararOfertas(): Promise<Preparacion> {
       conflictos: sincronizacionCodigos.ambiguos.length + sincronizacionCodigos.fallidos.length,
       noIdentificadasSinOferta: sincronizacionCodigos.pendientes.length,
       soloNombres: soloNombres.length,
+      alDia: materias.filter((m) => m.estaAlDia).length,
       duracionMs: Math.round(performance.now() - inicio)
     },
     "ofertas preparadas"
@@ -186,12 +189,11 @@ async function emparejarMaterias(
 
   const codigos = unicos(materias.flatMap((m) => materiasBuscadas(m.codigo)));
   const docentesRegistrados = await getDocentesRegistrados(codigos, tx);
-  const firmasPorMateria = new Map<string, string[]>();
-  for (const { codigoMateria, docentes } of await getCatedrasRegistradas(codigos, tx)) {
-    const firmas = firmasPorMateria.get(codigoMateria) ?? [];
-    firmas.push(firmaCatedra(docentes));
-    firmasPorMateria.set(codigoMateria, firmas);
-  }
+  const catedrasPorMateria = Map.groupBy(
+    await getCatedrasRegistradas(codigos, tx),
+    (c) => c.codigoMateria
+  );
+  const ultimasActualizaciones = await getUltimasActualizaciones(codigos, tx);
   const codigosRegistrados = unicos([...docentesRegistrados.values()].flat().map((d) => d.codigo));
   const [colegas, comentarios] = await Promise.all([
     getColegasDocentes(codigosRegistrados, tx),
@@ -205,7 +207,9 @@ async function emparejarMaterias(
     const ausentes: MateriaPreparada["ausentes"] = {};
     const firmasCatedras: MateriaPreparada["firmasCatedras"] = {};
     for (const buscada of materiasBuscadas(codigo)) {
-      firmasCatedras[buscada] = firmasPorMateria.get(buscada) ?? [];
+      firmasCatedras[buscada] = (catedrasPorMateria.get(buscada) ?? []).map((c) =>
+        firmaCatedra(c.docentes.map((d) => d.codigo))
+      );
       const registrados = docentesRegistrados.get(buscada) ?? [];
       docentes[buscada] = emparejarDocentes(
         buscada,
@@ -226,7 +230,11 @@ async function emparejarMaterias(
       firmasCatedras,
       resolucion,
       docentes,
-      ausentes
+      ausentes,
+      estaAlDia: estaAlDia(materia, docentes[codigo]!, ausentes[codigo]!, {
+        ultimaActualizacion: ultimasActualizaciones.get(codigo),
+        catedras: catedrasPorMateria.get(codigo) ?? []
+      })
     };
   });
 

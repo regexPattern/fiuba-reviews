@@ -128,6 +128,10 @@ _Evitar_: placeholder, materia pendiente
 Materia de un plan vigente que todavía no apareció en ninguna oferta. Mientras tanto se muestran las cátedras de sus equivalencias, salvo que sea una materia no identificada.
 _Evitar_: materia sin actualizar, materia vacía
 
+**Materia al día**:
+Materia cuya oferta más reciente ya está aplicada: no tiene nada por resolver y volver a aplicarla no cambiaría nada. La revisión la muestra, pero la aplicación no la toca.
+_Evitar_: materia resuelta, materia completa
+
 **Sincronización de códigos**:
 Reemplazo del código provisorio de una materia no identificada por el real cuando una oferta trae una materia con el mismo nombre, o al vincularlas manualmente en la revisión.
 _Evitar_: cambio de código, parche, corrección de código

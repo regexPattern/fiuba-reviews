@@ -1,6 +1,11 @@
 import type { MateriaConCodigo, SincronizacionCodigos } from "@/model/codigos";
 import type { Comision, Docente, Oferta } from "@fiuba-reviews/parser-siu";
 import {
+  cambiaCatedras,
+  planificarCatedras,
+  type CatedraRegistrada
+} from "@/model/aplicacion/catedras";
+import {
   leFaltaNombre,
   type DocenteEmparejado,
   type DocenteRegistrado,
@@ -61,6 +66,7 @@ export type MateriaPreparada = MateriaListada & {
   firmasCatedras: Record<string, string[]>;
   docentes: Record<string, DocenteEmparejado[]>;
   ausentes: Record<string, DocenteVinculado[]>;
+  estaAlDia: boolean;
 };
 
 export type MateriaSoloNombres = MateriaConCodigo & { docentes: DocenteVinculado[] };
@@ -218,6 +224,36 @@ export function materiasSoloNombres(
     materias.set(materia.codigo, actual);
   }
   return [...materias.values()].toSorted((a, b) => a.codigo.localeCompare(b.codigo));
+}
+
+export function estaAlDia(
+  { cuatrimestre, catedras }: Pick<MateriaListada, "cuatrimestre" | "catedras">,
+  docentes: DocenteEmparejado[],
+  ausentes: DocenteVinculado[],
+  registrada: {
+    ultimaActualizacion: { numero: number; anio: number } | undefined;
+    catedras: CatedraRegistrada[];
+  }
+): boolean {
+  const { ultimaActualizacion } = registrada;
+  if (
+    ultimaActualizacion?.anio !== cuatrimestre.anio ||
+    ultimaActualizacion.numero !== cuatrimestre.numero ||
+    ausentes.length
+  ) {
+    return false;
+  }
+  const codigos = new Map<string, string>();
+  for (const docente of docentes) {
+    if (docente.estado === "nuevo" || leFaltaNombre(docente.docente)) {
+      return false;
+    }
+    codigos.set(normalizarNombre(docente.nombreSiu), docente.docente.codigo);
+  }
+  return !cambiaCatedras(
+    planificarCatedras(catedras, codigos, registrada.catedras),
+    registrada.catedras
+  );
 }
 
 function unificarSubcomisiones(comision: Comision): Comision {

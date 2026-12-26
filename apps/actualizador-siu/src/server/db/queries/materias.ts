@@ -28,6 +28,25 @@ export async function getMateriasRegistradas(
     .orderBy(schema.materia.codigo);
 }
 
+export async function getUltimasActualizaciones(
+  codigos: string[],
+  conexion: Pick<typeof db, "select"> = db
+) {
+  const filas = await conexion
+    .select({
+      codigo: schema.materia.codigo,
+      numero: schema.cuatrimestre.numero,
+      anio: schema.cuatrimestre.anio
+    })
+    .from(schema.materia)
+    .innerJoin(
+      schema.cuatrimestre,
+      eq(schema.cuatrimestre.codigo, schema.materia.codigoCuatrimestreUltimaActualizacion)
+    )
+    .where(inArray(schema.materia.codigo, codigos));
+  return new Map(filas.map(({ codigo, ...cuatrimestre }) => [codigo, cuatrimestre]));
+}
+
 export async function cambiarCodigoMateria(
   { de, a }: CambioCodigo,
   conexion: Pick<typeof db, "select" | "update"> = db

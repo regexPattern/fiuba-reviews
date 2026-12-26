@@ -1,5 +1,5 @@
 import "server-only";
-import type { PlanificacionCatedras } from "@/model/aplicacion/catedras";
+import type { CatedraRegistrada, PlanificacionCatedras } from "@/model/aplicacion/catedras";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { schema, type Transaccion as Conexion } from "@/server/db";
 
@@ -10,8 +10,8 @@ export async function getCatedrasRegistradas(codigos: string[], conexion: Conexi
       codigo: schema.catedra.codigo,
       activa: schema.catedra.activa,
       docentes: sql<
-        string[]
-      >`coalesce(array_agg(${schema.catedraDocente.codigoDocente}) FILTER (WHERE ${schema.catedraDocente.codigoDocente} IS NOT NULL), '{}')`
+        CatedraRegistrada["docentes"]
+      >`coalesce(json_agg(json_build_object('codigo', ${schema.catedraDocente.codigoDocente}, 'rol', ${schema.catedraDocente.rol})) FILTER (WHERE ${schema.catedraDocente.codigoDocente} IS NOT NULL), '[]')`
     })
     .from(schema.catedra)
     .leftJoin(schema.catedraDocente, eq(schema.catedraDocente.codigoCatedra, schema.catedra.codigo))

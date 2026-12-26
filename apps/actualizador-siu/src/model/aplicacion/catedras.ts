@@ -2,9 +2,13 @@ import { normalizarNombre } from "@/model/nombres";
 import { firmaCatedra, type Catedra } from "@/model/ofertas";
 import { rolPrincipal, type Rol } from "@/model/roles";
 
-export type CatedraRegistrada = { codigo: string; activa: boolean; docentes: string[] };
-
 export type DocenteEnCatedra = { codigo: string; rol: Rol | null };
+
+export type CatedraRegistrada = {
+  codigo: string;
+  activa: boolean;
+  docentes: { codigo: string; rol: string | null }[];
+};
 
 export type PlanificacionCatedras = {
   activar: { codigo: string; docentes: DocenteEnCatedra[] }[];
@@ -51,7 +55,7 @@ export function planificarCatedras(
 ): PlanificacionCatedras {
   const registradasPorFirma = new Map<string, CatedraRegistrada>();
   for (const registrada of registradas.toSorted((a, b) => Number(b.activa) - Number(a.activa))) {
-    const firma = firmaCatedra(registrada.docentes);
+    const firma = firmaCatedra(registrada.docentes.map((d) => d.codigo));
     if (!registradasPorFirma.has(firma)) {
       registradasPorFirma.set(firma, registrada);
     }
@@ -71,4 +75,19 @@ export function planificarCatedras(
     .filter((c) => c.activa && !activadas.has(c.codigo))
     .map((c) => c.codigo);
   return planificacion;
+}
+
+export function cambiaCatedras(
+  { activar, crear, desactivar }: PlanificacionCatedras,
+  registradas: CatedraRegistrada[]
+): boolean {
+  if (crear.length || desactivar.length) {
+    return true;
+  }
+  const porCodigo = new Map(registradas.map((c) => [c.codigo, c]));
+  return activar.some(({ codigo, docentes }) => {
+    const registrada = porCodigo.get(codigo)!;
+    const roles = new Map(registrada.docentes.map((d) => [d.codigo, d.rol]));
+    return !registrada.activa || docentes.some((d) => roles.get(d.codigo) !== d.rol);
+  });
 }
