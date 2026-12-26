@@ -77,6 +77,7 @@ const SchemaPlanificacionConOferta = z.object({
       })
     )
     .min(1),
+  aportes: z.record(texto, z.int().nonnegative()),
   grafias: z.array(SchemaDecisionGrafias),
   nombres: z.array(SchemaNombreFaltante)
 });

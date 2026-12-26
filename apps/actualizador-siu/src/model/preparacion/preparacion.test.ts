@@ -17,7 +17,6 @@ import {
   consolidarOfertas,
   estaAlDia,
   materiasSoloNombres,
-  reconocerAportesAplicados,
   type MateriaDeducida,
   type OfertaRecibida
 } from "./preparacion";
@@ -676,30 +675,5 @@ describe("motivoApartada", () => {
     );
     expect(ilegible.catedras).toHaveLength(1);
     expect(motivoApartada(ilegible, null)).toBe("error-lectura");
-  });
-});
-
-describe("reconocerAportesAplicados", () => {
-  const cuatrimestre: Cuatrimestre = { numero: 1, anio: 2026 };
-  const conDosEnvios = consolidar(
-    oferta("Petróleo", cuatrimestre, [materia("CB020", [comision("CURSO 04", ["AGUIRRE"])])]),
-    oferta("Petróleo", cuatrimestre, [
-      materia("CB020", [comision("CURSO 04", ["AGUIRRE", "SANCHEZ"])])
-    ]),
-    oferta("Civil", cuatrimestre, [materia("CB020", [comision("CURSO 04", ["AGUIRRE"])])])
-  );
-
-  it("recupera la elección que reproduce lo aplicado", () => {
-    const reconocida = reconocerAportesAplicados(
-      conDosEnvios,
-      (m) => m.catedras[0]?.docentes.length === 2
-    );
-    expect(reconocida.decisiones.aportes).toEqual({ Petróleo: 1 });
-    expect(reconocida.carrerasSinElegir).toEqual([]);
-    expect(reconocida.catedras[0]?.docentes).toEqual([docente("AGUIRRE"), docente("SANCHEZ")]);
-  });
-
-  it("deja la materia sin elegir si ningún envío coincide con lo aplicado", () => {
-    expect(reconocerAportesAplicados(conDosEnvios, () => false)).toBe(conDosEnvios);
   });
 });

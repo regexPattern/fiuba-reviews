@@ -34,6 +34,7 @@ function planificacion(...docentes: AccionDocente[]): PlanificacionConOferta {
     cuatrimestre: { numero: 1, anio: 2027 },
     docentes,
     catedras: [{ docentes: [{ nombre: "PEREZ JUAN", rol: "Ayudante" }] }],
+    aportes: {},
     grafias: [],
     nombres: []
   };

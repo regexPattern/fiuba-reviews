@@ -26,9 +26,16 @@ function envio(
   ...ofertas: [OfertaRecibida["cuatrimestre"], ...Materia[]][]
 ): Envio {
   const carrera = `Carrera ${codigoCarrera}`;
+  const cuatrimestre = ofertas[0]![0];
+  if (cuatrimestre.numero === "verano") {
+    throw new Error("El envío requiere un cuatrimestre.");
+  }
   return {
     carrera,
     codigoCarrera,
+    codigoCuatrimestre: cuatrimestre.numero,
+    cuatrimestre: { numero: cuatrimestre.numero, anio: cuatrimestre.anio },
+    procesada: false,
     ofertas: ofertas.map(([cuatrimestre, ...materias]) => ({
       carrera,
       codigoCarrera,
@@ -71,8 +78,7 @@ function procesadas(
 ) {
   return buscarOfertasProcesadas(envios, grafias, new Map(aplicadas)).map((o) => [
     o.codigoCarrera,
-    o.cuatrimestre,
-    o.materias.map((m) => m.codigo)
+    o.cuatrimestre
   ]);
 }
 
@@ -87,7 +93,7 @@ describe("buscarOfertasProcesadas", () => {
     expect(procesadas(envios, [])).toEqual([]);
     expect(procesadas(envios, [primera])).toEqual([]);
     expect(procesadas(envios, [primera, aplicada("TA002", PRIMERO, ["GOMEZ ANA"])])).toEqual([
-      [1, PRIMERO, ["TA001", "TA002"]]
+      [1, PRIMERO]
     ]);
   });
 
@@ -100,14 +106,14 @@ describe("buscarOfertasProcesadas", () => {
   it("cuenta como resuelta la materia superada por una actualización posterior", () => {
     expect(
       procesadas([envio(1, [PRIMERO, TA001])], [aplicada("TA001", SEGUNDO, ["GOMEZ ANA"])])
-    ).toEqual([[1, PRIMERO, ["TA001"]]]);
+    ).toEqual([[1, PRIMERO]]);
   });
 
   it("una oferta más nueva sin aplicar no deja pendiente a la anterior", () => {
     const envios = [envio(1, [PRIMERO, TA001]), envio(2, [SEGUNDO, TA001])];
 
     expect(procesadas(envios, [aplicada("TA001", PRIMERO, ["PEREZ JUAN"])])).toEqual([
-      [1, PRIMERO, ["TA001"]]
+      [1, PRIMERO]
     ]);
   });
 
@@ -117,8 +123,8 @@ describe("buscarOfertasProcesadas", () => {
 
     expect(procesadas(envios, [aplicada("TA001", PRIMERO, ["PEREZ JUAN"])])).toEqual([]);
     expect(procesadas(envios, [aplicada("TA001", PRIMERO, ["PEREZ JUAN", "LOPEZ LUIS"])])).toEqual([
-      [1, PRIMERO, ["TA001"]],
-      [2, PRIMERO, ["TA001"]]
+      [1, PRIMERO],
+      [2, PRIMERO]
     ]);
   });
 
@@ -127,7 +133,7 @@ describe("buscarOfertasProcesadas", () => {
     const vinculados = datos.vinculados.map((d) => ({ ...d, nombre: "Pepe" }));
 
     expect(procesadas([envio(1, [PRIMERO, TA001])], [[codigo, { ...datos, vinculados }]])).toEqual([
-      [1, PRIMERO, ["TA001"]]
+      [1, PRIMERO]
     ]);
   });
 
@@ -137,7 +143,7 @@ describe("buscarOfertasProcesadas", () => {
     const primera = aplicada("TA001", PRIMERO, ["PEREZ JUAN"]);
 
     expect(procesadas([envio(1, [PRIMERO, TA001, excluida, sinDocentes])], [primera])).toEqual([
-      [1, PRIMERO, ["TA001", "TA053", "TA003"]]
+      [1, PRIMERO]
     ]);
     expect(procesadas([envio(1, [PRIMERO, excluida, sinDocentes])], [primera])).toEqual([]);
   });
@@ -153,39 +159,66 @@ describe("buscarOfertasProcesadas", () => {
     ).toEqual([]);
   });
 
-  it("registra el último cuatrimestre con materias, sin dejar pendientes de los anteriores", () => {
+  it("marca la fila recibida recién cuando se resolvieron todos los cuatrimestres", () => {
     const verano = { numero: "verano", anio: 2027 } as const;
-    const envios = [envio(1, [PRIMERO, TA002], [verano, TA002], [SEGUNDO, TA001])];
+    const envios = [envio(1, [SEGUNDO, TA001], [verano, TA002], [PRIMERO, TA002])];
     const ultima = aplicada("TA001", SEGUNDO, ["PEREZ JUAN"]);
 
     expect(procesadas(envios, [ultima])).toEqual([]);
     expect(procesadas(envios, [ultima, aplicada("TA002", PRIMERO, ["GOMEZ ANA"])])).toEqual([
-      [1, SEGUNDO, ["TA001"]]
+      [1, SEGUNDO]
     ]);
-    expect(procesadas([envio(1, [PRIMERO, TA001], [SEGUNDO])], [ultima])).toEqual([
-      [1, PRIMERO, ["TA001"]]
+    expect(procesadas([envio(1, [PRIMERO, TA001], [SEGUNDO])], [ultima])).toEqual([[1, PRIMERO]]);
+  });
+
+  it("conserva el aporte de una oferta procesada sin volver a marcarla", () => {
+    const otra = materia("TA001", comision("CURSO 01", "LOPEZ LUIS"));
+    const envios = [{ ...envio(1, [PRIMERO, TA001]), procesada: true }, envio(2, [PRIMERO, otra])];
+    expect(procesadas(envios, [aplicada("TA001", PRIMERO, ["LOPEZ LUIS"])])).toEqual([]);
+    expect(procesadas(envios, [aplicada("TA001", PRIMERO, ["PEREZ JUAN", "LOPEZ LUIS"])])).toEqual([
+      [2, PRIMERO]
     ]);
   });
 
-  it("junta los envíos de una carrera que se registran con el mismo cuatrimestre", () => {
-    const envios = [envio(1, [PRIMERO, TA001]), envio(1, [PRIMERO, TA002])];
-    const primera = aplicada("TA001", PRIMERO, ["PEREZ JUAN"]);
+  it.each(["publicado", "ausente", "sin-docentes"] as const)(
+    "exige elegir entre versiones aunque una coincida con la base y la otra tenga el campo %s",
+    (campoDocentes) => {
+      const otra = materia("TA001", {
+        ...comision("CURSO 01", ...(campoDocentes === "publicado" ? ["LOPEZ LUIS"] : [])),
+        campoDocentes
+      });
+      const envios = [envio(1, [SEGUNDO, TA002], [PRIMERO, otra]), envio(1, [PRIMERO, TA001])];
+      const aplicadas = new Map([
+        aplicada("TA001", PRIMERO, ["PEREZ JUAN"]),
+        aplicada("TA002", SEGUNDO, ["GOMEZ ANA"])
+      ]);
+      for (const orden of [envios, envios.toReversed()]) {
+        expect(buscarOfertasProcesadas(orden, new Map(), aplicadas)).toEqual([]);
+        const indice = orden.indexOf(envios[1]!);
+        const eleccion = {
+          codigo: "TA001",
+          cuatrimestre: PRIMERO,
+          aportes: { "Carrera 1": indice }
+        };
+        expect(buscarOfertasProcesadas(orden, new Map(), aplicadas, [eleccion])).toHaveLength(2);
+        expect(
+          buscarOfertasProcesadas(orden, new Map(), aplicadas, [
+            { ...eleccion, aportes: { "Carrera 1": 3 } }
+          ])
+        ).toEqual([]);
+        expect(
+          buscarOfertasProcesadas(orden, new Map(), aplicadas, [
+            { ...eleccion, cuatrimestre: SEGUNDO }
+          ])
+        ).toEqual([]);
+      }
+    }
+  );
 
-    expect(procesadas(envios, [primera])).toEqual([]);
-    expect(procesadas(envios, [primera, aplicada("TA002", PRIMERO, ["GOMEZ ANA"])])).toEqual([
-      [1, PRIMERO, ["TA001", "TA002"]]
-    ]);
-  });
-
-  it("tiene en cuenta el aporte y las grafías que se eligieron en la revisión", () => {
+  it("tiene en cuenta las grafías que se eligieron en la revisión", () => {
     const conAylen = materia("TA001", comision("CURSO 01", "ORTIZ TATIANA AYLEN"));
     const conAyelen = materia("TA001", comision("CURSO 01", "ORTIZ TATIANA AYELEN"));
-    const otraVersion = materia("TA001", comision("CURSO 01", "LOPEZ LUIS"));
-    const envios = [
-      envio(1, [PRIMERO, conAylen]),
-      envio(1, [PRIMERO, otraVersion]),
-      envio(2, [PRIMERO, conAyelen])
-    ];
+    const envios = [envio(1, [PRIMERO, conAylen]), envio(2, [PRIMERO, conAyelen])];
     const ortiz = aplicada("TA001", PRIMERO, ["ORTIZ TATIANA AYLEN"]);
     const grafias = new Map([
       [

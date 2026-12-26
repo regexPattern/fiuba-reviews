@@ -35,6 +35,7 @@ import {
 import { db, type Transaccion } from "./db";
 import { logger } from "./logger";
 import { publicarOfertasProcesadas, registrarOfertasProcesadas } from "./ofertas-procesadas";
+import { leerOfertasRecibidas } from "./ofertas-recibidas";
 
 const log = logger.child({ scope: "aplicacion" });
 
@@ -165,7 +166,12 @@ export async function aplicarRevision(planificaciones: PlanificacionMateria[]) {
           resumen.catedrasDesactivadas += catedras.desactivar.length;
         }
         await refrescarVistas(tx);
-        return { ...resumen, ofertasProcesadas: await registrarOfertasProcesadas(tx) };
+        const ofertasProcesadas = await registrarOfertasProcesadas(
+          tx,
+          await leerOfertasRecibidas(tx),
+          datos.data.filter((p) => p.tipo === "con-oferta")
+        );
+        return { ...resumen, ofertasProcesadas };
       },
       { isolationLevel: "serializable" }
     );

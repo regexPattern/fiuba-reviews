@@ -2,6 +2,8 @@ import "server-only";
 import type { Transaccion } from "./db";
 import {
   buscarOfertasProcesadas,
+  type EleccionAportes,
+  type Envio,
   type MateriaAplicada,
   type OfertaProcesada
 } from "@/model/aplicacion/ofertas-procesadas";
@@ -10,31 +12,34 @@ import { getCatedrasRegistradas } from "@/server/db/queries/catedras";
 import { getDocentesVinculados } from "@/server/db/queries/docentes";
 import { getDecisionesGrafias } from "@/server/db/queries/grafias";
 import { getUltimasActualizaciones } from "@/server/db/queries/materias";
-import { registrarOfertaProcesada } from "@/server/db/queries/ofertas";
+import { marcarOfertaProcesada } from "@/server/db/queries/ofertas";
 import { logger } from "./logger";
-import { leerOfertasRecibidas } from "./ofertas-recibidas";
 import { revalidarOfertasSitio } from "./revalidacion";
 
 const log = logger.child({ scope: "ofertas procesadas" });
 
-export async function registrarOfertasProcesadas(tx: Transaccion) {
-  const envios = await leerOfertasRecibidas(tx);
+export async function registrarOfertasProcesadas(
+  tx: Transaccion,
+  envios: Envio[],
+  elecciones?: EleccionAportes[]
+) {
+  if (envios.every((e) => e.procesada)) {
+    return [];
+  }
   const codigos = [
     ...new Set(envios.flatMap((e) => e.ofertas.flatMap((o) => o.materias.map((m) => m.codigo))))
   ];
   const procesadas = buscarOfertasProcesadas(
     envios,
     await getDecisionesGrafias(tx),
-    await getMateriasAplicadas(codigos, tx)
+    await getMateriasAplicadas(codigos, tx),
+    elecciones
   );
 
-  const nuevas: typeof procesadas = [];
-  for (const procesada of procesadas) {
-    if (await registrarOfertaProcesada(procesada, tx)) {
-      nuevas.push(procesada);
-    }
+  for (const { codigoCarrera, codigoCuatrimestre } of procesadas) {
+    await marcarOfertaProcesada(codigoCarrera, codigoCuatrimestre, tx);
   }
-  return nuevas.map(({ carrera, cuatrimestre }) => ({ carrera, cuatrimestre }));
+  return procesadas.map(({ carrera, cuatrimestre }) => ({ carrera, cuatrimestre }));
 }
 
 /** Va después de confirmar la transacción, para que el sitio lea el estado nuevo. */

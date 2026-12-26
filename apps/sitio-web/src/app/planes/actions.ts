@@ -83,23 +83,18 @@ export async function enviarOferta(
   }
 
   const { numero, anio } = metadata.cuatrimestre;
-  const existentes = await Promise.all(
-    [schema.ofertaComisiones, schema.ofertaComisionesRaw].map((tabla) =>
-      db
-        .select({ codigo: tabla.codigoCuatrimestre })
-        .from(tabla)
-        .innerJoin(schema.cuatrimestre, eq(schema.cuatrimestre.codigo, tabla.codigoCuatrimestre))
-        .where(
-          and(
-            eq(tabla.codigoCarrera, carrera.codigo),
-            sql`(${schema.cuatrimestre.anio}, ${schema.cuatrimestre.numero}) >= (${anio}, ${numero})`
-          )
-        )
-        .limit(1)
+  const tabla = schema.ofertaComisiones;
+  const [yaExiste] = await db
+    .select({ codigo: tabla.codigoCuatrimestre })
+    .from(tabla)
+    .innerJoin(schema.cuatrimestre, eq(schema.cuatrimestre.codigo, tabla.codigoCuatrimestre))
+    .where(
+      and(
+        eq(tabla.codigoCarrera, carrera.codigo),
+        sql`(${schema.cuatrimestre.anio}, ${schema.cuatrimestre.numero}) >= (${anio}, ${numero})`
+      )
     )
-  );
-
-  const yaExiste = existentes.some((filas) => filas.length > 0);
+    .limit(1);
 
   if (yaExiste) {
     return {
@@ -115,7 +110,7 @@ export async function enviarOferta(
   }
 
   try {
-    await db.insert(schema.ofertaComisionesRaw).values({
+    await db.insert(tabla).values({
       codigoCarrera: carrera.codigo,
       codigoCuatrimestre: cuatrimestre.codigo,
       contenido

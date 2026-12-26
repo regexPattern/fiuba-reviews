@@ -1,0 +1,126 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "21e98c72-1ae1-409c-b522-2c983de79ea0",
+  "prevIds": ["af1ded7b-6db4-40b3-91e9-b64332863fb1"],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": ["table", "public", "oferta_comisiones_raw"],
+      "writes": [
+        "s|tbl|public.oferta_comisiones_raw",
+        "n|tbl|public.oferta_comisiones_raw",
+        "e|tbl|public.oferta_comisiones_raw",
+        "n|rel|public.oferta_comisiones_raw",
+        "n|type|public.oferta_comisiones_raw"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "oferta_comisiones", "procesada"],
+      "writes": [
+        "s|col|public.oferta_comisiones.procesada",
+        "n|col|public.oferta_comisiones.procesada",
+        "e|col|public.oferta_comisiones.procesada"
+      ],
+      "reads": ["n|tbl|public.oferta_comisiones", "n|sch|public"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "oferta_comisiones", "contenido"],
+      "writes": [
+        "s|colprop|public.oferta_comisiones.contenido.notNull",
+        "s|colprop|public.oferta_comisiones.contenido.type",
+        "s|colprop|public.oferta_comisiones.contenido.default"
+      ],
+      "reads": [
+        "n|tbl|public.oferta_comisiones",
+        "n|sch|public",
+        "n|col|public.oferta_comisiones.contenido"
+      ],
+      "sqlHash": "5cae6f858ffda15c"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "oferta_comisiones"],
+      "writes": [
+        "s|ck|public.oferta_comisiones.oferta_comisiones_contenido_check",
+        "n|ck|public.oferta_comisiones.oferta_comisiones_contenido_check",
+        "e|ck|public.oferta_comisiones.oferta_comisiones_contenido_check",
+        "n|con|public.oferta_comisiones.oferta_comisiones_contenido_check"
+      ],
+      "reads": [
+        "n|tbl|public.oferta_comisiones",
+        "n|sch|public",
+        "n|col|public.oferta_comisiones.procesada",
+        "n|col|public.oferta_comisiones.contenido"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oferta_comisiones",
+        "name": "procesada",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oferta_comisiones",
+        "name": "oferta_comisiones_contenido_check",
+        "value": "(procesada OR contenido IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"oferta_comisiones_raw\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"oferta_comisiones_raw\",\"codigo_carrera\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"oferta_comisiones_raw\",\"codigo_cuatrimestre\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"oferta_comisiones_raw\",\"contenido\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"oferta_comisiones_raw\",\"oferta_comisiones_raw_codigo_carrera_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"oferta_comisiones_raw\",\"oferta_comisiones_raw_codigo_cuatrimestre_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"oferta_comisiones_raw\",\"oferta_comisiones_raw_pkey\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"oferta_comisiones\",\"contenido\"]",
+      "set": {
+        "type": "text",
+        "notNull": false
+      }
+    }
+  ]
+}

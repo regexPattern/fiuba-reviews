@@ -1378,7 +1378,7 @@ describe("materias deducidas de sus aportes", () => {
 
       const conPrimero = elegirAporte(inicial, "CB040", carrera, 0);
       expect(nombresDocentes(conPrimero)).toEqual(["PEREZ JUAN"]);
-      expect(planificarAplicacion(conPrimero)).toHaveLength(1);
+      expect(conOferta(planificarAplicacion(conPrimero)[0]).aportes).toEqual({ [carrera]: 0 });
 
       const conSegundo = elegirAporte(conPrimero, "CB040", carrera, 1);
       expect(nombresDocentes(conSegundo)).toEqual(["PEREZ JUAN", "LUNA LUIS"]);

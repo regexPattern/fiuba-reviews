@@ -1,27 +1,28 @@
+import type { PlanificacionConOferta } from "./aplicacion";
 import type { CatedraRegistrada } from "./catedras";
 import type { DocenteEmparejado, DocenteRegistrado } from "@/model/docentes";
 import type { DecisionGrafias } from "@/model/preparacion/grafias";
-import type { Materia } from "@fiuba-reviews/parser-siu";
 import { ausentesSinNombre, emparejarDocentes } from "@/model/docentes";
-import { compararCuatrimestres, formatearCuatrimestre, type Cuatrimestre } from "@/model/ofertas";
+import { formatearCuatrimestre, type Cuatrimestre } from "@/model/ofertas";
 import { motivoApartada } from "@/model/preparacion/apartadas";
-import { docentesPublicados } from "@/model/preparacion/deduccion";
+import { deducirCatedras, docentesPublicados } from "@/model/preparacion/deduccion";
 import {
   consolidarOfertas,
   estaAlDia,
-  reconocerAportesAplicados,
   type MateriaDeducida,
   type OfertaRecibida
 } from "@/model/preparacion/preparacion";
 
-export type Envio = { carrera: string; codigoCarrera: number; ofertas: OfertaRecibida[] };
-
 export type OfertaProcesada = {
   carrera: string;
   codigoCarrera: number;
+  codigoCuatrimestre: number;
   cuatrimestre: Cuatrimestre;
-  materias: Materia[];
 };
+
+export type Envio = OfertaProcesada & { procesada: boolean; ofertas: OfertaRecibida[] };
+
+export type EleccionAportes = Pick<PlanificacionConOferta, "codigo" | "cuatrimestre" | "aportes">;
 
 export type MateriaAplicada = {
   ultimaActualizacion: Cuatrimestre | null;
@@ -35,50 +36,26 @@ type SituacionMateria = "aplicada" | "pendiente" | "sin-catedras";
 
 const SIN_APLICAR: MateriaAplicada = { ultimaActualizacion: null, vinculados: [], catedras: [] };
 
-/**
- * Un envío puede traer varios cuatrimestres: se registra con el más reciente, pero solo si no
- * queda nada pendiente en ninguno. Si no tiene ninguna materia utilizable sigue pendiente, para
- * que la carrera no figure al día sin haber aportado nada.
- */
 export function buscarOfertasProcesadas(
   envios: Envio[],
   grafiasPorMateria: ReadonlyMap<string, DecisionGrafias[]>,
-  aplicadas: ReadonlyMap<string, MateriaAplicada>
+  aplicadas: ReadonlyMap<string, MateriaAplicada>,
+  elecciones: EleccionAportes[] = []
 ): OfertaProcesada[] {
-  const enviosLeidos = envios.flatMap(leerEnvio);
+  // Las ofertas ya procesadas pueden aportar docentes exclusivos a otra del mismo cuatri.
+  const leidos = envios.map(({ ofertas, ...envio }) => ({
+    ...envio,
+    ofertas: ofertas.filter(esCuatrimestral)
+  }));
   const situaciones = evaluarMaterias(
-    enviosLeidos.flatMap((e) => e.ofertas),
+    leidos.flatMap((e) => e.ofertas),
     grafiasPorMateria,
-    aplicadas
+    aplicadas,
+    elecciones
   );
-
-  // Dos envíos de una carrera pueden terminar en el mismo cuatrimestre aunque se hayan recibido
-  // con etiquetas distintas. Como comparten el registro, se procesan juntos.
-  const porRegistro = Map.groupBy(
-    enviosLeidos,
-    (e) => `${e.codigoCarrera} ${formatearCuatrimestre(e.cuatrimestre)}`
+  return leidos.flatMap(({ procesada, ofertas, ...envio }) =>
+    !procesada && estaProcesada(ofertas, situaciones) ? [envio] : []
   );
-  return [...porRegistro.values()].flatMap((grupo) => {
-    const ofertas = grupo.flatMap((e) => e.ofertas);
-    if (!estaProcesada(ofertas, situaciones)) {
-      return [];
-    }
-    const { carrera, codigoCarrera, cuatrimestre } = grupo[0]!;
-    const materias = ofertas
-      .filter((o) => compararCuatrimestres(o.cuatrimestre, cuatrimestre) === 0)
-      .flatMap((o) => o.materias);
-    return [{ carrera, codigoCarrera, cuatrimestre, materias }];
-  });
-}
-
-function leerEnvio({ carrera, codigoCarrera, ofertas }: Envio) {
-  const conMaterias = ofertas.filter(esCuatrimestral).filter((o) => o.materias.length > 0);
-  const [ultima] = conMaterias.toSorted((a, b) =>
-    compararCuatrimestres(b.cuatrimestre, a.cuatrimestre)
-  );
-  return ultima
-    ? [{ carrera, codigoCarrera, cuatrimestre: ultima.cuatrimestre, ofertas: conMaterias }]
-    : [];
 }
 
 function esCuatrimestral(oferta: OfertaRecibida): oferta is OfertaCuatrimestral {
@@ -90,16 +67,27 @@ function esCuatrimestral(oferta: OfertaRecibida): oferta is OfertaCuatrimestral 
 function evaluarMaterias(
   ofertas: OfertaCuatrimestral[],
   grafiasPorMateria: ReadonlyMap<string, DecisionGrafias[]>,
-  aplicadas: ReadonlyMap<string, MateriaAplicada>
+  aplicadas: ReadonlyMap<string, MateriaAplicada>,
+  elecciones: EleccionAportes[]
 ): Map<string, SituacionMateria> {
+  const elegidos = new Map(
+    elecciones.map((e) => [claveMateria(e.codigo, e.cuatrimestre), e.aportes])
+  );
   const porCuatrimestre = Map.groupBy(ofertas, (o) => formatearCuatrimestre(o.cuatrimestre));
   return new Map(
     [...porCuatrimestre.values()]
       .flatMap((delCuatrimestre) => consolidarOfertas(delCuatrimestre, grafiasPorMateria).materias)
-      .map((materia) => [
-        claveMateria(materia.codigo, materia.cuatrimestre),
-        evaluarMateria(materia, aplicadas.get(materia.codigo) ?? SIN_APLICAR)
-      ])
+      .map((materia) => {
+        const clave = claveMateria(materia.codigo, materia.cuatrimestre);
+        const aportes = elegidos.get(clave);
+        const aplicada = aplicadas.get(materia.codigo) ?? SIN_APLICAR;
+        if (!aportes || !materia.carrerasSinElegir.length) {
+          return [clave, evaluarMateria(materia, aplicada)] as const;
+        }
+        const decisiones = { ...materia.decisiones, aportes };
+        const elegida = { ...materia, decisiones, ...deducirCatedras(materia.aportes, decisiones) };
+        return [clave, evaluarMateria(elegida, aplicada)] as const;
+      })
   );
 }
 
@@ -111,6 +99,9 @@ function evaluarMateria(
   if (motivo === "oferta-anterior") {
     return "aplicada";
   }
+  if (materia.carrerasSinElegir.length) {
+    return "pendiente";
+  }
   if (motivo) {
     return motivo === "sin-catedras" ? "sin-catedras" : "pendiente";
   }
@@ -120,9 +111,9 @@ function evaluarMateria(
     vinculados
   ).map(darVinculoPorConfirmado);
   const ausentes = ausentesSinNombre(materia.codigo, docentes, vinculados);
-  const esAplicada = (m: MateriaDeducida) =>
-    estaAlDia(m, docentes, ausentes, { ultimaActualizacion, catedras });
-  return esAplicada(reconocerAportesAplicados(materia, esAplicada)) ? "aplicada" : "pendiente";
+  return estaAlDia(materia, docentes, ausentes, { ultimaActualizacion, catedras })
+    ? "aplicada"
+    : "pendiente";
 }
 
 // La preparación vuelve a preguntar por los vínculos cuyo nombre corto no se parece al nombre SIU,

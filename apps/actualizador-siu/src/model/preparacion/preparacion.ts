@@ -305,40 +305,6 @@ export function estaAlDia(
   );
 }
 
-/**
- * Si una carrera tiene varios aportes, busca los que reproducen lo que ya está aplicado. Así una
- * elección hecha en una actualización anterior no se vuelve a pedir.
- */
-export function reconocerAportesAplicados(
-  materia: MateriaDeducida,
-  esAplicada: (materia: MateriaDeducida) => boolean
-): MateriaDeducida {
-  for (const aportes of combinarAportes(materia)) {
-    const decisiones = { ...materia.decisiones, aportes };
-    const candidata = {
-      ...materia,
-      decisiones,
-      ...deducirCatedras(materia.aportes, decisiones)
-    };
-    if (esAplicada(candidata)) {
-      return candidata;
-    }
-  }
-  return materia;
-}
-
-function combinarAportes({ aportes, carrerasSinElegir }: MateriaDeducida) {
-  return carrerasSinElegir.reduce<Record<string, number>[]>(
-    (combinaciones, carrera) => {
-      const cantidad = aportes.filter((a) => a.carrera === carrera).length;
-      return combinaciones.flatMap((c) =>
-        Array.from({ length: cantidad }, (_, indice) => ({ ...c, [carrera]: indice }))
-      );
-    },
-    carrerasSinElegir.length ? [{}] : []
-  );
-}
-
 function contarMateriasPorOferta(
   ofertas: OfertaCuatrimestral[],
   materias: OfertaMateria[]

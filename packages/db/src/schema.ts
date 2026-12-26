@@ -131,13 +131,16 @@ export const ofertaComisiones = snakeCase.table(
   {
     codigoCarrera: integer().notNull(),
     codigoCuatrimestre: integer().notNull(),
-    contenido: jsonb().notNull()
+    // De algunas ofertas ya procesadas solo se conservaba el cuatrimestre para /planes.
+    contenido: text(),
+    procesada: boolean().notNull().default(false)
   },
   (t) => [
     primaryKey({
       name: "oferta_comisiones_pkey",
       columns: [t.codigoCarrera, t.codigoCuatrimestre]
     }),
+    check("oferta_comisiones_contenido_check", sql`(procesada OR contenido IS NOT NULL)`),
     foreignKey({
       name: "oferta_comisiones_codigo_carrera_fkey",
       columns: [t.codigoCarrera],
@@ -145,31 +148,6 @@ export const ofertaComisiones = snakeCase.table(
     }),
     foreignKey({
       name: "oferta_comisiones_codigo_cuatrimestre_fkey",
-      columns: [t.codigoCuatrimestre],
-      foreignColumns: [cuatrimestre.codigo]
-    })
-  ]
-);
-
-export const ofertaComisionesRaw = snakeCase.table(
-  "oferta_comisiones_raw",
-  {
-    codigoCarrera: integer().notNull(),
-    codigoCuatrimestre: integer().notNull(),
-    contenido: text().notNull()
-  },
-  (t) => [
-    primaryKey({
-      name: "oferta_comisiones_raw_pkey",
-      columns: [t.codigoCarrera, t.codigoCuatrimestre]
-    }),
-    foreignKey({
-      name: "oferta_comisiones_raw_codigo_carrera_fkey",
-      columns: [t.codigoCarrera],
-      foreignColumns: [carrera.codigo]
-    }),
-    foreignKey({
-      name: "oferta_comisiones_raw_codigo_cuatrimestre_fkey",
       columns: [t.codigoCuatrimestre],
       foreignColumns: [cuatrimestre.codigo]
     })

@@ -13,7 +13,6 @@ import {
   consolidarOfertas,
   estaAlDia,
   materiasSoloNombres,
-  reconocerAportesAplicados,
   type MateriaDeducida,
   type MateriaPreparada,
   type Preparacion
@@ -83,7 +82,7 @@ async function prepararOfertas(): Promise<Preparacion> {
         soloNombres: materiasSoloNombres(consolidadas.materias, await getDocentesVinculados(tx)),
         carrerasSinPlan: unicos(recibidas.filter((r) => !r.tienePlanVigente).map((r) => r.carrera)),
         // Una oferta puede llegar con todas sus materias ya al día y no tener nada que aplicar.
-        ofertasProcesadas: await registrarOfertasProcesadas(tx)
+        ofertasProcesadas: await registrarOfertasProcesadas(tx, recibidas)
       };
     },
     { isolationLevel: "serializable" }
@@ -243,19 +242,16 @@ async function emparejarMaterias(
       catedrasRegistradas[buscada] = catedrasPorMateria.get(buscada) ?? [];
     }
     const ultimaActualizacion = ultimasActualizaciones.get(codigo) ?? null;
-    const esAplicada = (m: MateriaDeducida) =>
-      estaAlDia(m, docentes[codigo]!, ausentes[codigo]!, {
-        ultimaActualizacion,
-        catedras: catedrasRegistradas[codigo]!
-      });
-    const reconocida = reconocerAportesAplicados(materia, esAplicada);
     return {
-      ...reconocida,
+      ...materia,
       catedrasRegistradas,
       docentes,
       ausentes,
       ultimaActualizacion,
-      estaAlDia: esAplicada(reconocida)
+      estaAlDia: estaAlDia(materia, docentes[codigo]!, ausentes[codigo]!, {
+        ultimaActualizacion,
+        catedras: catedrasRegistradas[codigo]!
+      })
     };
   });
 

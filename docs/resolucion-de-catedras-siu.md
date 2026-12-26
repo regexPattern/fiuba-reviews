@@ -14,7 +14,7 @@ Especificación para el actualizador y el formulario de ofertas. Revisión del 2
 | Oferta sin cátedras utilizables   | Impedir que la aplicación desactive todas las cátedras o marque a la materia como actualizada.                                                                                               |
 | Posibles errores de escritura     | Proponer una comparación aproximada con decisión humana. Los umbrales y textos que siguen son una primera propuesta.                                                                         |
 | Comisiones internacionales        | Mostrar las coincidencias para revisarlas. Queda pendiente decidir cuándo representan la misma cursada.                                                                                      |
-| Ofertas incorrectas               | Corregir la etiqueta de Petróleo y retirar las dos ofertas erróneas con el [SQL del apéndice](#sql-para-local-y-remoto).                                                                     |
+| Ofertas incorrectas               | Corregir la etiqueta de Petróleo y retirar las dos ofertas erróneas fuera de las migraciones.                                                                                                |
 
 ## 1. Unir por comisión antes de deducir las cátedras
 
@@ -170,29 +170,19 @@ La preparación pierde 19 cátedras, incluida la 01 de Redes. Las cinco materias
 
 ## 6. Recibir ofertas con varios cuatrimestres
 
-El [formulario](../apps/sitio-web/src/lib/ofertas.ts#L12) elige el primer cuatrimestre que reconoce. El [actualizador](../apps/actualizador-siu/src/server/preparar.ts#L133) lee todos los que aparecen en el contenido. En [Petróleo](../packages/parser-siu/src/fixtures/petroleo-2C-2025-y-1C-2026.txt#L26), el texto comienza en 2C2025 y sigue con 1C2026. La fila quedó etiquetada como 2C2025. La preparación ya usa 1C2026 para 24 materias que de otro modo tendrían información anterior o faltarían.
+El [formulario](../apps/sitio-web/src/lib/ofertas.ts) guarda el texto completo con el cuatrimestre más reciente que tenga materias. Deja afuera los cursos de verano. El [actualizador](../apps/actualizador-siu/src/server/ofertas-recibidas.ts) lee todos los cuatrimestres del texto y elige el más reciente por materia. Por ejemplo, el envío de [Petróleo](../packages/parser-siu/src/fixtures/petroleo-2C-2025-y-1C-2026.txt#L26) comienza en 2C2025 y sigue con 1C2026. Se registra con 1C2026 aunque incluya materias exclusivas del 2C2025.
 
-**Cambio propuesto para futuros envíos.** Usá el máximo por año y número entre los cuatrimestres reconocidos, sin importar el orden ni los cursos de verano. Usá esa misma etiqueta para validar, detectar ofertas repetidas, guardar y mostrar el envío. Conservá el texto completo para que la preparación pueda elegir por materia. Rechazá encabezados sin materias y evitá interpretar cualquier número distinto de 1 como segundo cuatrimestre. Si ya existe otra oferta para el destino, revisá ambas antes de reemplazar algo.
-
-Las otras dos filas erróneas no aportaban materias en la simulación. Agrimensura 1C2026 repetía las 48 materias y las comisiones de Informática 2C2026. Energía Eléctrica 1C2026 solo traía TA045, ajena a su plan vigente. Conviene advertir al recibir una copia idéntica bajo otra carrera o una oferta sin ninguna materia del plan. La coincidencia parcial con otro plan es normal.
+Dos envíos erróneos no aportaban materias en la simulación. Agrimensura 1C2026 repetía las 48 materias y las comisiones de Informática 2C2026. Energía Eléctrica 1C2026 solo traía TA045, ajena a su plan vigente. Conviene advertir al recibir una copia idéntica bajo otra carrera o una oferta sin ninguna materia del plan. La coincidencia parcial con otro plan es normal.
 
 ### Evitar que un envío con varios cuatrimestres duplique otro
 
-La clave de cada [tabla de ofertas](../packages/db/src/schema.ts#L129) identifica la carrera y el cuatri de la fila. El texto de otra fila puede incluir ese mismo cuatri. En una simulación con dos versiones de Petróleo 1C2026 que difieren en un docente de CB020, comisión 04, la preparación genera dos cátedras para esa comisión y marca la resolución como `unica` porque hay una sola carrera.
-
-Antes de unir entre carreras, identificá los aportes por código de carrera y cuatri del contenido. Contá una sola vez las copias equivalentes. Si difieren en una materia, mostrá las versiones de esa carrera para elegir cuál usar en esa materia. Conservá las materias exclusivas y los demás cuatrimestres. La unión entre carreras se hace después de esta revisión.
+La clave de la [tabla de ofertas](../packages/db/src/schema.ts#L129) identifica la carrera y el cuatri de la fila. Otro envío de la misma carrera puede incluir ese cuatri en su texto. La preparación cuenta una sola vez los aportes equivalentes. Si dos versiones de una materia difieren, elegí cuál usar en la revisión antes de unir los docentes entre carreras. La elección vale para esa actualización. Si volvés a preparar los mismos textos con diferencias, vas a tener que elegir de nuevo.
 
 ## 7. Conservar los aportes al procesar ofertas
 
-La [preparación](../apps/actualizador-siu/src/server/db/queries/ofertas.ts#L5) solo lee `oferta_comisiones_raw`. La [aplicación](../apps/actualizador-siu/src/server/aplicar.ts#L118) actualiza las materias, pero no registra la oferta procesada. En cambio, [`/planes`](../apps/sitio-web/src/server/db/queries/ofertas.ts#L59) consulta las dos tablas. Si la oferta procesada es del mismo cuatri o posterior, la recibida deja de verse como pendiente aunque se conserve su fila original.
+`oferta_comisiones` guarda el texto original y la marca `procesada`. La [preparación](../apps/actualizador-siu/src/server/db/queries/ofertas.ts) lee todos los textos, incluidos los de ofertas procesadas. Así, cuando llega Mecánica para el mismo cuatri que Civil, se conservan los docentes que publicó únicamente Civil. Las ofertas antiguas que perdieron su texto original conservan la carrera y el cuatri para [`/planes`](../apps/sitio-web/src/server/db/queries/ofertas.ts).
 
-**Riesgo al retirar una oferta correcta.** Si se aplica Civil, se retira su texto y luego llega Mecánica del mismo cuatri, la preparación pierde lo que aportaba solo Civil. Podría proponer bajas incluso si ambas ofertas son correctas. Además, si desaparece la única fuente del 2C2026 y queda una del 1C2026, [`estaAlDia`](../apps/actualizador-siu/src/model/preparacion/preparacion.ts#L229) detecta que los cuatrimestres difieren y permite volver a proponer el anterior. El problema nace en la preparación aunque la aplicación respete exactamente el cuatri revisado.
-
-**Propuesta.** Mantené el cuatri que viene de la revisión, como se acordó. En la preparación, compará el cuatri elegido con la última actualización de la materia. Si es anterior, avisá y conservá lo activo. Si es igual, permití incorporar aportes de otras carreras.
-
-- Para seguir usando la lectura actual, conservá disponibles los textos correctos. Antes de retirarlos, asegurate de que la preparación pueda reconstruir los aportes desde las ofertas procesadas. Verificá primero el formato y la cobertura de `contenido` en JSON. Aplicá la deduplicación de la sección 6 y elegí el cuatri por materia.
-- Registrá una oferta como procesada cuando cada materia que corresponda actualizar haya sido aplicada, ya esté al día o haya sido superada por una oferta posterior aplicada. Una aplicación parcial debe dejar visibles los pendientes. Revalidá el estado de `/planes` cuando corresponda.
-- El SQL de este documento solo corrige tres envíos puntuales. No implementa el procesamiento ni el archivo de ofertas.
+La marca se activa cuando hay al menos una materia resuelta y no queda ninguna pendiente en los cuatrimestres del envío. Cuentan las materias aplicadas, las que ya están al día y las superadas por una actualización posterior. Una aplicación parcial deja pendientes los envíos que todavía necesitan revisión. Al cambiar la marca, el actualizador pide al sitio que revalide las ofertas de `/planes`.
 
 ## 8. Otros controles propuestos
 
@@ -225,109 +215,3 @@ La [preparación](../apps/actualizador-siu/src/server/db/queries/ofertas.ts#L5) 
 | Dos textos de una carrera que incluyen el mismo cuatri              | Las copias iguales cuentan una vez. Las diferencias se revisan antes de la unión entre carreras.                                          |
 | Civil procesada y Mecánica recibida para el mismo cuatri            | La preparación conserva los aportes exclusivos de Civil. Un cuatri anterior al ya aplicado se señala en la preparación.                   |
 | Rol desconocido, carrera con distinta acentuación y tercer bimestre | Se conserva el rol conocido, el alta se asocia al plan correcto y el bimestre queda fuera.                                                |
-
-## SQL para local y remoto
-
-Los bloques apuntan a PostgreSQL con el esquema del [paquete de base de datos](../packages/db/src/schema.ts#L129). Solo modifican `oferta_comisiones_raw`. No ejecutan la actualización del SIU ni cambian cátedras, docentes, reseñas u ofertas procesadas.
-
-**Usá cada entorno por separado.** Primero corré la consulta de control. Antes de confirmar, guardá un respaldo privado de las filas afectadas con su contenido completo. El texto puede incluir datos del estudiante que lo envió. No lo subas al repositorio.
-
-Las huellas SHA-256 corresponden al contenido exacto observado en local. Una copia distinta, incluso con otros saltos de línea, queda intacta. En remoto, si alguna huella difiere, revisá el contenido de esa fila en privado antes de decidir si corresponde corregirla. No quites el filtro de huella.
-
-### A. Control previo y posterior
-
-```sql
-WITH objetivos(carrera, anio, numero) AS (
-    VALUES
-        ('Ingeniería en Agrimensura', 2026, 1),
-        ('Ingeniería en Energía Eléctrica', 2026, 1),
-        ('Ingeniería en Petróleo', 2025, 2),
-        ('Ingeniería en Petróleo', 2026, 1)
-)
-SELECT o.carrera, o.anio, o.numero,
-       c.codigo IS NOT NULL AS existe_carrera,
-       q.codigo IS NOT NULL AS existe_cuatrimestre,
-       r.codigo_carrera IS NOT NULL AS recibida,
-       p.codigo_carrera IS NOT NULL AS procesada,
-       encode(sha256(convert_to(r.contenido, 'UTF8')), 'hex') AS huella
-FROM objetivos o
-LEFT JOIN public.carrera c ON c.nombre = o.carrera
-LEFT JOIN public.cuatrimestre q ON (q.anio, q.numero) = (o.anio, o.numero)
-LEFT JOIN public.oferta_comisiones_raw r
-    ON (r.codigo_carrera, r.codigo_cuatrimestre) = (c.codigo, q.codigo)
-LEFT JOIN public.oferta_comisiones p
-    ON (p.codigo_carrera, p.codigo_cuatrimestre) = (c.codigo, q.codigo)
-ORDER BY o.carrera, o.anio, o.numero;
-```
-
-En la copia local analizada figuran las tres filas de origen como recibidas y ninguna de las cuatro como procesada. El destino de Petróleo existe como cuatrimestre y está libre. Verificá estos datos en cada entorno.
-
-### B. Corregir la etiqueta de Petróleo
-
-Este bloque conserva el texto completo. La primera ejecución termina en `ROLLBACK`. Si devuelve únicamente Petróleo, 2026, 1 y el control previo coincide, volvé a ejecutar el bloque completo cambiando el último `ROLLBACK` por `COMMIT`. Si devuelve cero filas, revisá la consulta A. Puede estar corregido, faltar el cuatrimestre, haber otra oferta en destino o diferir el contenido.
-
-```sql
-BEGIN;
-SET LOCAL lock_timeout = '3s';
-
-UPDATE public.oferta_comisiones_raw AS r
-SET codigo_cuatrimestre = destino.codigo
-FROM public.carrera AS c, public.cuatrimestre AS origen, public.cuatrimestre AS destino
-WHERE c.nombre = 'Ingeniería en Petróleo'
-  AND r.codigo_carrera = c.codigo
-  AND r.codigo_cuatrimestre = origen.codigo
-  AND (origen.anio, origen.numero) = (2025, 2)
-  AND (destino.anio, destino.numero) = (2026, 1)
-  AND encode(sha256(convert_to(r.contenido, 'UTF8')), 'hex')
-      = 'd518779236853e9e37531e51955cb02fc3712163c44ef2269328d31cc6806587'
-  AND NOT EXISTS (
-      SELECT 1 FROM public.oferta_comisiones_raw otra
-      WHERE otra.codigo_carrera = c.codigo
-        AND otra.codigo_cuatrimestre = destino.codigo
-  )
-  AND NOT EXISTS (
-      SELECT 1 FROM public.oferta_comisiones p
-      WHERE p.codigo_carrera = c.codigo
-        AND p.codigo_cuatrimestre IN (origen.codigo, destino.codigo)
-  )
-RETURNING c.nombre, destino.anio, destino.numero;
-
-ROLLBACK;
-```
-
-### C. Retirar las dos ofertas incorrectas
-
-Este bloque **borra** las filas que coincidan con carrera, cuatrimestre y huella si no hay una oferta procesada de esa carrera y cuatrimestre. Cada fila se evalúa por separado. Revisá lo que devuelve antes de reemplazar `ROLLBACK` por `COMMIT` y ejecutar de nuevo el bloque completo. En la copia local analizada se esperan Agrimensura y Energía Eléctrica del 1C2026.
-
-```sql
-BEGIN;
-SET LOCAL lock_timeout = '3s';
-
-WITH incorrectas(carrera, huella) AS (
-    VALUES
-        ('Ingeniería en Agrimensura',
-         'b551d1519369252314aa398e2752a87083a0875fca90d5e532fd6b61cbd95ffe'),
-        ('Ingeniería en Energía Eléctrica',
-         'fb4a89684bd2ce07740ec3ed3a2d5003c20922892a62a46a1f93b80881cc46b4')
-)
-DELETE FROM public.oferta_comisiones_raw AS r
-USING incorrectas AS i, public.carrera AS c, public.cuatrimestre AS q
-WHERE c.nombre = i.carrera
-  AND r.codigo_carrera = c.codigo
-  AND r.codigo_cuatrimestre = q.codigo
-  AND (q.anio, q.numero) = (2026, 1)
-  AND encode(sha256(convert_to(r.contenido, 'UTF8')), 'hex') = i.huella
-  AND NOT EXISTS (
-      SELECT 1 FROM public.oferta_comisiones p
-      WHERE p.codigo_carrera = c.codigo AND p.codigo_cuatrimestre = q.codigo
-  )
-RETURNING c.nombre, q.anio, q.numero;
-
-ROLLBACK;
-```
-
-### D. Comprobar el resultado
-
-Volvé a correr A. Si se confirmaron ambas correcciones, entre las cuatro filas consultadas solo debería figurar como recibida Petróleo 1C2026, con la misma huella que antes tenía 2C2025. Repetir los bloques no debería afectar filas.
-
-Si el sitio ya tenía en caché la tabla de `/planes`, usá el [endpoint de revalidación](../apps/sitio-web/src/app/api/revalidate/route.ts) del entorno correspondiente con una solicitud `POST` autenticada y el cuerpo `{"ofertas":true}`. El estado de Petróleo puede seguir diciendo «Procesando» hasta que se registre la oferta procesada. Corregir la etiqueta únicamente cambia el cuatrimestre de la oferta recibida.

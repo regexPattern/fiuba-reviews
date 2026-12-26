@@ -1101,6 +1101,7 @@ function planificarMateria(revision: RevisionMateria): PlanificacionMateria {
       docentes: c.docentes.map(({ nombre, rol }) => ({ nombre, rol }))
     })),
     nombres: planificarNombres(revision),
+    aportes: materia.decisiones.aportes,
     grafias: materia.grafiasDudosas.flatMap((g) => (g.decision ? [g.decision] : []))
   };
 }

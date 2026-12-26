@@ -27,9 +27,15 @@ export function deducirCatedras(
   decisiones: DecisionesMateria
 ): Deduccion {
   const aportesPorCarrera = Map.groupBy(aportes, (a) => a.carrera);
-  const elegidos = [...aportesPorCarrera].map(
-    ([carrera, propios]) => propios[decisiones.aportes[carrera] ?? 0] ?? propios[0]!
-  );
+  const carrerasSinElegir: string[] = [];
+  const elegidos = [...aportesPorCarrera].map(([carrera, propios]) => {
+    const indice = decisiones.aportes[carrera];
+    const elegido = indice === undefined ? undefined : propios[indice];
+    if (propios.length > 1 && !elegido) {
+      carrerasSinElegir.push(carrera);
+    }
+    return elegido ?? propios[0]!;
+  });
   const versiones = elegidos.flatMap(({ carrera, comisiones }) =>
     comisiones.filter(esDeCursada).map((comision) => leerVersion(carrera, comision))
   );
@@ -47,9 +53,7 @@ export function deducirCatedras(
     comisiones,
     resolucion: determinarResolucion([...aportesPorCarrera.keys()], comisiones, representante),
     grafiasDudosas: buscarGrafiasDudosas(comisiones, decisiones.grafias),
-    carrerasSinElegir: [...aportesPorCarrera].flatMap(([carrera, propios]) =>
-      propios.length > 1 && decisiones.aportes[carrera] === undefined ? [carrera] : []
-    ),
+    carrerasSinElegir,
     erroresLectura: elegidos.flatMap(buscarErroresLectura),
     avisos: detectarAvisos(comisiones, representante)
   };

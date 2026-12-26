@@ -20,3 +20,9 @@ Si querés saber en qué hace falta ayuda o conversar una idea antes de empezar,
   - una restricción de una dependencia externa que no controlamos,
   - el porqué de una decisión no obvia,
   - una etiqueta de datos, como el nombre de la materia junto a un código SIU.
+
+## Migraciones de la base
+
+Usá las migraciones de Drizzle para los cambios de esquema y las transformaciones de datos que necesiten. Por ejemplo, al mover el rol del docente a cada cátedra, copiá los roles existentes antes de eliminar la columna anterior.
+
+Hacé las correcciones puntuales de datos por separado en cada entorno. Dejá fuera del repo esos scripts y los respaldos. Conservá las migraciones que ya se aplicaron.

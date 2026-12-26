@@ -90,6 +90,9 @@ _Evitar_: SU, Guaraní
 Lo que publica el SIU para una carrera en un cuatrimestre: las materias que se dictan, con sus comisiones y docentes.
 _Evitar_: listado, oferta académica
 
+**Oferta procesada**:
+Oferta cuyo envío tiene al menos una materia resuelta y ninguna pendiente entre todos los cuatrimestres que incluye. El actualizador conserva el texto original para combinarlo con futuras ofertas de otras carreras.
+
 **Comisión**:
 Unidad en la que el SIU publica el dictado de una materia, con sus docentes y horarios. Es un concepto del SIU, no del sitio: las cátedras se deducen de las comisiones. Si varias carreras publican la misma comisión, se unen sus docentes.
 _Evitar_: curso
