@@ -6,29 +6,45 @@ import type {
   DocenteRegistrado,
   DocenteVinculado
 } from "@/model/docentes";
-import type { Catedra } from "@/model/ofertas";
-import type { MateriaPreparada, MateriaSoloNombres } from "@/model/preparacion/preparacion";
+import type { AporteCarrera, Catedra, Cuatrimestre } from "@/model/ofertas";
+import type {
+  CatedraConNombres,
+  MateriaPreparada,
+  MateriaSoloNombres
+} from "@/model/preparacion/preparacion";
 import { describe, expect, it } from "vitest";
+import {
+  deducirCatedras,
+  SIN_DECISIONES as SIN_DECISIONES_MATERIA,
+  type DecisionesMateria
+} from "@/model/preparacion/deduccion";
+import { DOCENTE_NUEVO } from "./destinos";
 import { clavePar } from "./puntuacion";
 import {
   aplicarNombresPropuestos,
   aplicarPuntuacionIa,
   armarPedidoNombres,
   confirmarNombre,
+  decidirGrafias,
+  deshacerGrafias,
   deshacerPuntuacionIa,
-  DOCENTE_NUEVO,
   editarNombre,
+  elegirAporte,
   elegirDocente,
   estaAlDia,
+  estaApartada,
   iniciarRevision,
   marcarReasignacion,
   materiasConAvisos,
+  materiasConNombresSinConfirmar,
   materiasEnRevision,
+  materiasPorDecidir,
   materiasRevisadas,
   planificarAplicacion,
   resolverDecisiones,
   resumenMateria,
-  type Confirmacion
+  type Confirmacion,
+  type EstadoRevision
 } from "./revision";
 
 function uuid(n: number) {
@@ -101,16 +117,58 @@ function materiaPreparada(
   ],
   ausentes: Record<string, DocenteVinculado[]> = {}
 ): MateriaPreparada {
+  const nombres = Object.values(docentesPorCodigo).flatMap((lista) =>
+    lista.map((d) => d.nombreSiu)
+  );
+  const publicados = nombres.map((nombre) => ({ nombre, rol: null }));
+  const version = {
+    carrera: "Ingeniería en Informática",
+    nombre: "Curso 1",
+    docentes: publicados,
+    clases: [],
+    subcomisiones: [],
+    campoDocentes: "publicado" as const,
+    porDesignar: []
+  };
   return {
     ...materiaBase(codigo),
     cuatrimestre: { numero: 1, anio: 2027 },
     carreras: ["Ingeniería en Informática"],
+    codigosCarreras: [1],
+    aportes: [],
+    decisiones: SIN_DECISIONES_MATERIA,
     resolucion: "unica",
     catedras,
-    firmasCatedras: {},
+    comisiones: [
+      {
+        nombre: "Curso 1",
+        docentes: publicados,
+        versiones: [version],
+        tieneDiferencias: false,
+        tieneVersionCompleta: true
+      }
+    ],
+    grafiasDudosas: [],
+    carrerasSinElegir: [],
+    erroresLectura: [],
+    avisos: [],
+    catedrasRegistradas: {},
     docentes: docentesPorCodigo,
     ausentes,
+    ultimaActualizacion: null,
     estaAlDia: false
+  };
+}
+
+function catedraRegistrada(
+  codigo: string,
+  docentes: DocenteRegistrado[],
+  activa = true
+): CatedraConNombres {
+  return {
+    codigo,
+    activa,
+    docentes: docentes.map((d) => ({ codigo: d.codigo, nombre: d.nombre, rol: null }))
   };
 }
 
@@ -634,7 +692,7 @@ describe("consistencia de progreso, nombres nuevos y nombre de cátedra", () => 
         }
       ]
     );
-    materia.firmasCatedras = { XX001: [`${ana.codigo}\n${juan.codigo}`] };
+    materia.catedrasRegistradas = { XX001: [catedraRegistrada("c1", [ana, juan], false)] };
     let estado = iniciarRevision(
       {
         materias: [materia],
@@ -979,7 +1037,7 @@ describe("nombres completos", () => {
       emparejado("GOMEZ ANA", sinNombre(1, "gomez ana")),
       emparejado("PEREZ JUAN", sinNombre(2, "perez juan"))
     ]);
-    expect([...materiasConAvisos(estado)]).toEqual([]);
+    expect([...materiasConNombresSinConfirmar(estado)]).toEqual([]);
 
     estado = aplicarNombresPropuestos(estado, "TA001", {
       "GOMEZ ANA": { nombre: nombreDe("GOMEZ ANA"), confianza: 1, motivos: [] },
@@ -987,7 +1045,7 @@ describe("nombres completos", () => {
     });
 
     expect(pedidos(estado)).toEqual(["GOMEZ ANA", "PEREZ JUAN"]);
-    expect([...materiasConAvisos(estado)]).toEqual(["TA001"]);
+    expect([...materiasConNombresSinConfirmar(estado)]).toEqual(["TA001"]);
     expect(resumenMateria(estado, "TA001")).toMatchObject({ resueltos: 1, estaLista: false });
     expect(planificarAplicacion(estado)).toEqual([]);
 
@@ -996,7 +1054,7 @@ describe("nombres completos", () => {
       editarNombre(estado, "TA001", "PEREZ JUAN", perez)
     ]) {
       expect(pedidos(revisado)).toEqual(["GOMEZ ANA", "PEREZ JUAN"]);
-      expect([...materiasConAvisos(revisado)]).toEqual([]);
+      expect([...materiasConNombresSinConfirmar(revisado)]).toEqual([]);
       expect(resumenMateria(revisado, "TA001")).toMatchObject({ resueltos: 2, estaLista: true });
       expect(conOferta(planificarAplicacion(revisado)[0]).nombres).toContainEqual(
         expect.objectContaining({ nombreSiu: "perez juan", nombre: perez })
@@ -1015,5 +1073,499 @@ describe("nombres completos", () => {
     estado = confirmarNombre(estado, "TA001", "perez juan");
     expect(resumenMateria(estado, "TA001")?.estaLista).toBe(true);
     expect(materiasRevisadas(estado).has("TA001")).toBe(true);
+  });
+});
+
+describe("materias deducidas de sus aportes", () => {
+  type ComisionPublicada = AporteCarrera["comisiones"][number];
+
+  function comision(
+    nombre: string,
+    docentes: string[],
+    cambios: Partial<ComisionPublicada> = {}
+  ): ComisionPublicada {
+    return {
+      nombre,
+      campoDocentes: docentes.length ? "publicado" : "sin-docentes",
+      docentes: docentes.map((d) => ({ nombre: d, rol: "Ayudante 1ro/a" })),
+      clases: [],
+      subcomisiones: [],
+      ...cambios
+    };
+  }
+
+  function preparada(
+    aportes: AporteCarrera[],
+    docentes: DocenteEmparejado[],
+    {
+      decisiones = SIN_DECISIONES_MATERIA,
+      ...datos
+    }: Partial<MateriaPreparada> & { decisiones?: DecisionesMateria } = {}
+  ): MateriaPreparada {
+    return {
+      ...materiaPreparada("CB040", { CB040: docentes }),
+      aportes,
+      carreras: [...new Set(aportes.map((a) => a.carrera))],
+      codigosCarreras: [1, 2],
+      decisiones,
+      ...deducirCatedras(aportes, decisiones),
+      ...datos
+    };
+  }
+
+  function revisar(...materias: MateriaPreparada[]) {
+    return iniciarRevision(
+      { materias, soloNombres: [], sincronizacionCodigos: sincronizacion() },
+      SIN_DECISIONES
+    );
+  }
+
+  const materiaDe = (estado: EstadoRevision) => {
+    const [materia] = materiasEnRevision(estado);
+    if (materia?.tipo !== "con-oferta") {
+      throw new Error("Se esperaba una materia con oferta");
+    }
+    return materia;
+  };
+  const nombresDocentes = (estado: EstadoRevision) =>
+    materiaDe(estado).docentes.map((d) => d.nombreSiu);
+
+  describe("grafías dudosas", () => {
+    const AYLEN = "ORTIZ TATIANA AYLEN";
+    const AYELEN = "ORTIZ TATIANA AYELEN";
+    const ORTIZ: [string, string] = [AYLEN, AYELEN];
+    const aportes: AporteCarrera[] = [
+      { carrera: "Ingeniería Civil", comisiones: [comision("CURSO: 02", ["GOMEZ ANA", AYLEN])] },
+      {
+        carrera: "Ingeniería Industrial",
+        comisiones: [comision("CURSO: 02", ["GOMEZ ANA", AYELEN])]
+      }
+    ];
+    const gomez = registrado(1, "GOMEZ ANA", "CB040", "Gómez");
+    const ortiz = registrado(2, AYLEN, "CB040", "Ortiz");
+    const otraOrtiz = registrado(3, AYELEN, "CB040", "Ortiz T");
+    const sinVinculos = [emparejado("GOMEZ ANA", gomez), nuevo(AYLEN, []), nuevo(AYELEN, [])];
+
+    it("al confirmar que es la misma persona queda una sola entrada y al deshacer vuelven las dos", () => {
+      let estado = revisar(preparada(aportes, sinVinculos));
+      expect(nombresDocentes(estado)).toEqual(["GOMEZ ANA", AYLEN, AYELEN]);
+      expect([...materiasPorDecidir(estado)]).toEqual(["CB040"]);
+
+      estado = decidirGrafias(estado, "CB040", ORTIZ, AYELEN);
+      expect(nombresDocentes(estado)).toEqual(["GOMEZ ANA", AYELEN]);
+      expect(materiaDe(estado).catedras.map((c) => c.docentes.map((d) => d.nombre))).toEqual([
+        ["GOMEZ ANA", AYELEN]
+      ]);
+      expect([...materiasPorDecidir(estado)]).toEqual([]);
+
+      estado = deshacerGrafias(estado, "CB040", [AYELEN, AYLEN]);
+      expect(nombresDocentes(estado)).toEqual(["GOMEZ ANA", AYLEN, AYELEN]);
+      expect([...materiasPorDecidir(estado)]).toEqual(["CB040"]);
+    });
+
+    it("no planifica la materia hasta decidir, aunque estén elegidos todos los docentes", () => {
+      let estado = revisar(preparada(aportes, sinVinculos));
+      for (const nombreSiu of ORTIZ) {
+        estado = elegirDocente(estado, "CB040", nombreSiu, DOCENTE_NUEVO);
+        estado = editarNombre(estado, "CB040", nombreSiu, nombreDe(nombreSiu));
+      }
+      expect(resumenMateria(estado, "CB040")).toMatchObject({
+        resueltos: 3,
+        totalDocentes: 3,
+        estaLista: false
+      });
+      expect(planificarAplicacion(estado)).toEqual([]);
+
+      const distintas = decidirGrafias(estado, "CB040", ORTIZ, null);
+      const planificacion = conOferta(planificarAplicacion(distintas)[0]);
+      expect(planificacion.docentes.map((d) => d.nombreSiu)).toEqual(["GOMEZ ANA", ...ORTIZ]);
+      expect(planificacion.codigosCarreras).toEqual([1, 2]);
+      expect(planificacion.grafias).toEqual([{ grafias: ORTIZ, conservada: null }]);
+
+      const misma = decidirGrafias(distintas, "CB040", ORTIZ, AYELEN);
+      const unificada = conOferta(planificarAplicacion(misma)[0]);
+      expect(unificada.docentes.map((d) => d.nombreSiu)).toEqual(["GOMEZ ANA", AYELEN]);
+      expect(unificada.catedras.map((c) => c.docentes.map((d) => d.nombre))).toEqual([
+        ["GOMEZ ANA", AYELEN]
+      ]);
+      expect(unificada.grafias).toEqual([{ grafias: ORTIZ, conservada: AYELEN }]);
+    });
+
+    it("exige destinos distintos si se decidió que son personas distintas", () => {
+      const comun = registrado(4, null, "CB040", "Ortiz");
+      let estado = revisar(
+        preparada(aportes, [
+          emparejado("GOMEZ ANA", gomez),
+          nuevo(AYLEN, [candidato(comun)]),
+          nuevo(AYELEN, [candidato(comun)])
+        ])
+      );
+      estado = decidirGrafias(estado, "CB040", ORTIZ, null);
+      for (const nombreSiu of ORTIZ) {
+        estado = elegirDocente(estado, "CB040", nombreSiu, comun.codigo);
+        estado = editarNombre(estado, "CB040", nombreSiu, nombreDe(nombreSiu));
+      }
+      expect(resumenMateria(estado, "CB040")?.estaLista).toBe(false);
+      expect(resumenMateria(estado, "CB040")?.catedrasPorDesactivar).toBeNull();
+      expect(planificarAplicacion(estado)).toEqual([]);
+    });
+
+    it("revincula al docente vinculado con la otra grafía", () => {
+      let estado = revisar(
+        preparada(aportes, [
+          emparejado("GOMEZ ANA", gomez),
+          emparejado(AYLEN, ortiz),
+          nuevo(AYELEN, [])
+        ])
+      );
+      estado = decidirGrafias(estado, "CB040", ORTIZ, AYELEN);
+      const [pendiente] = resumenMateria(estado, "CB040")!.vinculados;
+      expect(pendiente?.docente).toMatchObject({ motivo: "otra-grafia", anterior: ortiz });
+
+      estado = elegirDocente(estado, "CB040", AYELEN, ortiz.codigo);
+      estado = editarNombre(estado, "CB040", AYELEN, nombreDe(AYELEN));
+      expect(conOferta(planificarAplicacion(estado)[0]).docentes[1]).toEqual({
+        tipo: "revincular",
+        nombreSiu: AYELEN,
+        codigo: ortiz.codigo,
+        nombreSiuAnterior: AYLEN,
+        nombre: nombreDe(AYELEN)
+      });
+
+      const deshecho = deshacerGrafias(estado, "CB040", ORTIZ);
+      expect(materiaDe(deshecho).docentes.map((d) => d.estado)).toEqual([
+        "registrado",
+        "registrado",
+        "nuevo"
+      ]);
+      expect(resumenMateria(deshecho, "CB040")?.sinVincular[0]?.elegido).toBe("");
+    });
+
+    it("deja pendiente la materia si las dos grafías ya tienen vínculos con docentes distintos", () => {
+      let estado = revisar(
+        preparada(aportes, [
+          emparejado("GOMEZ ANA", gomez),
+          emparejado(AYLEN, ortiz),
+          emparejado(AYELEN, otraOrtiz)
+        ])
+      );
+      estado = decidirGrafias(estado, "CB040", ORTIZ, AYELEN);
+      expect(resumenMateria(estado, "CB040")?.grafias[0]).toMatchObject({
+        vinculosEnConflicto: [{ docente: ortiz }, { docente: otraOrtiz }]
+      });
+      expect([...materiasPorDecidir(estado)]).toEqual(["CB040"]);
+      expect(planificarAplicacion(estado)).toEqual([]);
+
+      const distintas = decidirGrafias(estado, "CB040", ORTIZ, null);
+      expect(planificarAplicacion(distintas)).toHaveLength(1);
+    });
+
+    it("deja pendiente la materia si una decisión contradice a las otras", () => {
+      const [a, b, c] = ["RUIZ MARIA", "RUIZ MARIO", "RUIZ MARIE"] as const;
+      let estado = revisar(
+        preparada(
+          [
+            { carrera: "Ingeniería Civil", comisiones: [comision("CURSO 1", [a, b])] },
+            { carrera: "Ingeniería Industrial", comisiones: [comision("CURSO 1", [a, c])] }
+          ],
+          [nuevo(a, []), nuevo(b, []), nuevo(c, [])]
+        )
+      );
+      estado = decidirGrafias(estado, "CB040", [a, b], a);
+      estado = decidirGrafias(estado, "CB040", [a, c], a);
+      expect([...materiasPorDecidir(estado)]).toEqual(["CB040"]);
+      estado = decidirGrafias(estado, "CB040", [b, c], null);
+      expect([...materiasPorDecidir(estado)]).toEqual(["CB040"]);
+      expect(resumenMateria(estado, "CB040")?.grafias.map((g) => g.contradiceOtraDecision)).toEqual(
+        [false, false, true]
+      );
+      estado = decidirGrafias(estado, "CB040", [b, c], b);
+      expect([...materiasPorDecidir(estado)]).toEqual([]);
+    });
+
+    it("conserva las elecciones, los nombres, la reasignación y lo puntuado que siguen siendo válidos", () => {
+      const viejo = registrado(5, "SOSA M", "CB040", "Sosa viejo");
+      const correcto = registrado(6, null, "CB040", "Sosa");
+      const deOrtiz = registrado(7, null, "CB040", "Ortiz");
+      const conSosa = aportes.map((a) => ({
+        ...a,
+        comisiones: a.comisiones.map((c) => ({
+          ...c,
+          docentes: [...c.docentes, { nombre: "SOSA MARINA", rol: null }]
+        }))
+      }));
+      let estado = revisar(
+        preparada(conSosa, [
+          emparejado("GOMEZ ANA", gomez),
+          nuevo(AYLEN, [candidato(deOrtiz)]),
+          nuevo(AYELEN, [candidato(deOrtiz)]),
+          nuevo("SOSA MARINA", [candidato(viejo), candidato(correcto)], viejo)
+        ])
+      );
+      estado = elegirDocente(estado, "CB040", "SOSA MARINA", correcto.codigo);
+      estado = marcarReasignacion(estado, "CB040", "SOSA MARINA", true);
+      estado = editarNombre(estado, "CB040", "SOSA MARINA", nombreDe("SOSA MARINA"));
+      estado = aplicarPuntuacionIa(estado, "CB040", "sinVincular", {
+        [clavePar(AYLEN, deOrtiz.codigo)]: 0.7,
+        [clavePar(AYELEN, deOrtiz.codigo)]: 0.9
+      });
+
+      estado = decidirGrafias(estado, "CB040", ORTIZ, AYELEN);
+      let resumen = resumenMateria(estado, "CB040")!;
+      expect(resumen.vinculados[0]).toMatchObject({
+        elegido: correcto.codigo,
+        transferencia: { reasignar: true },
+        estaResuelto: true
+      });
+      expect(resumen.sinVincular).toHaveLength(1);
+      expect(resumen.sinVincular[0]).toMatchObject({
+        elegido: deOrtiz.codigo,
+        docente: { nombreSiu: AYELEN, candidatos: [{ probabilidad: 0.9 }] }
+      });
+
+      const sinIa = deshacerPuntuacionIa(estado, "CB040", "sinVincular");
+      expect(resumenMateria(sinIa, "CB040")?.sinVincular).toMatchObject([
+        { elegido: "", docente: { nombreSiu: AYELEN } }
+      ]);
+
+      resumen = resumenMateria(deshacerGrafias(estado, "CB040", ORTIZ), "CB040")!;
+      expect(resumen.sinVincular.map((p) => p.docente.candidatos[0]?.probabilidad)).toEqual([
+        0.7, 0.9
+      ]);
+      expect(resumen.puedeDeshacerIa.sinVincular).toBe(true);
+    });
+
+    it("deja de estar al día si cambia una decisión guardada y vuelve a estarlo si se repite", () => {
+      const decisiones = { aportes: {}, grafias: [{ grafias: ORTIZ, conservada: AYLEN }] };
+      const inicial = revisar(
+        preparada(
+          aportes,
+          [emparejado("GOMEZ ANA", gomez), emparejado(AYLEN, ortiz), nuevo(AYELEN, [])],
+          { decisiones, estaAlDia: true, ultimaActualizacion: { numero: 1, anio: 2027 } }
+        )
+      );
+      expect(estaAlDia(materiaDe(inicial))).toBe(true);
+
+      const deshecho = deshacerGrafias(inicial, "CB040", ORTIZ);
+      expect(estaAlDia(materiaDe(deshecho))).toBe(false);
+      expect(planificarAplicacion(deshecho)).toEqual([]);
+
+      const repetido = decidirGrafias(deshecho, "CB040", [AYELEN, AYLEN], AYLEN);
+      expect(estaAlDia(materiaDe(repetido))).toBe(true);
+      expect(planificarAplicacion(repetido)).toEqual([]);
+    });
+  });
+
+  describe("elección de aporte", () => {
+    const carrera = "Ingeniería en Petróleo";
+    const perezRegistrado = registrado(1, "PEREZ JUAN", "CB040", "Pérez");
+    const docentes = [
+      emparejado("PEREZ JUAN", perezRegistrado),
+      emparejado("LUNA LUIS", registrado(2, "LUNA LUIS", "CB040", "Luna"))
+    ];
+    const aportes: AporteCarrera[] = [
+      { carrera, comisiones: [comision("CURSO 1", ["PEREZ JUAN"])] },
+      { carrera, comisiones: [comision("CURSO 1", ["PEREZ JUAN", "LUNA LUIS"])] }
+    ];
+
+    it("queda pendiente hasta elegir y solo usa a los docentes del aporte elegido", () => {
+      const inicial = revisar(preparada(aportes, docentes));
+      expect([...materiasPorDecidir(inicial)]).toEqual(["CB040"]);
+      expect(planificarAplicacion(inicial)).toEqual([]);
+      expect(resumenMateria(inicial, "CB040")?.eleccionesAporte).toMatchObject([
+        { carrera, elegido: undefined, opciones: [{ faltantes: [] }, { faltantes: [] }] }
+      ]);
+
+      const conPrimero = elegirAporte(inicial, "CB040", carrera, 0);
+      expect(nombresDocentes(conPrimero)).toEqual(["PEREZ JUAN"]);
+      expect(planificarAplicacion(conPrimero)).toHaveLength(1);
+
+      const conSegundo = elegirAporte(conPrimero, "CB040", carrera, 1);
+      expect(nombresDocentes(conSegundo)).toEqual(["PEREZ JUAN", "LUNA LUIS"]);
+      expect(resumenMateria(conSegundo, "CB040")?.eleccionesAporte[0]?.elegido).toBe(1);
+    });
+
+    it("pide el nombre completo de un docente vinculado que solo figura en el aporte descartado", () => {
+      const estado = elegirAporte(
+        revisar(
+          preparada(aportes, [
+            emparejado("PEREZ JUAN", perezRegistrado),
+            emparejado("LUNA LUIS", sinNombre(2, "LUNA LUIS", "CB040"))
+          ])
+        ),
+        "CB040",
+        carrera,
+        0
+      );
+      expect(resumenMateria(estado, "CB040")?.nombresCompletos.map((n) => n.nombreSiu)).toEqual([
+        "LUNA LUIS"
+      ]);
+    });
+
+    it("deja de estar al día si se elige otro aporte y vuelve a estarlo con el inicial", () => {
+      const inicial = revisar(
+        preparada(aportes, docentes, {
+          decisiones: { aportes: { [carrera]: 1 }, grafias: [] },
+          estaAlDia: true
+        })
+      );
+      const cambiado = elegirAporte(inicial, "CB040", carrera, 0);
+      expect(estaAlDia(materiaDe(cambiado))).toBe(false);
+      expect(planificarAplicacion(cambiado)).toHaveLength(1);
+      expect(estaAlDia(materiaDe(elegirAporte(cambiado, "CB040", carrera, 1)))).toBe(true);
+    });
+
+    it("una materia apartada por un error de lectura vuelve si el otro aporte se leyó bien", () => {
+      const ilegible: AporteCarrera = {
+        carrera,
+        comisiones: [comision("CURSO 1", [], { campoDocentes: "ausente" })]
+      };
+      const inicial = revisar(preparada([ilegible, aportes[0]!], docentes));
+      expect(materiaDe(inicial).motivoApartada).toBe("error-lectura");
+
+      const elegido = elegirAporte(inicial, "CB040", carrera, 1);
+      expect(estaApartada(materiaDe(elegido))).toBe(false);
+      expect([...materiasRevisadas(elegido)]).toEqual(["CB040"]);
+    });
+  });
+
+  describe("materias apartadas", () => {
+    const docente = emparejado("PEREZ JUAN", registrado(1, "PEREZ JUAN", "CB040"));
+    const conPerez: AporteCarrera[] = [
+      { carrera: "Ingeniería Civil", comisiones: [comision("CURSO 1", ["PEREZ JUAN"])] }
+    ];
+    const posterior: Cuatrimestre = { numero: 2, anio: 2027 };
+
+    it.each([
+      [
+        "sin-catedras",
+        preparada([{ carrera: "Ingeniería Civil", comisiones: [comision("CURSO 1", [])] }], [])
+      ],
+      [
+        "error-lectura",
+        preparada(
+          [
+            {
+              carrera: "Ingeniería Civil",
+              comisiones: [
+                ...conPerez[0]!.comisiones,
+                comision("CURSO 2", [], { campoDocentes: "ausente" })
+              ]
+            }
+          ],
+          [docente]
+        )
+      ],
+      ["oferta-anterior", preparada(conPerez, [docente], { ultimaActualizacion: posterior })]
+    ])("aparta por %s sin contarla como revisada ni planificarla", (motivo, materia) => {
+      const estado = revisar(materia);
+
+      expect(materiaDe(estado).motivoApartada).toBe(motivo);
+      expect(estaApartada(materiaDe(estado))).toBe(true);
+      expect([...materiasRevisadas(estado)]).toEqual([]);
+      expect(planificarAplicacion(estado)).toEqual([]);
+      expect(resumenMateria(estado, "CB040")?.catedrasPorDesactivar).toBeNull();
+    });
+
+    it("no compara con la última actualización si se vinculó con una materia sin identificar", () => {
+      const materia = preparada(conPerez, [], { ultimaActualizacion: posterior });
+      materia.docentes = { XX001: [docente] };
+      const estado = iniciarRevision(
+        {
+          materias: [materia],
+          soloNombres: [],
+          sincronizacionCodigos: sincronizacion({
+            sinRegistrar: ["CB040"],
+            pendientes: ["XX001"]
+          })
+        },
+        {
+          decisiones: [{ codigo: "CB040", accion: "vincular", de: "XX001" }],
+          apartarConflictos: false
+        }
+      );
+      expect(estaApartada(materiaDe(estado))).toBe(false);
+      expect(planificarAplicacion(estado)).toHaveLength(1);
+    });
+  });
+
+  describe("cátedras que se desactivarían", () => {
+    const perezRegistrado = registrado(1, "PEREZ JUAN", "CB040", "Pérez");
+    const luna = registrado(2, null, "CB040", "Luna");
+    const deOtraMateria = registrado(3, null, "6101", "Luna");
+    const aportes: AporteCarrera[] = [
+      {
+        carrera: "Ingeniería Civil",
+        comisiones: [comision("CURSO 1", ["PEREZ JUAN", "LUNA LUIS"])]
+      }
+    ];
+    const inicial = revisar(
+      preparada(
+        aportes,
+        [
+          emparejado("PEREZ JUAN", perezRegistrado),
+          nuevo("LUNA LUIS", [candidato(luna), candidato(deOtraMateria)])
+        ],
+        {
+          catedrasRegistradas: {
+            CB040: [
+              catedraRegistrada("c1", [perezRegistrado, luna]),
+              catedraRegistrada("c2", [perezRegistrado]),
+              catedraRegistrada("c3", [luna], false)
+            ]
+          }
+        }
+      )
+    );
+    const porDesactivar = (elegido: string) =>
+      resumenMateria(elegirDocente(inicial, "CB040", "LUNA LUIS", elegido), "CB040")
+        ?.catedrasPorDesactivar;
+
+    it("las informa recién cuando todos los docentes tienen destino", () => {
+      expect(resumenMateria(inicial, "CB040")?.catedrasPorDesactivar).toBeNull();
+      expect(porDesactivar(luna.codigo)).toEqual(["Pérez"]);
+    });
+
+    it("un alta o una copia nunca coinciden con una cátedra registrada", () => {
+      expect(porDesactivar(DOCENTE_NUEVO)).toEqual(["Pérez-Luna", "Pérez"]);
+      expect(porDesactivar(deOtraMateria.codigo)).toEqual(["Pérez-Luna", "Pérez"]);
+    });
+  });
+
+  it("muestra en cada cátedra las comisiones que publicaron listas distintas", () => {
+    const aportes: AporteCarrera[] = [
+      {
+        carrera: "Ingeniería Civil",
+        comisiones: [comision("CURSO 1", ["PEREZ JUAN"]), comision("CURSO 2", ["GOMEZ ANA"])]
+      },
+      {
+        carrera: "Ingeniería Industrial",
+        comisiones: [
+          comision("CURSO 1", ["PEREZ JUAN", "LUNA LUIS"]),
+          comision("CURSO 2", ["GOMEZ ANA"])
+        ]
+      }
+    ];
+    const estado = revisar(
+      preparada(aportes, [nuevo("PEREZ JUAN", []), nuevo("LUNA LUIS", []), nuevo("GOMEZ ANA", [])])
+    );
+    expect(
+      resumenMateria(estado, "CB040")?.catedras.map((c) =>
+        c.comisionesConDiferencias.map((d) => d.nombre)
+      )
+    ).toEqual([["CURSO 1"], []]);
+  });
+
+  it("distingue los avisos informativos de lo que falta decidir", () => {
+    const estado = revisar(
+      preparada(
+        [{ carrera: "Ingeniería Civil", comisiones: [comision("CURSO 1", ["PEREZ JUAN"])] }],
+        [emparejado("PEREZ JUAN", registrado(1, "PEREZ JUAN", "CB040"))],
+        { avisos: [{ tipo: "por-designar", texto: "PEREYRA A DESIGNAR", comisiones: ["CURSO 1"] }] }
+      )
+    );
+    expect([...materiasConAvisos(estado)]).toEqual(["CB040"]);
+    expect([...materiasPorDecidir(estado)]).toEqual([]);
+    expect(planificarAplicacion(estado)).toHaveLength(1);
   });
 });

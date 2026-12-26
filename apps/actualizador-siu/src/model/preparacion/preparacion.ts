@@ -1,5 +1,6 @@
 import type { MateriaConCodigo, SincronizacionCodigos } from "@/model/codigos";
-import type { Comision, Docente, Oferta } from "@fiuba-reviews/parser-siu";
+import type { DecisionGrafias } from "@/model/preparacion/grafias";
+import type { Oferta, Subcomision } from "@fiuba-reviews/parser-siu";
 import {
   cambiaCatedras,
   planificarCatedras,
@@ -7,6 +8,7 @@ import {
 } from "@/model/aplicacion/catedras";
 import {
   leFaltaNombre,
+  unificarGrafias,
   type DocenteEmparejado,
   type DocenteRegistrado,
   type DocenteVinculado
@@ -14,18 +16,17 @@ import {
 import { logger } from "@/model/log";
 import { normalizarNombre } from "@/model/nombres";
 import {
-  type Catedra,
-  type ComisionOfertada,
+  type AporteCarrera,
   type Cuatrimestre,
-  type MateriaListada,
-  type MateriaOfertada,
+  type Deduccion,
   type OfertaMateria,
   type Resolucion,
   compararCuatrimestres,
-  firmaCatedra,
   formatearCuatrimestre
 } from "@/model/ofertas";
-import { mapearRol, prioridadRol } from "@/model/roles";
+import { motivoApartada } from "./apartadas";
+import { esDeCursada } from "./comisiones";
+import { deducirCatedras, leerVersion, type DecisionesMateria } from "./deduccion";
 
 const log = logger.child({ scope: "preparacion" });
 
@@ -44,17 +45,20 @@ const CODIGOS_MATERIAS_EXCLUIDAS = new Set([
   "TC002"  // Legislación y Ejercicio Profesional
 ]);
 
-type OfertaCuatrimestral = Oferta & { cuatrimestre: Cuatrimestre };
+/** Una oferta leída de un envío, con la carrera tal como está registrada en la base. */
+export type OfertaRecibida = Oferta & { codigoCarrera: number };
 
-export type AporteOferta = {
+type OfertaCuatrimestral = OfertaRecibida & { cuatrimestre: Cuatrimestre };
+
+export type MateriasPorOferta = {
   carrera: string;
   cuatrimestre: Cuatrimestre;
   materias: number;
 };
 
 export type EstadisticasConsolidacion = {
-  ofertasEnUso: AporteOferta[];
-  ofertasSinUso: AporteOferta[];
+  ofertasEnUso: MateriasPorOferta[];
+  ofertasSinUso: MateriasPorOferta[];
   resoluciones: { resolucion: Resolucion; materias: number; catedras: number }[];
   materias: number;
   catedras: number;
@@ -62,10 +66,21 @@ export type EstadisticasConsolidacion = {
   sinCatedras: MateriaConCodigo[];
 };
 
-export type MateriaPreparada = MateriaListada & {
-  firmasCatedras: Record<string, string[]>;
+export type MateriaDeducida = OfertaMateria & Deduccion & { decisiones: DecisionesMateria };
+
+export type CatedraConNombres = {
+  codigo: string;
+  activa: boolean;
+  docentes: { codigo: string; nombre: string; rol: string | null }[];
+};
+
+/** Los datos que dependen de la base se indexan por el código de la materia en la que se buscó. */
+export type MateriaPreparada = MateriaDeducida & {
+  catedrasRegistradas: Record<string, CatedraConNombres[]>;
+  /** Uno por cada grafía publicada en cualquiera de los aportes, sin aplicar las decisiones. */
   docentes: Record<string, DocenteEmparejado[]>;
   ausentes: Record<string, DocenteVinculado[]>;
+  ultimaActualizacion: Cuatrimestre | null;
   estaAlDia: boolean;
 };
 
@@ -80,13 +95,18 @@ export type Preparacion = {
     docentes: number;
   };
   sincronizacionCodigos: SincronizacionCodigos;
+  /** Las carreras de las ofertas que no tienen un plan vigente al que asociar materias nuevas. */
+  carrerasSinPlan: string[];
   materias: MateriaPreparada[];
   soloNombres: MateriaSoloNombres[];
 };
 
-export function consolidarOfertas(ofertas: Oferta[]): {
-  materias: MateriaOfertada[];
-  ofertas: AporteOferta[];
+export function consolidarOfertas(
+  ofertas: OfertaRecibida[],
+  grafiasPorMateria: ReadonlyMap<string, DecisionGrafias[]> = new Map()
+): {
+  materias: MateriaDeducida[];
+  ofertas: MateriasPorOferta[];
   estadisticas: EstadisticasConsolidacion;
 } {
   const cuatrimestrales: OfertaCuatrimestral[] = [];
@@ -105,11 +125,10 @@ export function consolidarOfertas(ofertas: Oferta[]): {
     }
   }
 
-  const materias = unificarOfertas(cuatrimestrales).map((materia) => ({
-    ...materia,
-    catedras: agruparCatedras(materia.comisiones),
-    resolucion: determinarResolucion(materia)
-  }));
+  const materias = unificarOfertas(cuatrimestrales).map((materia): MateriaDeducida => {
+    const decisiones = { aportes: {}, grafias: grafiasPorMateria.get(materia.codigo) ?? [] };
+    return { ...materia, decisiones, ...deducirCatedras(materia.aportes, decisiones) };
+  });
 
   for (const materia of materias) {
     log.debug(
@@ -119,6 +138,7 @@ export function consolidarOfertas(ofertas: Oferta[]): {
         cuatrimestre: formatearCuatrimestre(materia.cuatrimestre),
         carreras: materia.carreras.length,
         comisiones: materia.comisiones.length,
+        avisos: materia.avisos.length,
         catedras: materia.catedras.length,
         resolucion: materia.resolucion
       },
@@ -157,7 +177,7 @@ export function consolidarOfertas(ofertas: Oferta[]): {
   return { materias, ofertas: aportes, estadisticas };
 }
 
-function esCuatrimestral(oferta: Oferta): oferta is OfertaCuatrimestral {
+function esCuatrimestral(oferta: OfertaRecibida): oferta is OfertaCuatrimestral {
   return oferta.cuatrimestre.numero !== "verano";
 }
 
@@ -188,14 +208,17 @@ function unificarOfertas(ofertas: OfertaCuatrimestral[]): OfertaMateria[] {
               nombre: materia.nombre,
               cuatrimestre,
               carreras: [],
-              comisiones: []
+              codigosCarreras: [],
+              aportes: []
             };
 
       materias.set(materia.codigo, unificada);
       agregarSinRepetir(unificada.carreras, oferta.carrera);
+      agregarSinRepetir(unificada.codigosCarreras, oferta.codigoCarrera);
 
-      for (const comision of materia.comisiones.map(unificarSubcomisiones)) {
-        unificada.comisiones.push({ ...quitarCoordinadores(comision), carrera: oferta.carrera });
+      const aporte = { carrera: oferta.carrera, comisiones: materia.comisiones };
+      if (!unificada.aportes.some((a) => sonEquivalentes(a, aporte))) {
+        unificada.aportes.push(aporte);
       }
     }
   }
@@ -203,7 +226,29 @@ function unificarOfertas(ofertas: OfertaCuatrimestral[]): OfertaMateria[] {
   return [...materias.values()].toSorted((a, b) => a.codigo.localeCompare(b.codigo));
 }
 
-function agregarSinRepetir(lista: string[], valor: string) {
+function sonEquivalentes(a: AporteCarrera, b: AporteCarrera) {
+  return a.carrera === b.carrera && firmarAporte(a) === firmarAporte(b);
+}
+
+function firmarAporte({ carrera, comisiones }: AporteCarrera) {
+  const firmar = ({ nombre, campoDocentes, docentes, clases }: Subcomision) =>
+    JSON.stringify([
+      nombre,
+      campoDocentes,
+      docentes.map((d) => `${normalizarNombre(d.nombre)} (${d.rol})`).toSorted(),
+      clases.map((c) => `${c.dia} ${c.inicio} ${c.fin}`).toSorted()
+    ]);
+  return comisiones
+    .filter(esDeCursada)
+    .map((c) => leerVersion(carrera, c))
+    .map((v) =>
+      [firmar(v), ...v.subcomisiones.map(firmar).toSorted(), ...v.porDesignar.toSorted()].join("\n")
+    )
+    .toSorted()
+    .join("\n\n");
+}
+
+function agregarSinRepetir<T>(lista: T[], valor: T) {
   if (!lista.includes(valor)) {
     lista.push(valor);
   }
@@ -227,154 +272,83 @@ export function materiasSoloNombres(
 }
 
 export function estaAlDia(
-  { cuatrimestre, catedras }: Pick<MateriaListada, "cuatrimestre" | "catedras">,
+  materia: MateriaDeducida,
   docentes: DocenteEmparejado[],
   ausentes: DocenteVinculado[],
   registrada: {
-    ultimaActualizacion: { numero: number; anio: number } | undefined;
+    ultimaActualizacion: Cuatrimestre | null;
     catedras: CatedraRegistrada[];
   }
 ): boolean {
   const { ultimaActualizacion } = registrada;
   if (
-    ultimaActualizacion?.anio !== cuatrimestre.anio ||
-    ultimaActualizacion.numero !== cuatrimestre.numero ||
+    !ultimaActualizacion ||
+    compararCuatrimestres(ultimaActualizacion, materia.cuatrimestre) !== 0 ||
+    motivoApartada(materia, ultimaActualizacion) ||
+    materia.carrerasSinElegir.length ||
+    materia.grafiasDudosas.some((g) => !g.decision) ||
     ausentes.length
   ) {
     return false;
   }
+  const unificados = unificarGrafias(docentes, materia.comisiones, materia.decisiones.grafias);
+  if (unificados.enConflicto.length) {
+    return false;
+  }
   const codigos = new Map<string, string>();
-  for (const docente of docentes) {
+  for (const docente of unificados.docentes) {
     if (docente.estado === "nuevo" || leFaltaNombre(docente.docente)) {
       return false;
     }
     codigos.set(normalizarNombre(docente.nombreSiu), docente.docente.codigo);
   }
   return !cambiaCatedras(
-    planificarCatedras(catedras, codigos, registrada.catedras),
+    planificarCatedras(materia.catedras, codigos, registrada.catedras),
     registrada.catedras
   );
 }
 
-function unificarSubcomisiones(comision: Comision): Comision {
-  return {
-    nombre: comision.nombre,
-    docentes: [...comision.docentes, ...comision.subcomisiones.flatMap((s) => s.docentes)],
-    clases: [...comision.clases, ...comision.subcomisiones.flatMap((s) => s.clases)],
-    subcomisiones: []
-  };
-}
-
-function quitarCoordinadores(comision: Comision): Comision {
-  const docentes = comision.docentes.filter((d) => !esCoordinador(d));
-  return docentes.length === comision.docentes.length ? comision : { ...comision, docentes };
-}
-
-function esCoordinador(docente: Docente) {
-  return /^coordinador/i.test(docente.rol ?? "");
-}
-
-function tieneMejorRol(candidato: Docente, actual: Docente) {
-  const prioridadCandidato = prioridadRol(mapearRol(candidato.rol));
-  const prioridadActual = prioridadRol(mapearRol(actual.rol));
-  if (prioridadCandidato !== prioridadActual) {
-    return prioridadCandidato < prioridadActual;
-  }
-  return actual.rol === null && candidato.rol !== null;
-}
-
-function combinarDocentes(base: Docente[], entrantes: Docente[]): Docente[] {
-  const porNombre = new Map<string, Docente>();
-  for (const docente of [...base, ...entrantes]) {
-    const clave = normalizarNombre(docente.nombre);
-    const actual = porNombre.get(clave);
-    if (!actual) {
-      porNombre.set(clave, docente);
-    } else if (tieneMejorRol(docente, actual)) {
-      porNombre.set(clave, { nombre: actual.nombre, rol: docente.rol });
+/**
+ * Si una carrera tiene varios aportes, busca los que reproducen lo que ya está aplicado. Así una
+ * elección hecha en una actualización anterior no se vuelve a pedir.
+ */
+export function reconocerAportesAplicados(
+  materia: MateriaDeducida,
+  esAplicada: (materia: MateriaDeducida) => boolean
+): MateriaDeducida {
+  for (const aportes of combinarAportes(materia)) {
+    const decisiones = { ...materia.decisiones, aportes };
+    const candidata = {
+      ...materia,
+      decisiones,
+      ...deducirCatedras(materia.aportes, decisiones)
+    };
+    if (esAplicada(candidata)) {
+      return candidata;
     }
   }
-  return [...porNombre.values()];
+  return materia;
 }
 
-function agruparCatedras(comisiones: ComisionOfertada[]): Catedra[] {
-  const catedras = new Map<string, Catedra>();
-
-  for (const comision of comisiones) {
-    if (!formaCatedra(comision)) {
-      continue;
-    }
-
-    const docentes = combinarDocentes([], comision.docentes);
-    const firma = firmarDocentes(docentes);
-    const catedra = catedras.get(firma);
-
-    if (catedra) {
-      catedra.docentes = combinarDocentes(catedra.docentes, docentes);
-      agregarSinRepetir(catedra.comisiones, comision.nombre);
-      agregarSinRepetir(catedra.carreras, comision.carrera);
-    } else {
-      catedras.set(firma, {
-        docentes,
-        comisiones: [comision.nombre],
-        carreras: [comision.carrera]
-      });
-    }
-  }
-
-  return [...catedras.values()];
-}
-
-function formaCatedra(comision: Comision) {
-  return esComisionDeCursada(comision) && comision.docentes.length > 0;
-}
-
-function esComisionDeCursada(comision: Comision) {
-  return !/condicional/i.test(comision.nombre);
-}
-
-function firmarDocentes(docentes: Docente[]) {
-  return firmaCatedra(docentes.map((d) => normalizarNombre(d.nombre)));
-}
-
-function determinarResolucion(materia: OfertaMateria): Resolucion {
-  if (materia.carreras.length === 1) {
-    return "unica";
-  }
-
-  const comisiones = materia.comisiones.filter(formaCatedra);
-  const firmasPorNombre = new Map<string, string>();
-
-  for (const comision of comisiones) {
-    const firma = firmarDocentes(comision.docentes);
-    const anterior = firmasPorNombre.get(comision.nombre);
-
-    if (anterior !== undefined && anterior !== firma) {
-      return "conflicto";
-    }
-    firmasPorNombre.set(comision.nombre, firma);
-  }
-
-  const catedrasPorCarrera = materia.carreras.map((carrera) =>
-    [
-      ...new Set(
-        comisiones.filter((c) => c.carrera === carrera).map((c) => firmarDocentes(c.docentes))
-      )
-    ]
-      .toSorted()
-      .join("\n\n")
+function combinarAportes({ aportes, carrerasSinElegir }: MateriaDeducida) {
+  return carrerasSinElegir.reduce<Record<string, number>[]>(
+    (combinaciones, carrera) => {
+      const cantidad = aportes.filter((a) => a.carrera === carrera).length;
+      return combinaciones.flatMap((c) =>
+        Array.from({ length: cantidad }, (_, indice) => ({ ...c, [carrera]: indice }))
+      );
+    },
+    carrerasSinElegir.length ? [{}] : []
   );
-
-  return new Set(catedrasPorCarrera).size === 1 ? "iguales" : "union";
 }
 
 function contarMateriasPorOferta(
   ofertas: OfertaCuatrimestral[],
   materias: OfertaMateria[]
-): AporteOferta[] {
+): MateriasPorOferta[] {
   const clave = ({ carrera, cuatrimestre }: { carrera: string; cuatrimestre: Cuatrimestre }) =>
     `${carrera}\n${cuatrimestre.anio}\n${cuatrimestre.numero}`;
-  const aportes = new Map<string, AporteOferta>();
+  const aportes = new Map<string, MateriasPorOferta>();
 
   for (const {
     carrera,
@@ -398,8 +372,8 @@ function contarMateriasPorOferta(
 }
 
 function calcularEstadisticasConsolidacion(
-  ofertas: AporteOferta[],
-  materias: MateriaListada[]
+  ofertas: MateriasPorOferta[],
+  materias: MateriaDeducida[]
 ): EstadisticasConsolidacion {
   return {
     ofertasEnUso: ofertas.filter((o) => o.materias > 0),

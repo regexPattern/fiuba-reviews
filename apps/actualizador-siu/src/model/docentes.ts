@@ -1,3 +1,4 @@
+import type { ComisionUnificada } from "@/model/ofertas";
 import type { Docente } from "@fiuba-reviews/parser-siu";
 import { resumirMenciones } from "@/model/menciones";
 import {
@@ -6,6 +7,7 @@ import {
   normalizarNombre,
   type NombreGenerado
 } from "@/model/nombres";
+import { crearRepresentante, type DecisionGrafias } from "@/model/preparacion/grafias";
 import { rolPrincipal, type Rol } from "@/model/roles";
 
 export type DocenteRegistrado = {
@@ -38,7 +40,7 @@ export type Candidato = DocenteRegistrado & {
   colegas?: string[];
 };
 
-export type MotivoRevision = "recortado" | "nombre-distinto" | "sin-vinculo";
+export type MotivoRevision = "recortado" | "nombre-distinto" | "otra-grafia" | "sin-vinculo";
 
 export type DocenteEmparejado = {
   nombreSiu: string;
@@ -78,6 +80,13 @@ type ContextoCandidatos = {
   comentariosPorDocente: ReadonlyMap<string, { contenido: string }[]>;
 };
 
+const SIN_CONTEXTO: ContextoCandidatos = {
+  catedras: [],
+  docentes: [],
+  colegasPorDocente: new Map(),
+  comentariosPorDocente: new Map()
+};
+
 const BONO_COLEGAS = 0.15;
 const BONO_MENCIONES = 0.15;
 const MIN_PUNTAJE_CANDIDATO = 0.3;
@@ -107,6 +116,99 @@ export function emparejarDocentes(
   return clasificados.map((d) =>
     d.estado === "nuevo" ? { ...d, candidatos: buscarCandidatos(d, disponibles, contexto) } : d
   );
+}
+
+/** Las grafías de una misma persona que ya están vinculadas a docentes distintos. */
+export type VinculosEnConflicto = { nombreSiu: string; docente: DocenteRegistrado }[];
+
+/**
+ * Deja un solo docente por persona, con la grafía conservada, y descarta a los que no figuran en
+ * ninguna de las comisiones. Si las grafías ya tienen vínculos distintos no hay forma segura de
+ * juntarlas, así que se informan para revisarlas aparte.
+ */
+export function unificarGrafias(
+  docentes: DocenteEmparejado[],
+  comisiones: Pick<ComisionUnificada, "versiones">[],
+  decisiones: DecisionGrafias[]
+): { docentes: DocenteEmparejado[]; enConflicto: VinculosEnConflicto[] } {
+  const publicados = comisiones
+    .flatMap((c) => c.versiones)
+    .flatMap((v) => v.docentes.map((d) => d.nombre));
+  const clavesPublicadas = new Set(publicados.map(normalizarNombre));
+  const representante = crearRepresentante(decisiones, publicados);
+  const grupos = Map.groupBy(
+    docentes.filter((d) => clavesPublicadas.has(normalizarNombre(d.nombreSiu))),
+    (d) => normalizarNombre(representante(d.nombreSiu))
+  );
+  const unificados: DocenteEmparejado[] = [];
+  const enConflicto: VinculosEnConflicto[] = [];
+
+  for (const [clave, grupo] of grupos) {
+    const conservado = grupo.find((d) => normalizarNombre(d.nombreSiu) === clave)!;
+    const otros = grupo.filter((d) => d !== conservado);
+    if (otros.length === 0) {
+      unificados.push(conservado);
+      continue;
+    }
+    const vinculos = grupo.flatMap((d) => {
+      const docente = vinculoDe(d);
+      return docente ? [{ nombreSiu: d.nombreSiu, docente }] : [];
+    });
+    if (new Set(vinculos.map((v) => v.docente.codigo)).size > 1) {
+      enConflicto.push(vinculos);
+    }
+    unificados.push(juntarGrafias(conservado, otros, vinculos[0]?.docente));
+  }
+  return { docentes: unificados, enConflicto };
+}
+
+function vinculoDe(docente: DocenteEmparejado) {
+  return docente.estado === "registrado" ? docente.docente : docente.anterior;
+}
+
+function juntarGrafias(
+  conservado: DocenteEmparejado,
+  otros: DocenteEmparejado[],
+  vinculado: DocenteRegistrado | undefined
+): DocenteEmparejado {
+  const rolesSiu = [...new Set([conservado, ...otros].flatMap((d) => d.rolesSiu))];
+  const rol = rolPrincipal(rolesSiu);
+  if (conservado.estado === "registrado") {
+    return { ...conservado, rol, rolesSiu };
+  }
+  const candidatos = new Map(
+    [...otros, conservado]
+      .flatMap((d) => (d.estado === "nuevo" ? d.candidatos : []))
+      .map((c) => [c.codigo, c])
+  );
+  if (conservado.anterior || !vinculado) {
+    return {
+      ...conservado,
+      rol,
+      rolesSiu,
+      candidatos: recortarConAnterior(
+        ordenarCandidatos([...candidatos.values()]),
+        conservado.anterior
+      )
+    };
+  }
+  const pendiente: DocenteNuevo = {
+    ...conservado,
+    rol,
+    rolesSiu,
+    motivo: "otra-grafia",
+    anterior: vinculado
+  };
+  if (!candidatos.has(vinculado.codigo)) {
+    const candidato = puntuarCandidato(pendiente, vinculado, SIN_CONTEXTO);
+    if (candidato) {
+      candidatos.set(vinculado.codigo, candidato);
+    }
+  }
+  return {
+    ...pendiente,
+    candidatos: recortarConAnterior(ordenarCandidatos([...candidatos.values()]), vinculado)
+  };
 }
 
 export function leFaltaNombre(docente: DocenteRegistrado): docente is DocenteVinculado {
@@ -155,11 +257,17 @@ export function razonesCandidato(
             texto: "Posible cambio de nombre en el SIU",
             detalle: `El SIU viejo lo recortaba ("${candidato.nombreSiu}") y ahora es "${pendiente.nombreSiu}". Como no coinciden exacto, el vínculo no se da por bueno.`
           }
-        : {
-            tipo: "revision",
-            texto: `Posible error: "${candidato.nombre}" no se parece al nombre del SIU`,
-            detalle: `El vínculo con "${pendiente.nombreSiu}" es exacto, pero "${candidato.nombre}" no comparte con él ninguna palabra que no sea un conector (de, la, van…) o muy corta.`
-          }
+        : pendiente.motivo === "otra-grafia"
+          ? {
+              tipo: "revision",
+              texto: "Vinculado con la otra grafía",
+              detalle: `El vínculo es con "${candidato.nombreSiu}" y elegiste conservar "${pendiente.nombreSiu}". Si elegís a este docente, su nombre SIU pasa a ser el conservado.`
+            }
+          : {
+              tipo: "revision",
+              texto: `Posible error: "${candidato.nombre}" no se parece al nombre del SIU`,
+              detalle: `El vínculo con "${pendiente.nombreSiu}" es exacto, pero "${candidato.nombre}" no comparte con él ninguna palabra que no sea un conector (de, la, van…) o muy corta.`
+            }
     );
   }
   return razones;
@@ -311,18 +419,20 @@ function buscarCandidatos(
   disponibles: DocenteRegistrado[],
   contexto: ContextoCandidatos
 ): Candidato[] {
-  const ordenados = disponibles
-    .flatMap((docente) => {
-      const candidato = puntuarCandidato(nuevo, docente, contexto);
-      return candidato ? [candidato] : [];
-    })
-    .sort(
-      (a, b) =>
-        b.puntaje - a.puntaje ||
-        b.desglose.bonoColegas - a.desglose.bonoColegas ||
-        a.codigo.localeCompare(b.codigo)
-    );
-  return recortarConAnterior(ordenados, nuevo.anterior);
+  const candidatos = disponibles.flatMap((docente) => {
+    const candidato = puntuarCandidato(nuevo, docente, contexto);
+    return candidato ? [candidato] : [];
+  });
+  return recortarConAnterior(ordenarCandidatos(candidatos), nuevo.anterior);
+}
+
+function ordenarCandidatos(candidatos: Candidato[]) {
+  return candidatos.toSorted(
+    (a, b) =>
+      b.puntaje - a.puntaje ||
+      b.desglose.bonoColegas - a.desglose.bonoColegas ||
+      a.codigo.localeCompare(b.codigo)
+  );
 }
 
 function puntuarCandidato(

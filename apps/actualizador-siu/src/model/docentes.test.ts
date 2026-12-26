@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { aporte, comision } from "@/model/preparacion/constructores-prueba";
+import { deducirCatedras, SIN_DECISIONES } from "@/model/preparacion/deduccion";
 import {
   ausentesSinNombre,
   cambiosDeRol,
   emparejarDocentes,
   razonesCandidato,
+  unificarGrafias,
   type Colega,
   type DocenteEmparejado,
   type DocenteNuevo,
@@ -453,5 +456,90 @@ describe("ausentesSinNombre", () => {
         conNombre("de una palabra", "zoppi", "Zoppi", "")
       ])
     ).toEqual(["sin nombre"]);
+  });
+});
+
+describe("unificarGrafias", () => {
+  const AYLEN = "ORTIZ TATIANA AYLEN";
+  const AYELEN = "ORTIZ TATIANA AYELEN";
+  const grafias: [string, string] = [AYLEN, AYELEN];
+  const publicados = [siu(AYLEN, "JTP"), siu(AYELEN, "Profesor/a Adjunto/a"), siu("RUIZ ANA")];
+  const { comisiones } = deducirCatedras(
+    [
+      aporte("Civil", [comision("CURSO 02", [publicados[0]!, publicados[2]!])]),
+      aporte("Industrial", [comision("CURSO 02", [publicados[1]!, publicados[2]!])])
+    ],
+    SIN_DECISIONES
+  );
+
+  function unificar(registrados: DocenteRegistrado[], conservada: string | null) {
+    const docentes = emparejarDocentes("CB040", publicados, registrados);
+    return unificarGrafias(docentes, comisiones, [{ grafias, conservada }]);
+  }
+
+  it("deja una sola entrada con la grafía conservada y el mejor rol", () => {
+    const { docentes, enConflicto } = unificar([], AYELEN);
+    expect(docentes.map((d) => [d.nombreSiu, d.rol])).toEqual([
+      [AYELEN, "profesor adjunto"],
+      ["RUIZ ANA", null]
+    ]);
+    expect(docentes[0]?.rolesSiu).toEqual(["Profesor/a Adjunto/a", "JTP"]);
+    expect(enConflicto).toEqual([]);
+  });
+
+  it("conserva las dos entradas si son personas distintas o falta decidir", () => {
+    expect(unificar([], null).docentes.map((d) => d.nombreSiu)).toEqual([
+      AYLEN,
+      AYELEN,
+      "RUIZ ANA"
+    ]);
+  });
+
+  it("mantiene el vínculo de la grafía conservada", () => {
+    const vinculado = registrado("d1", "Ortiz", AYELEN, "CB040");
+    expect(unificar([vinculado], AYELEN).docentes[0]).toMatchObject({
+      estado: "registrado",
+      docente: vinculado,
+      rol: "profesor adjunto"
+    });
+  });
+
+  it("propone al docente vinculado con la grafía descartada", () => {
+    const vinculado = registrado("d1", "Ortiz", AYLEN, "CB040");
+    const { docentes, enConflicto } = unificar([vinculado], AYELEN);
+    const pendiente = comoNuevo(docentes[0]);
+    expect(pendiente).toMatchObject({
+      nombreSiu: AYELEN,
+      motivo: "otra-grafia",
+      anterior: vinculado
+    });
+    expect(pendiente.candidatos.map((c) => c.codigo)).toEqual(["d1"]);
+    expect(enConflicto).toEqual([]);
+  });
+
+  it("informa los vínculos si cada grafía ya tiene el suyo", () => {
+    const uno = registrado("d1", "Ortiz", AYLEN, "CB040");
+    const otro = registrado("d2", "Ortiz", AYELEN, "CB040");
+    expect(unificar([uno, otro], AYELEN).enConflicto).toEqual([
+      [
+        { nombreSiu: AYLEN, docente: uno },
+        { nombreSiu: AYELEN, docente: otro }
+      ]
+    ]);
+  });
+
+  it("no propone más candidatos que para cualquier otro docente", () => {
+    const homonimos = Array.from({ length: 5 }, (_, i) => [
+      registrado(`a${i}`, `Tatiana Aylen ${i}`, null, "CB040"),
+      registrado(`b${i}`, `Tatiana Ayelen ${i}`, null, "CB040")
+    ]).flat();
+    const pendiente = comoNuevo(unificar(homonimos, AYELEN).docentes[0]);
+    expect(pendiente.candidatos).toHaveLength(5);
+  });
+
+  it("descarta a quienes no figuran en las comisiones deducidas", () => {
+    const docentes = emparejarDocentes("CB040", [...publicados, siu("OTRO ENVIO")], []);
+    const { docentes: unificados } = unificarGrafias(docentes, comisiones, []);
+    expect(unificados.map((d) => d.nombreSiu)).toEqual([AYLEN, AYELEN, "RUIZ ANA"]);
   });
 });

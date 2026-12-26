@@ -1,8 +1,10 @@
 import "server-only";
 import type { CambioCodigo, MateriaConCodigo, MateriaRegistrada } from "@/model/codigos";
+import type { Cuatrimestre } from "@/model/ofertas";
 import { and, eq, exists, inArray, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { db, schema } from "@/server/db";
+import { db, schema, type Transaccion } from "@/server/db";
+import { registrarCuatrimestre } from "@/server/db/queries/cuatrimestres";
 
 export async function getMateriasRegistradas(
   conexion: Pick<typeof db, "select"> = db
@@ -31,7 +33,7 @@ export async function getMateriasRegistradas(
 export async function getUltimasActualizaciones(
   codigos: string[],
   conexion: Pick<typeof db, "select"> = db
-) {
+): Promise<Map<string, Cuatrimestre>> {
   const filas = await conexion
     .select({
       codigo: schema.materia.codigo,
@@ -44,7 +46,12 @@ export async function getUltimasActualizaciones(
       eq(schema.cuatrimestre.codigo, schema.materia.codigoCuatrimestreUltimaActualizacion)
     )
     .where(inArray(schema.materia.codigo, codigos));
-  return new Map(filas.map(({ codigo, ...cuatrimestre }) => [codigo, cuatrimestre]));
+  return new Map(
+    filas.map(({ codigo, numero, anio }) => [
+      codigo,
+      { numero: numero as Cuatrimestre["numero"], anio }
+    ])
+  );
 }
 
 export async function cambiarCodigoMateria(
@@ -72,18 +79,14 @@ export async function cambiarCodigoMateria(
 
 export async function darDeAltaMateria(
   { codigo, nombre }: MateriaConCodigo,
-  carreras: string[],
+  codigosCarreras: number[],
   conexion: Pick<typeof db, "insert" | "select"> = db
 ) {
   await conexion.insert(schema.materia).values({ codigo, nombre });
-  if (!carreras.length) {
-    return;
-  }
   const planes = await conexion
     .select({ codigo: schema.plan.codigo })
     .from(schema.plan)
-    .innerJoin(schema.carrera, eq(schema.carrera.codigo, schema.plan.codigoCarrera))
-    .where(and(eq(schema.plan.vigente, true), inArray(schema.carrera.nombre, carreras)));
+    .where(and(eq(schema.plan.vigente, true), inArray(schema.plan.codigoCarrera, codigosCarreras)));
   if (!planes.length) {
     return;
   }
@@ -98,18 +101,13 @@ export async function refrescarVistas(conexion: Pick<typeof db, "execute"> = db)
 
 export async function marcarActualizacion(
   codigoMateria: string,
-  { numero, anio }: { numero: 1 | 2; anio: number },
-  conexion: Pick<typeof db, "insert" | "select" | "update">
+  cuatrimestre: Cuatrimestre,
+  conexion: Transaccion
 ) {
-  await conexion.insert(schema.cuatrimestre).values({ numero, anio }).onConflictDoNothing();
-  const [{ codigo }] = (await conexion
-    .select({ codigo: schema.cuatrimestre.codigo })
-    .from(schema.cuatrimestre)
-    .where(and(eq(schema.cuatrimestre.numero, numero), eq(schema.cuatrimestre.anio, anio)))) as [
-    { codigo: number }
-  ];
   await conexion
     .update(schema.materia)
-    .set({ codigoCuatrimestreUltimaActualizacion: codigo })
+    .set({
+      codigoCuatrimestreUltimaActualizacion: await registrarCuatrimestre(cuatrimestre, conexion)
+    })
     .where(eq(schema.materia.codigo, codigoMateria));
 }

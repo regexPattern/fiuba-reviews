@@ -1,5 +1,6 @@
 import "server-only";
-import type { CatedraRegistrada, PlanificacionCatedras } from "@/model/aplicacion/catedras";
+import type { PlanificacionCatedras } from "@/model/aplicacion/catedras";
+import type { CatedraConNombres } from "@/model/preparacion/preparacion";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { schema, type Transaccion as Conexion } from "@/server/db";
 
@@ -10,11 +11,12 @@ export async function getCatedrasRegistradas(codigos: string[], conexion: Conexi
       codigo: schema.catedra.codigo,
       activa: schema.catedra.activa,
       docentes: sql<
-        CatedraRegistrada["docentes"]
-      >`coalesce(json_agg(json_build_object('codigo', ${schema.catedraDocente.codigoDocente}, 'rol', ${schema.catedraDocente.rol})) FILTER (WHERE ${schema.catedraDocente.codigoDocente} IS NOT NULL), '[]')`
+        CatedraConNombres["docentes"]
+      >`coalesce(json_agg(json_build_object('codigo', ${schema.docente.codigo}, 'nombre', ${schema.docente.nombre}, 'rol', ${schema.catedraDocente.rol}) ORDER BY ${schema.docente.nombre}) FILTER (WHERE ${schema.docente.codigo} IS NOT NULL), '[]')`
     })
     .from(schema.catedra)
     .leftJoin(schema.catedraDocente, eq(schema.catedraDocente.codigoCatedra, schema.catedra.codigo))
+    .leftJoin(schema.docente, eq(schema.docente.codigo, schema.catedraDocente.codigoDocente))
     .where(inArray(schema.catedra.codigoMateria, codigos))
     .groupBy(schema.catedra.codigo, schema.catedra.activa);
 }

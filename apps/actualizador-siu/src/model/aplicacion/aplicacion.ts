@@ -47,22 +47,37 @@ const SchemaNombreFaltante = z
   .refine((n) => esNombreCompleto(n.nombreSiu, n.nombre));
 export type NombreFaltante = z.infer<typeof SchemaNombreFaltante>;
 
+const SchemaDecisionGrafias = z
+  .object({ grafias: z.tuple([texto, texto]), conservada: texto.nullable() })
+  .refine(({ grafias: [a, b] }) => normalizarNombre(a) !== normalizarNombre(b))
+  .refine(
+    ({ grafias, conservada }) =>
+      conservada === null ||
+      grafias.some((g) => normalizarNombre(g) === normalizarNombre(conservada))
+  );
+
 const SchemaPlanificacionConOferta = z.object({
   tipo: z.literal("con-oferta"),
   codigo: texto,
   nombre: texto,
   codigoEnBase: texto,
   esAlta: z.boolean(),
-  carreras: z.array(texto),
+  codigosCarreras: z.array(z.number().int()),
   cuatrimestre: z.object({ numero: z.union([z.literal(1), z.literal(2)]), anio: z.number().int() }),
   docentes: z.array(
     SchemaAccionDocente.refine(
       (a) => a.tipo === "mantener" || esNombreCompleto(a.nombreSiu, a.nombre)
     )
   ),
-  catedras: z.array(
-    z.object({ docentes: z.array(z.object({ nombre: texto, rol: z.string().nullable() })) })
-  ),
+  // Aplicar una oferta sin cátedras desactivaría todas las de la materia.
+  catedras: z
+    .array(
+      z.object({
+        docentes: z.array(z.object({ nombre: texto, rol: z.string().nullable() })).min(1)
+      })
+    )
+    .min(1),
+  grafias: z.array(SchemaDecisionGrafias),
   nombres: z.array(SchemaNombreFaltante)
 });
 export type PlanificacionConOferta = z.infer<typeof SchemaPlanificacionConOferta>;

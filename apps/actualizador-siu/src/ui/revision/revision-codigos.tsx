@@ -15,6 +15,7 @@ import {
 import { useState } from "react";
 import { ResumenPreparacion } from "@/ui/preparacion/resumen-preparacion";
 import { Cantidad, Progreso } from "@/ui/shared/progreso";
+import { enumerarCarreras } from "./textos";
 
 const ACCIONES = {
   alta: { texto: "Dar de alta", Icono: Plus },
@@ -33,6 +34,9 @@ export function RevisionCodigos({
   const { sincronizacionCodigos } = preparacion;
   const [decisiones, setDecisiones] = useState<Map<string, Decision>>(new Map());
   const [apartarConflictos, setApartarConflictos] = useState(false);
+  const carrerasPorMateria = new Map(preparacion.materias.map((m) => [m.codigo, m.carreras]));
+  const carrerasSinPlan = (codigo: string) =>
+    (carrerasPorMateria.get(codigo) ?? []).filter((c) => preparacion.carrerasSinPlan.includes(c));
   const vinculadas = new Set(
     [...decisiones.values()].flatMap((d) => (d.accion === "vincular" ? [d.de] : []))
   );
@@ -90,7 +94,12 @@ export function RevisionCodigos({
                   const valor =
                     decision?.accion === "vincular" ? decision.de : (decision?.accion ?? "");
                   return (
-                    <Fila key={m.codigo} codigo={m.codigo} nombre={m.nombre}>
+                    <Fila
+                      key={m.codigo}
+                      codigo={m.codigo}
+                      nombre={m.nombre}
+                      problema={describirPlanesFaltantes(carrerasSinPlan(m.codigo))}
+                    >
                       <SelectorAccion
                         materia={m.codigo}
                         valor={valor}
@@ -193,6 +202,16 @@ export function RevisionCodigos({
   );
 }
 
+function describirPlanesFaltantes(carreras: string[]) {
+  if (carreras.length === 0) {
+    return undefined;
+  }
+  const lista = enumerarCarreras(carreras);
+  return carreras.length === 1
+    ? `No encontramos el plan vigente de ${lista}. Si la das de alta, no va a quedar en ese plan.`
+    : `No encontramos los planes vigentes de ${lista}. Si la das de alta, no va a quedar en esos planes.`;
+}
+
 function Seccion({
   titulo,
   contador,
@@ -261,16 +280,24 @@ function Plegable({
 function Fila({
   codigo,
   nombre,
+  problema,
   children
 }: {
   codigo: string;
   nombre: string;
+  problema?: string;
   children?: ReactNode;
 }) {
   return (
     <li className="flex min-h-7.75 flex-wrap items-center gap-x-3 gap-y-1">
       <Materia codigo={codigo} nombre={nombre} />
       {children && <span className="ml-auto flex items-center gap-2">{children}</span>}
+      {problema && (
+        <p className="flex w-full items-start gap-1.5 text-sm text-amber-800">
+          <AlertTriangle size={14} aria-hidden="true" className="mt-[3px] shrink-0" />
+          {problema}
+        </p>
+      )}
     </li>
   );
 }

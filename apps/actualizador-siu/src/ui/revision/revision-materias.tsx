@@ -1,3 +1,4 @@
+import type { MateriaConOferta } from "@/model/revision/materia-con-oferta";
 import type { NombrePropuesto, PedidoNombres } from "@/model/revision/nombres-generados";
 import { Database } from "@withicons/react/line";
 import { useState, useTransition } from "react";
@@ -6,19 +7,24 @@ import {
   aplicarNombresPropuestos,
   aplicarPuntuacionIa,
   confirmarNombre,
+  decidirGrafias,
+  deshacerGrafias,
   deshacerPuntuacionIa,
   docentesDelGrupo,
   editarNombre,
+  elegirAporte,
   elegirDocente,
   estaAlDia,
+  estaApartada,
   marcarReasignacion,
   materiasConAvisos,
+  materiasConNombresSinConfirmar,
   materiasEnRevision,
+  materiasPorDecidir,
   materiasRevisadas,
   planificarAplicacion,
   resumenMateria,
   type EstadoRevision,
-  type MateriaConOferta,
   type GrupoDocentes,
   type MateriaEnRevision
 } from "@/model/revision/revision";
@@ -99,9 +105,11 @@ export function RevisionMaterias({
 
   const materias = materiasEnRevision(estado);
   const revisadas = materiasRevisadas(estado);
-  const porActualizar = materias.filter((m) => !estaAlDia(m));
+  const apartadas = materias.filter(estaApartada);
   const alDia = materias.filter(estaAlDia);
-  const activa = materias.find((m) => m.codigo === codigoActivo) ?? porActualizar[0] ?? alDia[0];
+  const porActualizar = materias.filter((m) => !estaApartada(m) && !estaAlDia(m));
+  const activa =
+    materias.find((m) => m.codigo === codigoActivo) ?? porActualizar[0] ?? alDia[0] ?? apartadas[0];
   const resumen = activa ? resumenMateria(estado, activa.codigo) : null;
 
   return (
@@ -118,8 +126,11 @@ export function RevisionMaterias({
           <ListaMaterias
             porActualizar={porActualizar}
             alDia={alDia}
+            apartadas={apartadas}
             codigoActivo={activa?.codigo}
             revisadas={revisadas}
+            porDecidir={materiasPorDecidir(estado)}
+            sinConfirmar={materiasConNombresSinConfirmar(estado)}
             conAvisos={materiasConAvisos(estado)}
             onSelect={setCodigoActivo}
           />
@@ -148,6 +159,17 @@ export function RevisionMaterias({
             <DetalleMateria
               key={resumen.materia.codigo}
               resumen={resumen}
+              onElegirAporte={(carrera, indice) =>
+                setEstado((actual) => elegirAporte(actual, resumen.materia.codigo, carrera, indice))
+              }
+              onDecidirGrafias={(grafias, conservada) =>
+                setEstado((actual) =>
+                  decidirGrafias(actual, resumen.materia.codigo, grafias, conservada)
+                )
+              }
+              onDeshacerGrafias={(grafias) =>
+                setEstado((actual) => deshacerGrafias(actual, resumen.materia.codigo, grafias))
+              }
               estaPuntuando={(grupo) =>
                 puntuacionesEnCurso[clavePuntuacion(resumen.materia.codigo, grupo)] ?? false
               }

@@ -2,7 +2,7 @@ import type { Candidato, DocenteRegistrado, MotivoRevision } from "@/model/docen
 import { Select } from "@base-ui/react/select";
 import { Calculator, Check, ChevronDown, Link, Plus, Sparkles, Users } from "@withicons/react/line";
 import { razonesCandidato } from "@/model/docentes";
-import { DOCENTE_NUEVO } from "@/model/revision/revision";
+import { DOCENTE_NUEVO } from "@/model/revision/destinos";
 
 const CLASES_ITEM =
   "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-stone-700 outline-none select-none data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-stone-100 data-highlighted:text-stone-900 data-selected:font-medium data-selected:text-stone-900";

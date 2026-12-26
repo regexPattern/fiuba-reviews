@@ -5,6 +5,7 @@ import type {
   PlanificacionMateria
 } from "@/model/aplicacion/aplicacion";
 import type { SincronizacionCodigos } from "@/model/codigos";
+import type { DecisionesMateria } from "@/model/preparacion/deduccion";
 import type { Preparacion } from "@/model/preparacion/preparacion";
 import {
   cambiosDeRol,
@@ -22,23 +23,28 @@ import {
   normalizarNombre,
   type NombreGenerado
 } from "@/model/nombres";
-import { firmaCatedra, type Catedra, type MateriaListada } from "@/model/ofertas";
+import { firmaCatedra, type Catedra, type ComisionUnificada } from "@/model/ofertas";
+import { firmarDocentes } from "@/model/preparacion/comisiones";
+import { claveGrafias } from "@/model/preparacion/grafias";
 import { mapearRol, prioridadRol } from "@/model/roles";
-import { clavePar, type Probabilidades } from "./puntuacion";
-
-export const DOCENTE_NUEVO = "nuevo";
+import { catedrasPorDesactivar, DOCENTE_NUEVO } from "./destinos";
+import { compararAportes, type AporteComparado } from "./diferencias";
+import {
+  faltaDecidir,
+  grafiasEnRevision,
+  iniciarMateriaConOferta,
+  rehacerMateria,
+  type GrafiasEnRevision,
+  type MateriaConOferta
+} from "./materia-con-oferta";
+import {
+  anotarPuntuaciones,
+  leerPuntuaciones,
+  type Probabilidades,
+  type Puntuaciones
+} from "./puntuacion";
 
 export class RevisionIncompleta extends Error {}
-
-export type MateriaConOferta = MateriaListada & {
-  tipo: "con-oferta";
-  codigoEnBase: string;
-  esAlta: boolean;
-  estaAlDia: boolean;
-  firmasCatedras: ReadonlySet<string>;
-  docentes: DocenteEmparejado[];
-  ausentes: DocenteVinculado[];
-};
 
 export type MateriaSoloNombresEnRevision = {
   tipo: "solo-nombres";
@@ -88,6 +94,14 @@ export type CatedraEnRevision = {
   nombre: string;
   esNueva: boolean;
   estaResuelta: boolean;
+  comisionesConDiferencias: ComisionUnificada[];
+};
+
+/** Los envíos de una misma carrera que publican la materia con diferencias. */
+export type EleccionAporte = {
+  carrera: string;
+  opciones: AporteComparado[];
+  elegido: number | undefined;
 };
 
 export type NombreCompletoPedido = {
@@ -114,10 +128,15 @@ export type ResumenMateria = {
   catedrasResueltas: number;
   cambiosDeRol: CambioRol[];
   puedeDeshacerIa: Readonly<Record<GrupoDocentes, boolean>>;
+  grafias: GrafiasEnRevision[];
+  eleccionesAporte: EleccionAporte[];
+  /** Nombres de las cátedras activas que dejarían de serlo, o `null` si todavía no se sabe. */
+  catedrasPorDesactivar: string[] | null;
 };
 
 type PrevioIa = {
-  readonly docentes: DocenteEmparejado[];
+  readonly nombresSiu: string[];
+  readonly puntuaciones: Puntuaciones;
   readonly elegidos: Readonly<Record<string, string>>;
 };
 
@@ -126,6 +145,7 @@ type RevisionMateria = {
   readonly elegidos: Readonly<Record<string, string>>;
   readonly reasignados: ReadonlySet<string>;
   readonly nombres: Readonly<Record<string, NombrePropuesto>>;
+  readonly puntuaciones: Puntuaciones;
   readonly previoIa: Readonly<Partial<Record<GrupoDocentes, PrevioIa>>>;
 };
 
@@ -190,23 +210,15 @@ export function iniciarRevision(
       elegidos: {},
       reasignados: new Set(),
       nombres: {},
+      puntuaciones: {},
       previoIa: {}
     };
   };
-  for (const { docentes, ausentes, firmasCatedras, ...resto } of preparacion.materias) {
-    if (apartados.has(resto.codigo)) {
-      continue;
+  for (const materia of preparacion.materias) {
+    const { codigo } = materia;
+    if (!apartados.has(codigo)) {
+      agregar(iniciarMateriaConOferta(materia, vinculos.get(codigo) ?? codigo, altas.has(codigo)));
     }
-    const codigoEnBase = vinculos.get(resto.codigo) ?? resto.codigo;
-    agregar({
-      ...resto,
-      tipo: "con-oferta",
-      codigoEnBase,
-      esAlta: altas.has(resto.codigo),
-      firmasCatedras: new Set(firmasCatedras[codigoEnBase]),
-      docentes: docentes[codigoEnBase] ?? [],
-      ausentes: ausentes[codigoEnBase] ?? []
-    });
   }
   const vinculadas = new Set(vinculos.values());
   for (const { codigo, nombre, docentes } of preparacion.soloNombres) {
@@ -241,6 +253,75 @@ function actualizarMateria(
     ...estado,
     materias: { ...estado.materias, [codigoMateria]: siguiente }
   };
+}
+
+function decidir(
+  estado: EstadoRevision,
+  codigoMateria: string,
+  cambiar: (decisiones: DecisionesMateria) => DecisionesMateria
+): EstadoRevision {
+  return actualizarMateria(estado, codigoMateria, (actual) => {
+    if (actual.materia.tipo === "solo-nombres") {
+      return actual;
+    }
+    const materia = rehacerMateria(
+      actual.materia,
+      cambiar(actual.materia.decisiones),
+      actual.puntuaciones
+    );
+    const elegidos = elegidosVigentes(materia.docentes, actual.elegidos);
+    return {
+      ...actual,
+      materia,
+      elegidos,
+      reasignados: depurarReasignaciones(
+        materia.docentes,
+        actual.elegidos,
+        elegidos,
+        actual.reasignados
+      )
+    };
+  });
+}
+
+/** Con `conservada` en `null`, las dos grafías son de personas distintas. */
+export function decidirGrafias(
+  estado: EstadoRevision,
+  codigoMateria: string,
+  grafias: [string, string],
+  conservada: string | null
+): EstadoRevision {
+  return decidir(estado, codigoMateria, (decisiones) => ({
+    ...decisiones,
+    grafias: [...sinDecisionSobre(decisiones, grafias), { grafias, conservada }]
+  }));
+}
+
+export function deshacerGrafias(
+  estado: EstadoRevision,
+  codigoMateria: string,
+  grafias: [string, string]
+): EstadoRevision {
+  return decidir(estado, codigoMateria, (decisiones) => ({
+    ...decisiones,
+    grafias: sinDecisionSobre(decisiones, grafias)
+  }));
+}
+
+function sinDecisionSobre(decisiones: DecisionesMateria, grafias: [string, string]) {
+  return decisiones.grafias.filter((d) => claveGrafias(d.grafias) !== claveGrafias(grafias));
+}
+
+export function elegirAporte(
+  estado: EstadoRevision,
+  codigoMateria: string,
+  carrera: string,
+  indice: number
+): EstadoRevision {
+  return decidir(estado, codigoMateria, (decisiones) => ({
+    ...decisiones,
+    aportes: { ...decisiones.aportes, [carrera]: indice }
+  }));
 }
 
 export function elegirDocente(
@@ -302,12 +383,21 @@ export function docentesDelGrupo(
   );
 }
 
-function reemplazarDocentes(
-  docentes: DocenteEmparejado[],
-  reemplazos: DocenteEmparejado[]
-): DocenteEmparejado[] {
-  const porNombre = new Map(reemplazos.map((d) => [d.nombreSiu, d]));
-  return docentes.map((d) => porNombre.get(d.nombreSiu) ?? d);
+function restaurar<T>(
+  actuales: Readonly<Record<string, T>>,
+  previos: Readonly<Record<string, T>>,
+  claves: string[]
+): Record<string, T> {
+  const restaurados = { ...actuales };
+  for (const clave of claves) {
+    const previo = previos[clave];
+    if (previo === undefined) {
+      delete restaurados[clave];
+    } else {
+      restaurados[clave] = previo;
+    }
+  }
+  return restaurados;
 }
 
 export function aplicarPuntuacionIa(
@@ -321,14 +411,17 @@ export function aplicarPuntuacionIa(
       return actual;
     }
     const delGrupo = docentesDelGrupo(actual.materia.docentes, grupo);
-    const anotados = anotarProbabilidades(delGrupo, probabilidades);
-    const registrados = actual.materia.docentes.filter((d) => d.estado === "registrado");
+    const nombresSiu = delGrupo.map((d) => d.nombreSiu);
+    const puntuaciones = {
+      ...actual.puntuaciones,
+      ...leerPuntuaciones(delGrupo, probabilidades)
+    };
+    const docentes = anotarPuntuaciones(actual.materia.docentes, puntuaciones);
     const preseleccionados = preseleccionar(
       actual.materia.codigoEnBase,
-      [...registrados, ...anotados],
+      docentes.filter((d) => d.estado === "registrado" || nombresSiu.includes(d.nombreSiu)),
       actual.elegidos
     );
-    const docentes = reemplazarDocentes(actual.materia.docentes, anotados);
     const elegidos = { ...preseleccionados, ...actual.elegidos };
     const reasignados = depurarReasignaciones(
       docentes,
@@ -341,9 +434,10 @@ export function aplicarPuntuacionIa(
       materia: { ...actual.materia, docentes },
       elegidos,
       reasignados,
+      puntuaciones,
       previoIa: {
         ...actual.previoIa,
-        [grupo]: { docentes: delGrupo, elegidos: actual.elegidos }
+        [grupo]: { nombresSiu, puntuaciones: actual.puntuaciones, elegidos: actual.elegidos }
       }
     };
   });
@@ -359,16 +453,12 @@ export function deshacerPuntuacionIa(
     if (!previo || actual.materia.tipo === "solo-nombres") {
       return actual;
     }
-    const docentes = reemplazarDocentes(actual.materia.docentes, previo.docentes);
-    const elegidos = { ...actual.elegidos };
-    for (const { nombreSiu } of previo.docentes) {
-      const elegido = previo.elegidos[nombreSiu];
-      if (elegido) {
-        elegidos[nombreSiu] = elegido;
-      } else {
-        delete elegidos[nombreSiu];
-      }
-    }
+    const puntuaciones = restaurar(actual.puntuaciones, previo.puntuaciones, previo.nombresSiu);
+    const docentes = anotarPuntuaciones(actual.materia.docentes, puntuaciones);
+    const elegidos = elegidosVigentes(
+      docentes,
+      restaurar(actual.elegidos, previo.elegidos, previo.nombresSiu)
+    );
     const reasignados = depurarReasignaciones(
       docentes,
       actual.elegidos,
@@ -380,6 +470,7 @@ export function deshacerPuntuacionIa(
       materia: { ...actual.materia, docentes },
       elegidos,
       reasignados,
+      puntuaciones,
       previoIa: { ...actual.previoIa, [grupo]: undefined }
     };
   });
@@ -436,11 +527,31 @@ export function estaAlDia(materia: MateriaEnRevision): boolean {
   return materia.tipo === "con-oferta" && materia.estaAlDia;
 }
 
+export function estaApartada(materia: MateriaEnRevision): boolean {
+  return materia.tipo === "con-oferta" && materia.motivoApartada !== null;
+}
+
 export function materiasRevisadas(estado: EstadoRevision): Set<string> {
   return new Set(estado.orden.filter((codigo) => estaParaAplicar(estado.materias[codigo]!)));
 }
 
+export function materiasPorDecidir(estado: EstadoRevision): Set<string> {
+  return new Set(
+    materiasEnRevision(estado).flatMap((m) =>
+      m.tipo === "con-oferta" && faltaDecidir(m) ? [m.codigo] : []
+    )
+  );
+}
+
 export function materiasConAvisos(estado: EstadoRevision): Set<string> {
+  return new Set(
+    materiasEnRevision(estado).flatMap((m) =>
+      m.tipo === "con-oferta" && m.avisos.length > 0 ? [m.codigo] : []
+    )
+  );
+}
+
+export function materiasConNombresSinConfirmar(estado: EstadoRevision): Set<string> {
   return new Set(
     estado.orden.filter((codigo) =>
       nombresPedidos(estado.materias[codigo]!).some((n) => n.propuesto?.motivos.length)
@@ -489,26 +600,29 @@ export function resumenMateria(
   const vinculados = pendientes.filter((p) => p.docente.anterior);
   const sinVincular = pendientes.filter((p) => !p.docente.anterior);
 
+  const oferta = materia.tipo === "con-oferta" ? materia : null;
+  const estaDecidida = !oferta || !faltaDecidir(oferta);
+  const firmasRegistradas = new Set(
+    oferta?.catedrasRegistradas.map((c) => firmaCatedra(c.docentes.map((d) => d.codigo)))
+  );
   const docentesPorNombre = new Map(docentes.map((d) => [normalizarNombre(d.nombreSiu), d]));
-  const catedras =
-    materia.tipo === "con-oferta"
-      ? materia.catedras.map((catedra) =>
-          proyectarCatedra(
-            catedra,
-            docentesPorNombre,
-            elegidos,
-            nombres,
-            nombresResueltos,
-            materia.firmasCatedras
-          )
-        )
-      : [];
+  const catedras = (oferta?.catedras ?? []).map((catedra) =>
+    proyectarCatedra(
+      catedra,
+      oferta!.comisiones,
+      docentesPorNombre,
+      elegidos,
+      nombres,
+      nombresResueltos,
+      firmasRegistradas
+    )
+  );
 
   return {
     materia,
     resueltos,
     totalDocentes,
-    estaLista: resueltos === totalDocentes,
+    estaLista: resueltos === totalDocentes && estaDecidida,
     usados,
     vinculados,
     vinculadosElegidos: vinculados.filter((p) => Boolean(p.elegido)).length,
@@ -521,8 +635,24 @@ export function resumenMateria(
     puedeDeshacerIa: {
       vinculados: previoIa.vinculados !== undefined,
       sinVincular: previoIa.sinVincular !== undefined
-    }
+    },
+    grafias: oferta ? grafiasEnRevision(oferta) : [],
+    eleccionesAporte: oferta ? eleccionesAporte(oferta) : [],
+    catedrasPorDesactivar:
+      oferta && estaDecidida && !estaApartada(oferta)
+        ? catedrasPorDesactivar(oferta, elegidos)
+        : null
   };
+}
+
+function eleccionesAporte({ aportes, decisiones }: MateriaConOferta): EleccionAporte[] {
+  return [...Map.groupBy(aportes, (a) => a.carrera)]
+    .filter(([, propios]) => propios.length > 1)
+    .map(([carrera, propios]) => ({
+      carrera,
+      opciones: compararAportes(propios),
+      elegido: decisiones.aportes[carrera]
+    }));
 }
 
 export function planificarAplicacion(estado: EstadoRevision): PlanificacionMateria[] {
@@ -534,26 +664,6 @@ export function planificarAplicacion(estado: EstadoRevision): PlanificacionMater
     }
   }
   return planificaciones;
-}
-
-function anotarProbabilidades(
-  docentes: DocenteEmparejado[],
-  probabilidades: Probabilidades
-): DocenteEmparejado[] {
-  return docentes.map((docente) => {
-    if (docente.estado === "registrado") {
-      return docente;
-    }
-    const candidatos = docente.candidatos.map((c) => {
-      const valor = probabilidades[clavePar(docente.nombreSiu, c.codigo)];
-      const probabilidad = valor != null && valor >= 0 && valor <= 1 ? valor : undefined;
-      return { ...c, probabilidad };
-    });
-    const probabilidadNuevo = candidatos.every((c) => c.probabilidad !== undefined)
-      ? 1 - Math.max(0, ...candidatos.map((c) => c.probabilidad ?? 0))
-      : undefined;
-    return { ...docente, candidatos, probabilidadNuevo };
-  });
 }
 
 function preseleccionar(
@@ -605,6 +715,31 @@ function preseleccionar(
     }
   }
   return preseleccionados;
+}
+
+/** Descarta lo elegido para quienes ya no están o para docentes que ya no se pueden elegir. */
+function elegidosVigentes(
+  docentes: DocenteEmparejado[],
+  elegidos: Readonly<Record<string, string>>
+): Record<string, string> {
+  const registrados = new Set(
+    docentes.flatMap((d) => (d.estado === "registrado" ? [d.docente.codigo] : []))
+  );
+  return Object.fromEntries(
+    docentes.flatMap((docente) => {
+      const elegido = elegidos[docente.nombreSiu];
+      const sigueVigente =
+        docente.estado === "nuevo" &&
+        elegido &&
+        !registrados.has(elegido) &&
+        (elegido === DOCENTE_NUEVO || esElegible(docente, elegido));
+      return sigueVigente ? [[docente.nombreSiu, elegido]] : [];
+    })
+  );
+}
+
+function esElegible({ anterior, candidatos }: DocenteNuevo, codigo: string) {
+  return anterior?.codigo === codigo || candidatos.some((c) => c.codigo === codigo);
 }
 
 function depurarReasignaciones(
@@ -756,9 +891,7 @@ function esDocenteResuelto(
   if (!elegido || elegido === DOCENTE_NUEVO) {
     return elegido === DOCENTE_NUEVO;
   }
-  const esCandidato =
-    docente.anterior?.codigo === elegido || docente.candidatos.some((c) => c.codigo === elegido);
-  return esCandidato && conteoCodigos.get(elegido) === 1;
+  return esElegible(docente, elegido) && conteoCodigos.get(elegido) === 1;
 }
 
 function estaLista(revision: RevisionMateria): boolean {
@@ -770,16 +903,21 @@ function estaLista(revision: RevisionMateria): boolean {
 }
 
 function estaParaAplicar(revision: RevisionMateria): boolean {
-  return !estaAlDia(revision.materia) && estaLista(revision);
+  const { materia } = revision;
+  const puedeAplicarse =
+    materia.tipo === "solo-nombres" ||
+    (!materia.estaAlDia && !materia.motivoApartada && !faltaDecidir(materia));
+  return puedeAplicarse && estaLista(revision);
 }
 
 function proyectarCatedra(
   catedra: Catedra,
+  comisiones: ComisionUnificada[],
   docentesPorNombre: ReadonlyMap<string, DocenteEmparejado>,
   elegidos: Readonly<Record<string, string>>,
   nombres: Readonly<Record<string, NombrePropuesto>>,
   nombresResueltos: ReadonlySet<string>,
-  firmasCatedras: ReadonlySet<string>
+  firmasRegistradas: ReadonlySet<string>
 ): CatedraEnRevision {
   const unicos = catedra.docentes
     .filter(
@@ -838,15 +976,19 @@ function proyectarCatedra(
     })
   );
   const codigos = unicos.map((d) => d.codigo);
+  const firma = firmarDocentes(catedra.docentes);
   return {
     comisiones: catedra.comisiones,
     integrantes,
     nombre: integrantes.map((i) => i.nombreCorto).join("-"),
     esNueva:
-      firmasCatedras.size === 0 ||
+      firmasRegistradas.size === 0 ||
       codigos.includes(DOCENTE_NUEVO) ||
-      (codigos.every((c) => c !== undefined) && !firmasCatedras.has(firmaCatedra(codigos))),
-    estaResuelta: integrantes.every((i) => nombresResueltos.has(normalizarNombre(i.nombreSiu)))
+      (codigos.every((c) => c !== undefined) && !firmasRegistradas.has(firmaCatedra(codigos))),
+    estaResuelta: integrantes.every((i) => nombresResueltos.has(normalizarNombre(i.nombreSiu))),
+    comisionesConDiferencias: comisiones.filter(
+      (c) => c.tieneDiferencias && firmarDocentes(c.docentes) === firma
+    )
   };
 }
 
@@ -956,12 +1098,13 @@ function planificarMateria(revision: RevisionMateria): PlanificacionMateria {
     nombre: materia.nombre,
     codigoEnBase: materia.codigoEnBase,
     esAlta: materia.esAlta,
-    carreras: materia.carreras,
+    codigosCarreras: materia.codigosCarreras,
     cuatrimestre: materia.cuatrimestre,
     docentes,
     catedras: materia.catedras.map((c) => ({
       docentes: c.docentes.map(({ nombre, rol }) => ({ nombre, rol }))
     })),
-    nombres: planificarNombres(revision)
+    nombres: planificarNombres(revision),
+    grafias: materia.grafiasDudosas.flatMap((g) => (g.decision ? [g.decision] : []))
   };
 }

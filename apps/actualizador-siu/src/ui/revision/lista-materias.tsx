@@ -1,23 +1,31 @@
 import type { MateriaEnRevision } from "@/model/revision/revision";
 import type { ReactNode } from "react";
-import { HelpCircle } from "@withicons/react/duo";
-import { CheckCircle, ChevronRight } from "@withicons/react/line";
+import { AlertTriangle, HelpCircle } from "@withicons/react/duo";
+import { CheckCircle, ChevronRight, InfoCircle } from "@withicons/react/line";
 import { useId, useState } from "react";
+import { estaApartada } from "@/model/revision/revision";
+import { MOTIVOS_APARTADA } from "./textos";
 
 const ALTO_TRES_MATERIAS = "max-h-39.25";
 
 export function ListaMaterias({
   porActualizar,
   alDia,
+  apartadas,
   codigoActivo,
   revisadas,
+  porDecidir,
+  sinConfirmar,
   conAvisos,
   onSelect
 }: {
   porActualizar: MateriaEnRevision[];
   alDia: MateriaEnRevision[];
+  apartadas: MateriaEnRevision[];
   codigoActivo: string | undefined;
   revisadas: Set<string>;
+  porDecidir: Set<string>;
+  sinConfirmar: Set<string>;
   conAvisos: Set<string>;
   onSelect: (codigo: string) => void;
 }) {
@@ -32,21 +40,33 @@ export function ListaMaterias({
         <span className="flex h-6 shrink-0 items-center font-mono text-stone-600">
           {materia.codigo}
         </span>
-        <span className="min-w-0 flex-1 text-base/6 tracking-tight">{materia.nombre}</span>
+        <span className="min-w-0 flex-1 text-base/6 tracking-tight">
+          {materia.nombre}
+          {materia.tipo === "con-oferta" && materia.motivoApartada && (
+            <span className="block text-sm/5 tracking-normal text-stone-500">
+              {MOTIVOS_APARTADA[materia.motivoApartada]}
+            </span>
+          )}
+        </span>
         {conAvisos.has(materia.codigo) && (
-          <span
-            className="flex h-6 shrink-0 items-center text-amber-500"
-            title="Tiene nombres sin confirmar"
-          >
+          <Indicador texto="Tiene avisos para mirar" clases="text-stone-400">
+            <InfoCircle size={20} aria-hidden="true" />
+          </Indicador>
+        )}
+        {porDecidir.has(materia.codigo) && !estaApartada(materia) && (
+          <Indicador texto="Tiene grafías o envíos sin decidir" clases="text-amber-500">
+            <AlertTriangle size={20} aria-hidden="true" />
+          </Indicador>
+        )}
+        {sinConfirmar.has(materia.codigo) && (
+          <Indicador texto="Tiene nombres sin confirmar" clases="text-amber-500">
             <HelpCircle size={20} aria-hidden="true" />
-            <span className="sr-only">Tiene nombres sin confirmar</span>
-          </span>
+          </Indicador>
         )}
         {revisadas.has(materia.codigo) && (
-          <span className="flex h-6 shrink-0 items-center text-green-700">
+          <Indicador texto="Revisada" clases="text-green-700">
             <CheckCircle size={20} aria-hidden="true" />
-            <span className="sr-only">Revisada</span>
-          </span>
+          </Indicador>
         )}
       </button>
     </li>
@@ -69,7 +89,29 @@ export function ListaMaterias({
           {alDia.map(renderMateria)}
         </Vista>
       )}
+      {apartadas.length > 0 && (
+        <Vista titulo="Apartadas" cantidad={apartadas.length} clasesLista={ALTO_TRES_MATERIAS}>
+          {apartadas.map(renderMateria)}
+        </Vista>
+      )}
     </nav>
+  );
+}
+
+function Indicador({
+  texto,
+  clases,
+  children
+}: {
+  texto: string;
+  clases: string;
+  children: ReactNode;
+}) {
+  return (
+    <span className={`flex h-6 shrink-0 items-center ${clases}`} title={texto}>
+      {children}
+      <span className="sr-only">{texto}</span>
+    </span>
   );
 }
 

@@ -30,10 +30,11 @@ function planificacion(...docentes: AccionDocente[]): PlanificacionConOferta {
     nombre: "Materia",
     codigoEnBase: "TA001",
     esAlta: false,
-    carreras: ["Ingeniería en Informática"],
+    codigosCarreras: [4],
     cuatrimestre: { numero: 1, anio: 2027 },
     docentes,
     catedras: [{ docentes: [{ nombre: "PEREZ JUAN", rol: "Ayudante" }] }],
+    grafias: [],
     nombres: []
   };
 }
@@ -129,6 +130,29 @@ describe("SchemaPlanificacionMateria", () => {
     expect(esValida(materia)).toBe(true);
     expect(esValida({ ...materia, catedras: [] })).toBe(false);
     expect(esValida({ ...materia, cuatrimestre: { numero: 1, anio: 2027 } })).toBe(false);
+  });
+
+  it("exige al menos una cátedra y al menos un docente en cada una", () => {
+    const conOferta = planificacion();
+
+    expect(esValida(conOferta)).toBe(true);
+    expect(esValida({ ...conOferta, catedras: [] })).toBe(false);
+    expect(esValida({ ...conOferta, catedras: [...conOferta.catedras, { docentes: [] }] })).toBe(
+      false
+    );
+  });
+
+  it("solo acepta conservar una de las dos grafías, o ninguna si son personas distintas", () => {
+    const conDecision = (conservada: string | null, grafias = ["ORTIZ AYLEN", "ORTIZ AYELEN"]) => ({
+      ...planificacion(),
+      grafias: [{ grafias, conservada }]
+    });
+
+    expect(esValida(conDecision("ORTIZ AYELEN"))).toBe(true);
+    expect(esValida(conDecision("Ortiz  Ayelén"))).toBe(true);
+    expect(esValida(conDecision(null))).toBe(true);
+    expect(esValida(conDecision("ORTIZ ANA"))).toBe(false);
+    expect(esValida(conDecision(null, ["ORTIZ AYLEN", "Ortiz Aylén"]))).toBe(false);
   });
 
   it("exige apellido y nombre, salvo que el nombre del SIU sea de una sola palabra", () => {

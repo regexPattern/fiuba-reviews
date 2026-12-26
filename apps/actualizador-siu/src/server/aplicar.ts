@@ -12,11 +12,14 @@ import {
 } from "@/model/aplicacion/aplicacion";
 import { planificarCatedras, type PlanificacionCatedras } from "@/model/aplicacion/catedras";
 import { normalizarNombre } from "@/model/nombres";
+import { compararCuatrimestres, formatearCuatrimestre } from "@/model/ofertas";
 import { aplicarCatedras, getCatedrasRegistradas } from "@/server/db/queries/catedras";
 import { getDocentesRegistrados } from "@/server/db/queries/docentes";
+import { guardarDecisionesGrafias } from "@/server/db/queries/grafias";
 import {
   cambiarCodigoMateria,
   darDeAltaMateria,
+  getUltimasActualizaciones,
   marcarActualizacion,
   refrescarVistas
 } from "@/server/db/queries/materias";
@@ -74,19 +77,36 @@ async function verificarYNombrar(planificacion: PlanificacionMateria, tx: Transa
   }
 }
 
+async function verificarCuatrimestre(
+  { codigo, cuatrimestre }: PlanificacionConOferta,
+  tx: Transaccion
+) {
+  const ultima = (await getUltimasActualizaciones([codigo], tx)).get(codigo);
+  if (ultima && compararCuatrimestres(cuatrimestre, ultima) < 0) {
+    throw new ConflictoAplicacion(
+      `${codigo} ya tiene aplicada la oferta del ${formatearCuatrimestre(ultima)}, posterior a la del ${formatearCuatrimestre(cuatrimestre)}. Volvé a preparar la revisión.`
+    );
+  }
+}
+
 async function aplicarMateria(
   planificacion: PlanificacionConOferta,
   tx: Transaccion
 ): Promise<PlanificacionCatedras> {
   const { codigo } = planificacion;
   if (planificacion.esAlta) {
-    await darDeAltaMateria({ codigo, nombre: planificacion.nombre }, planificacion.carreras, tx);
+    await darDeAltaMateria(
+      { codigo, nombre: planificacion.nombre },
+      planificacion.codigosCarreras,
+      tx
+    );
   } else if (planificacion.codigoEnBase !== codigo) {
     const cambio = { de: planificacion.codigoEnBase, a: codigo, nombre: planificacion.nombre };
     if (!(await cambiarCodigoMateria(cambio, tx))) {
       throw new ConflictoAplicacion(`No se pudo pasar ${cambio.de} a ${codigo}.`);
     }
   }
+  await verificarCuatrimestre(planificacion, tx);
   await verificarYNombrar(planificacion, tx);
 
   for (const accion of planificacion.docentes) {
@@ -112,6 +132,7 @@ async function aplicarMateria(
     await getCatedrasRegistradas([codigo], tx)
   );
   await aplicarCatedras(codigo, catedras, tx);
+  await guardarDecisionesGrafias(codigo, planificacion.grafias, tx);
   await marcarActualizacion(codigo, planificacion.cuatrimestre, tx);
   return catedras;
 }

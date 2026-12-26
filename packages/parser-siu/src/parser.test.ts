@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parsearMetadata, parsearOfertas } from "./parser";
+import { parsearOfertas } from "./parser";
 
 describe("parsearOfertas", () => {
   it("genera una oferta por período lectivo", () => {
@@ -153,6 +153,7 @@ Teórica \tLunes\t09:00 a 11:00 \t403 - PC`;
 
     expect(oferta?.materias[0]?.comisiones[0]).toEqual({
       nombre: "CONDICIONALES",
+      campoDocentes: "publicado",
       docentes: [
         { nombre: "VARGAS GABRIELA", rol: "Profesor/a Adjunto/a" },
         { nombre: "GRYNBERG SEBASTIAN", rol: "Profesor/a Adjunto/a" }
@@ -184,11 +185,13 @@ Teórica Obligatoria\tViernes\t19:00 a 22:00\t403 - PC`;
     expect(oferta?.materias[0]?.comisiones).toEqual([
       {
         nombre: "CURSO 01 - ALVAREZ HAMELIN",
+        campoDocentes: "ausente",
         docentes: [],
         clases: [],
         subcomisiones: [
           {
             nombre: "CURSO 01A - ALVAREZ HAMELIN / LOPEZ PECORA",
+            campoDocentes: "publicado",
             docentes: [
               { nombre: "ALVAREZ HAMELIN JOSE IGNACIO", rol: "Profesor/a Titular/a" },
               { nombre: "LOPEZ PECORA JUAN IGNACIO", rol: "Jefe/a Trabajos Practicos" }
@@ -205,6 +208,7 @@ Teórica Obligatoria\tViernes\t19:00 a 22:00\t403 - PC`;
           },
           {
             nombre: "CURSO 01 - ALVAREZ HAMELIN",
+            campoDocentes: "publicado",
             docentes: [{ nombre: "ALVAREZ HAMELIN JOSE IGNACIO", rol: "Profesor/a Titular/a" }],
             clases: [
               {
@@ -218,6 +222,48 @@ Teórica Obligatoria\tViernes\t19:00 a 22:00\t403 - PC`;
           }
         ]
       }
+    ]);
+  });
+
+  it("reconoce a los docentes que comparten línea con el cupo de la subcomisión", () => {
+    const texto = `Propuesta: Ingeniería en Informática
+Período lectivo: 2026 - 2do Cuatrimestre
+Actividad: REDES (TA048)
+Comisión: CURSO 01
+Turno: Sin definir
+Subcomisión: CURSO 01A
+Cupo / insc.: 80 / 75 Docentes: LOPEZ PECORA JUAN IGNACIO (Jefe/a Trabajos Practicos)`;
+
+    const [oferta] = parsearOfertas(texto);
+
+    expect(oferta?.materias[0]?.comisiones[0]?.subcomisiones[0]).toEqual({
+      nombre: "CURSO 01A",
+      campoDocentes: "publicado",
+      docentes: [{ nombre: "LOPEZ PECORA JUAN IGNACIO", rol: "Jefe/a Trabajos Practicos" }],
+      clases: []
+    });
+  });
+
+  it("distingue «Sin docentes» de un campo que falta o no se pudo leer", () => {
+    const texto = `Propuesta: Ingeniería en Informática
+Período lectivo: 2026 - 2do Cuatrimestre
+Actividad: REDES (TA048)
+Comisión: CURSO 01
+Docentes: Sin docentes
+Comisión: CURSO 02
+Cupo / insc.: 80 / 75
+Comisión: CURSO 03
+Docentes:
+Comisión: CURSO 04
+Ubicación: Sede Unica Docentes: LOPEZ PECORA JUAN IGNACIO (Jefe/a Trabajos Practicos)`;
+
+    const [oferta] = parsearOfertas(texto);
+
+    expect(oferta?.materias[0]?.comisiones.map((c) => c.campoDocentes)).toEqual([
+      "sin-docentes",
+      "ausente",
+      "ausente",
+      "ausente"
     ]);
   });
 
@@ -400,6 +446,7 @@ Docentes: Sin docentes`;
 
       expect(condicionales).toEqual({
         nombre: "CONDICIONALES",
+        campoDocentes: "sin-docentes",
         docentes: [],
         clases: [],
         subcomisiones: []
@@ -476,22 +523,5 @@ Docentes: Sin docentes`;
         expect(clase.fin).toMatch(/^\d{2}:\d{2}$/);
       }
     });
-  });
-});
-
-describe("parsearMetadata", () => {
-  it("devuelve carrera, año y cuatrimestre de cada período", () => {
-    const texto = `Propuesta: Ingeniería en Informática
-Período lectivo: 2026 - 1er Cuatrimestre
-Actividad: ÁLGEBRA LINEAL (CB002)
-Período lectivo: 2026 - 2do Cuatrimestre
-Actividad: FÍSICA I (CB003)`;
-
-    const metadata = parsearMetadata(texto);
-
-    expect(metadata).toEqual([
-      { carrera: "Ingeniería en Informática", cuatrimestre: { numero: 1, anio: 2026 } },
-      { carrera: "Ingeniería en Informática", cuatrimestre: { numero: 2, anio: 2026 } }
-    ]);
   });
 });

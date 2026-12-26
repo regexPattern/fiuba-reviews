@@ -1,68 +1,33 @@
 import type { CatedraRegistrada } from "@/model/aplicacion/catedras";
 import type { DocenteEmparejado, DocenteRegistrado, DocenteVinculado } from "@/model/docentes";
-import type {
-  Clase,
-  Comision,
-  Docente,
-  Materia,
-  Metadata,
-  Oferta,
-  Subcomision
-} from "@fiuba-reviews/parser-siu";
+import type { Cuatrimestre } from "@/model/ofertas";
+import type { Docente, Metadata } from "@fiuba-reviews/parser-siu";
 import { describe, expect, it } from "vitest";
-import { consolidarOfertas, estaAlDia, materiasSoloNombres } from "./preparacion";
-
-function docente(nombre: string, rol: string | null = null): Docente {
-  return { nombre, rol };
-}
-
-function clase(dia: string): Clase {
-  return { tipo: "Teórica", dia, inicio: "19:00", fin: "22:00", aula: null };
-}
-
-function subcomision(
-  nombre: string,
-  docentes: (string | Docente)[],
-  dias: string[] = []
-): Subcomision {
-  return {
-    nombre,
-    docentes: docentes.map((d) => (typeof d === "string" ? docente(d) : d)),
-    clases: dias.map(clase)
-  };
-}
-
-function comision(
-  nombre: string,
-  docentes: (string | Docente)[],
-  subcomisiones: Subcomision[] = []
-): Comision {
-  return {
-    nombre,
-    docentes: docentes.map((d) => (typeof d === "string" ? docente(d) : d)),
-    clases: [],
-    subcomisiones
-  };
-}
-
-function materia(codigo: string, comisiones: Comision[]): Materia {
-  return { codigo, nombre: `MATERIA ${codigo}`, comisiones };
-}
-
-function oferta(
-  carrera: string,
-  cuatrimestre: Metadata["cuatrimestre"],
-  materias: Materia[]
-): Oferta {
-  return { carrera, cuatrimestre, materias };
-}
+import { motivoApartada } from "./apartadas";
+import {
+  clase,
+  comision,
+  comisionDividida,
+  docente,
+  materia,
+  oferta,
+  subcomision
+} from "./constructores-prueba";
+import {
+  consolidarOfertas,
+  estaAlDia,
+  materiasSoloNombres,
+  reconocerAportesAplicados,
+  type MateriaDeducida,
+  type OfertaRecibida
+} from "./preparacion";
 
 function ofertaSimple(
   carrera: string,
   cuatrimestre: Metadata["cuatrimestre"],
   codigos: string[],
   docentes: Docente[] = [docente("VARGAS GABRIELA", "Profesor/a Adjunto/a")]
-): Oferta {
+): OfertaRecibida {
   return oferta(
     carrera,
     cuatrimestre,
@@ -108,11 +73,13 @@ describe("consolidarOfertas", () => {
     ]);
 
     expect(unificada?.carreras).toEqual(["Civil", "Química"]);
-    expect(unificada?.comisiones.map((c) => [c.nombre, c.carrera])).toEqual([
-      ["CURSO 1", "Civil"],
-      ["CURSO 2", "Civil"],
-      ["CURSO 2", "Química"]
-    ]);
+    expect(unificada?.codigosCarreras).toHaveLength(2);
+    expect(unificada?.comisiones.map((c) => [c.nombre, c.versiones.map((v) => v.carrera)])).toEqual(
+      [
+        ["CURSO 1", ["Civil"]],
+        ["CURSO 2", ["Civil", "Química"]]
+      ]
+    );
   });
 
   it("se queda con la oferta más reciente de cada materia y las ordena por código", () => {
@@ -167,10 +134,8 @@ describe("consolidarOfertas", () => {
 
     expect(unificada?.cuatrimestre).toEqual({ numero: 2, anio: 2026 });
     expect(unificada?.carreras).toEqual(["Informática"]);
-    expect(unificada?.comisiones.map((c) => [c.nombre, c.carrera])).toEqual([
-      ["CURSO 1", "Informática"],
-      ["CURSO 2", "Informática"]
-    ]);
+    expect(unificada?.aportes.map((a) => a.carrera)).toEqual(["Informática"]);
+    expect(unificada?.comisiones.map((c) => c.nombre)).toEqual(["CURSO 1", "CURSO 2"]);
   });
 
   it("junta en una comisión los docentes y las clases de sus subcomisiones de teórica y práctica", () => {
@@ -179,25 +144,22 @@ describe("consolidarOfertas", () => {
     } = consolidarOfertas([
       oferta("Informática", { numero: 2, anio: 2026 }, [
         materia("TA048", [
-          comision(
-            "CURSO 01",
-            [],
-            [
-              subcomision("CURSO 01A", ["ALVAREZ HAMELIN", "LOPEZ PECORA"], ["Martes"]),
-              subcomision("CURSO 01B", ["ALVAREZ HAMELIN", "BALBIANO"], ["Jueves"]),
-              subcomision("CURSO 01", ["ALVAREZ HAMELIN"], ["Viernes"])
-            ]
-          )
+          comisionDividida("CURSO 01", [
+            subcomision("CURSO 01A", ["ALVAREZ HAMELIN", "LOPEZ PECORA"], [clase("Martes")]),
+            subcomision("CURSO 01B", ["ALVAREZ HAMELIN", "BALBIANO"], [clase("Jueves")]),
+            subcomision("CURSO 01", ["ALVAREZ HAMELIN"], [clase("Viernes")])
+          ])
         ])
       ])
     ]);
 
-    expect(unificada?.comisiones[0]?.clases.map((c) => c.dia)).toEqual([
-      "Martes",
-      "Jueves",
-      "Viernes"
+    const [version] = unificada!.comisiones[0]!.versiones;
+    expect(version?.clases.map((c) => c.dia)).toEqual(["Martes", "Jueves", "Viernes"]);
+    expect(version?.subcomisiones.map((s) => s.nombre)).toEqual([
+      "CURSO 01A",
+      "CURSO 01B",
+      "CURSO 01"
     ]);
-    expect(unificada?.comisiones[0]?.subcomisiones).toEqual([]);
     expect(unificada?.catedras).toEqual([
       {
         docentes: [docente("ALVAREZ HAMELIN"), docente("LOPEZ PECORA"), docente("BALBIANO")],
@@ -219,6 +181,7 @@ describe("consolidarOfertas", () => {
               docente("RUIZ MARIA", "Profesor/a Adjunto/a"),
               docente("SARALEGUI ANDREA", "Coordinador/a")
             ],
+            [],
             [subcomision("CURSO 01A", [docente("PEREZ JUAN", "Ayudante 1ro")])]
           ),
           comision("CURSO 02", [docente("SOLO COORDINADOR", "Coordinador/a")])
@@ -263,20 +226,16 @@ describe("consolidarOfertas", () => {
     } = consolidarOfertas([
       oferta("Informática", { numero: 2, anio: 2026 }, [
         materia("CB002", [
-          comision(
-            "CURSO 01",
-            [],
-            [
-              subcomision("CURSO 01A", [
-                docente("ALVAREZ HAMELIN", "Ayudante 1ro"),
-                docente("LOPEZ PECORA", null)
-              ]),
-              subcomision("CURSO 01B", [
-                docente("ALVAREZ HAMELIN", "Profesor/a Titular"),
-                docente("LOPEZ PECORA", "Profesor/a Adjunto/a")
-              ])
-            ]
-          )
+          comisionDividida("CURSO 01", [
+            subcomision("CURSO 01A", [
+              docente("ALVAREZ HAMELIN", "Ayudante 1ro"),
+              docente("LOPEZ PECORA", null)
+            ]),
+            subcomision("CURSO 01B", [
+              docente("ALVAREZ HAMELIN", "Profesor/a Titular"),
+              docente("LOPEZ PECORA", "Profesor/a Adjunto/a")
+            ])
+          ])
         ])
       ])
     ]);
@@ -359,7 +318,7 @@ describe("consolidarOfertas", () => {
     ]);
   });
 
-  it("separa una comisión que cada carrera ve con docentes distintos y marca la resolución como conflicto", () => {
+  it("une los docentes de una comisión que cada carrera ve distinta y marca la resolución como conflicto", () => {
     const {
       materias: [unificada]
     } = consolidarOfertas([
@@ -379,11 +338,10 @@ describe("consolidarOfertas", () => {
         carreras: c.carreras
       }))
     ).toEqual([
-      { docentes: ["PASTOR VERONICA"], comisiones: ["CURSO 04"], carreras: ["Civil"] },
       {
         docentes: ["PASTOR VERONICA", "RUIZ MARIA"],
         comisiones: ["CURSO 04"],
-        carreras: ["Química"]
+        carreras: ["Civil", "Química"]
       }
     ]);
   });
@@ -406,6 +364,84 @@ describe("consolidarOfertas", () => {
       ["CB002", "iguales"],
       ["CB003", "union"]
     ]);
+  });
+
+  it("no pide elegir entre aportes que solo difieren en condicionales o coordinadores", () => {
+    const primero = comision("CURSO 01", [docente("RUIZ MARIA", "Profesor/a Adjunto/a")]);
+    const segundo = comision("CURSO 01", [
+      docente("RUIZ MARIA", "Profesor/a Adjunto/a"),
+      docente("SARALEGUI ANDREA", "Coordinador/a")
+    ]);
+
+    const {
+      materias: [unificada]
+    } = consolidarOfertas([
+      oferta("Petróleo", { numero: 1, anio: 2026 }, [materia("CB020", [primero])]),
+      oferta("Petróleo", { numero: 1, anio: 2026 }, [
+        materia("CB020", [segundo, comision("CONDICIONALES", ["LOPEZ JUAN"])])
+      ])
+    ]);
+
+    expect(unificada?.carrerasSinElegir).toEqual([]);
+  });
+
+  it("cuenta una sola vez las copias equivalentes de una misma carrera", () => {
+    const cuatrimestre = { numero: 1 as const, anio: 2026 };
+    const {
+      materias: [unificada]
+    } = consolidarOfertas([
+      oferta("Petróleo", cuatrimestre, [
+        materia("CB002", [comision("CURSO 1", ["LOPEZ JUAN", "RUIZ ANA"]), comision("CURSO 2", [])])
+      ]),
+      oferta("Petróleo", cuatrimestre, [
+        materia("CB002", [comision("CURSO 2", []), comision("CURSO 1", ["RUIZ ANA", "López Juan"])])
+      ])
+    ]);
+
+    expect(unificada?.aportes).toHaveLength(1);
+    expect(unificada?.carrerasSinElegir).toEqual([]);
+    expect(unificada?.resolucion).toBe("unica");
+  });
+
+  it("deja elegir entre las versiones distintas de una misma carrera sin unirlas", () => {
+    const cuatrimestre = { numero: 1 as const, anio: 2026 };
+    const {
+      materias: [cambiada, igual]
+    } = consolidarOfertas([
+      oferta("Petróleo", cuatrimestre, [
+        materia("CB020", [comision("CURSO 04", ["AGUIRRE", "AULIEL"])]),
+        materia("CB021", [comision("CURSO 01", ["DURIEZ"])])
+      ]),
+      oferta("Petróleo", cuatrimestre, [
+        materia("CB020", [comision("CURSO 04", ["AGUIRRE"])]),
+        materia("CB021", [comision("CURSO 01", ["DURIEZ"])])
+      ])
+    ]);
+
+    expect(cambiada?.carreras).toEqual(["Petróleo"]);
+    expect(cambiada?.aportes).toHaveLength(2);
+    expect(cambiada?.carrerasSinElegir).toEqual(["Petróleo"]);
+    expect(cambiada?.catedras).toHaveLength(1);
+    expect(igual?.carrerasSinElegir).toEqual([]);
+  });
+
+  it("aplica las grafías ya decididas de cada materia", () => {
+    const cuatrimestre = { numero: 1 as const, anio: 2026 };
+    const ortiz = [
+      oferta("Civil", cuatrimestre, [materia("CB040", [comision("CURSO 02", ["ORTIZ AYLEN"])])]),
+      oferta("Industrial", cuatrimestre, [
+        materia("CB040", [comision("CURSO 02", ["ORTIZ AYELEN"])])
+      ])
+    ];
+    const decision = {
+      grafias: ["ORTIZ AYLEN", "ORTIZ AYELEN"] as [string, string],
+      conservada: "ORTIZ AYELEN"
+    };
+
+    const { materias } = consolidarOfertas(ortiz, new Map([["CB040", [decision]]]));
+
+    expect(materias[0]?.decisiones.grafias).toEqual([decision]);
+    expect(materias[0]?.catedras.map((c) => c.docentes)).toEqual([[docente("ORTIZ AYELEN")]]);
   });
 
   it("le cuenta a cada oferta las materias que aporta y las que comparte en el mismo cuatrimestre", () => {
@@ -493,6 +529,10 @@ describe("materiasSoloNombres", () => {
   });
 });
 
+function consolidar(...ofertas: OfertaRecibida[]) {
+  return consolidarOfertas(ofertas).materias[0]!;
+}
+
 describe("estaAlDia", () => {
   const perez: DocenteRegistrado = {
     codigo: "d1",
@@ -525,27 +565,27 @@ describe("estaAlDia", () => {
   const catedras: CatedraRegistrada[] = [
     { codigo: "c1", activa: true, docentes: [{ codigo: "d1", rol: "ayudante" }] }
   ];
-  const ofertada = {
-    cuatrimestre: { numero: 1 as const, anio: 2027 },
-    catedras: [
-      { docentes: [docente("PEREZ JUAN", "Ayudante")], comisiones: ["Curso 1"], carreras: [] }
-    ]
-  };
-  const ultimaActualizacion = { numero: 1, anio: 2027 };
+  const ultimaActualizacion: Cuatrimestre = { numero: 1, anio: 2027 };
+  const ofertada = consolidar(
+    oferta("Civil", ultimaActualizacion, [
+      materia("CB001", [comision("Curso 1", [docente("PEREZ JUAN", "Ayudante")])])
+    ])
+  );
 
   it("está al día si ya se aplicó su última oferta y no le falta nada", () => {
     expect(estaAlDia(ofertada, [emparejado], [], { ultimaActualizacion, catedras })).toBe(true);
   });
 
   type Cambio = {
+    materia?: Partial<MateriaDeducida>;
     docentes?: DocenteEmparejado[];
     ausentes?: DocenteVinculado[];
-    ultimaActualizacion?: { numero: number; anio: number };
+    ultimaActualizacion?: Cuatrimestre | null;
     catedras?: CatedraRegistrada[];
   };
 
   it.each<[string, Cambio]>([
-    ["nunca se actualizó", { ultimaActualizacion: undefined }],
+    ["nunca se actualizó", { ultimaActualizacion: null }],
     ["la oferta es de otro cuatrimestre", { ultimaActualizacion: { numero: 2, anio: 2026 } }],
     ["hay un docente sin vincular", { docentes: [pendiente] }],
     [
@@ -553,9 +593,113 @@ describe("estaAlDia", () => {
       { docentes: [{ ...emparejado, docente: { ...perez, nombreCompleto: undefined } }] }
     ],
     ["a un docente que ya no figura le falta el nombre completo", { ausentes: [ausente] }],
-    ["cambian las cátedras", { catedras: [] }]
+    ["cambian las cátedras", { catedras: [] }],
+    ["falta elegir el envío de una carrera", { materia: { carrerasSinElegir: ["Civil"] } }],
+    [
+      "no se pudo leer un campo de docentes",
+      { materia: { erroresLectura: [{ carrera: "Civil", comision: "Curso 1" }] } }
+    ]
   ])("no está al día si %s", (_, cambio) => {
     const caso = { docentes: [emparejado], ausentes: [], ultimaActualizacion, catedras, ...cambio };
-    expect(estaAlDia(ofertada, caso.docentes, caso.ausentes, caso)).toBe(false);
+    expect(estaAlDia({ ...ofertada, ...caso.materia }, caso.docentes, caso.ausentes, caso)).toBe(
+      false
+    );
+  });
+
+  describe("con dos grafías de una persona", () => {
+    const publicadas = [
+      oferta("Civil", ultimaActualizacion, [
+        materia("CB001", [comision("Curso 1", ["PEREZ JUAN"])])
+      ]),
+      oferta("Mecánica", ultimaActualizacion, [
+        materia("CB001", [comision("Curso 1", ["PERES JUAN"])])
+      ])
+    ];
+    const docentes: DocenteEmparejado[] = [
+      { ...emparejado, rol: null },
+      { ...pendiente, nombreSiu: "PERES JUAN", rol: null }
+    ];
+    const registrada = {
+      ultimaActualizacion,
+      catedras: [{ codigo: "c1", activa: true, docentes: [{ codigo: "d1", rol: null }] }]
+    };
+
+    it("no está al día mientras falte decidir si son la misma", () => {
+      expect(estaAlDia(consolidar(...publicadas), docentes, [], registrada)).toBe(false);
+    });
+
+    it("está al día si la decisión guardada reproduce lo aplicado", () => {
+      const {
+        materias: [decidida]
+      } = consolidarOfertas(
+        publicadas,
+        new Map([["CB001", [{ grafias: ["PEREZ JUAN", "PERES JUAN"], conservada: "PEREZ JUAN" }]]])
+      );
+      expect(estaAlDia(decidida!, docentes, [], registrada)).toBe(true);
+    });
+  });
+});
+
+describe("motivoApartada", () => {
+  const cuatrimestre: Cuatrimestre = { numero: 1, anio: 2026 };
+  const conCatedras = consolidar(
+    oferta("Civil", cuatrimestre, [materia("CB001", [comision("CURSO 01", ["PEREZ JUAN"])])])
+  );
+
+  it.each<[string, Cuatrimestre | null]>([
+    ["nunca se aplicó", null],
+    ["es del mismo cuatrimestre", cuatrimestre],
+    ["es posterior", { numero: 2, anio: 2025 }]
+  ])("no aparta una oferta con cátedras que %s", (_, ultimaActualizacion) => {
+    expect(motivoApartada(conCatedras, ultimaActualizacion)).toBeNull();
+  });
+
+  it("aparta una oferta anterior a la última aplicada", () => {
+    expect(motivoApartada(conCatedras, { numero: 2, anio: 2026 })).toBe("oferta-anterior");
+  });
+
+  it.each([
+    ["no trae comisiones", []],
+    ["solo trae condicionales", [comision("CONDICIONALES", ["PEREZ JUAN"])]],
+    ["no publica docentes", [comision("CURSO 01", [])]],
+    ["solo tiene docentes por designar", [comision("CURSO 01", ["PEREYRA A DESIGNAR"])]]
+  ])("aparta una materia que %s", (_, comisiones) => {
+    const vacia = consolidar(oferta("Civil", cuatrimestre, [materia("CB001", comisiones)]));
+    expect(motivoApartada(vacia, null)).toBe("sin-catedras");
+  });
+
+  it("aparta una materia con un campo de docentes ilegible aunque tenga otras cátedras", () => {
+    const ilegible = consolidar(
+      oferta("Civil", cuatrimestre, [
+        materia("CB001", [comision("CURSO 01", ["PEREZ JUAN"]), comisionDividida("CURSO 02", [])])
+      ])
+    );
+    expect(ilegible.catedras).toHaveLength(1);
+    expect(motivoApartada(ilegible, null)).toBe("error-lectura");
+  });
+});
+
+describe("reconocerAportesAplicados", () => {
+  const cuatrimestre: Cuatrimestre = { numero: 1, anio: 2026 };
+  const conDosEnvios = consolidar(
+    oferta("Petróleo", cuatrimestre, [materia("CB020", [comision("CURSO 04", ["AGUIRRE"])])]),
+    oferta("Petróleo", cuatrimestre, [
+      materia("CB020", [comision("CURSO 04", ["AGUIRRE", "SANCHEZ"])])
+    ]),
+    oferta("Civil", cuatrimestre, [materia("CB020", [comision("CURSO 04", ["AGUIRRE"])])])
+  );
+
+  it("recupera la elección que reproduce lo aplicado", () => {
+    const reconocida = reconocerAportesAplicados(
+      conDosEnvios,
+      (m) => m.catedras[0]?.docentes.length === 2
+    );
+    expect(reconocida.decisiones.aportes).toEqual({ Petróleo: 1 });
+    expect(reconocida.carrerasSinElegir).toEqual([]);
+    expect(reconocida.catedras[0]?.docentes).toEqual([docente("AGUIRRE"), docente("SANCHEZ")]);
+  });
+
+  it("deja la materia sin elegir si ningún envío coincide con lo aplicado", () => {
+    expect(reconocerAportesAplicados(conDosEnvios, () => false)).toBe(conDosEnvios);
   });
 });

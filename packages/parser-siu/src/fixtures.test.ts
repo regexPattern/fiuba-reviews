@@ -1,7 +1,20 @@
 import type { Oferta } from "./tipos";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parsearMetadata, parsearOfertas } from "./parser";
+import { parsearOfertas } from "./parser";
+
+const FIXTURES = [
+  "civil-1C-2026",
+  "industrial-1C-2026",
+  "informatica-1C-2026",
+  "informatica-2C-2026",
+  "mecanica-1C-2026",
+  "petroleo-2C-2025-y-1C-2026"
+];
+
+function leerFixture(nombre: string) {
+  return readFileSync(new URL(`./fixtures/${nombre}.txt`, import.meta.url), "utf8");
+}
 
 function resumir(oferta: Oferta) {
   const comisiones = oferta.materias.flatMap((m) => m.comisiones);
@@ -44,7 +57,6 @@ describe("ofertas reales", () => {
 
     const ofertas = parsearOfertas(texto);
     const resumen = ofertas.map(resumir);
-    const metadata = parsearMetadata(texto);
 
     expect(resumen).toEqual([
       {
@@ -66,10 +78,6 @@ describe("ofertas reales", () => {
         clases: 394
       }
     ]);
-    expect(metadata).toEqual([
-      { carrera, cuatrimestre: { numero: 2, anio: 2025 } },
-      { carrera, cuatrimestre: { numero: 1, anio: 2026 } }
-    ]);
   });
 
   it("parsea una comisión con varias clases", () => {
@@ -84,6 +92,7 @@ describe("ofertas reales", () => {
     expect(algebra?.nombre).toBe("ÁLGEBRA LINEAL");
     expect(algebra?.comisiones[0]).toEqual({
       nombre: "CURSO: 01A",
+      campoDocentes: "publicado",
       docentes: [
         { nombre: "VARGAS GABRIELA", rol: "Profesor/a Adjunto/a" },
         { nombre: "PALACIOS PATRICIA ELIZABETH", rol: "Jefe/a Trabajos Practicos" },
@@ -107,6 +116,7 @@ describe("ofertas reales", () => {
 
     expect(algebra?.comisiones[0]).toEqual({
       nombre: "CONDICIONALES",
+      campoDocentes: "publicado",
       docentes: [
         { nombre: "GIGOLA SILVIA VIVIANA", rol: "Profesor/a Adjunto/a" },
         { nombre: "GRYNBERG SEBASTIAN PABLO", rol: "Profesor/a Adjunto/a" },
@@ -125,10 +135,31 @@ describe("ofertas reales", () => {
 
     expect(materia?.comisiones[0]).toEqual({
       nombre: "CONDICIONALES",
+      campoDocentes: "sin-docentes",
       docentes: [],
       clases: [],
       subcomisiones: []
     });
+  });
+
+  it("lee todas las listas de docentes de las ofertas de ejemplo", () => {
+    const comisiones = FIXTURES.flatMap((nombre) => parsearOfertas(leerFixture(nombre)))
+      .flatMap((o) => o.materias)
+      .flatMap((m) => m.comisiones);
+
+    const conCampoPropio = comisiones.flatMap((c) =>
+      c.subcomisiones.length ? c.subcomisiones : c
+    );
+
+    expect(conCampoPropio.filter((c) => c.campoDocentes === "ausente")).toEqual([]);
+  });
+
+  it("lee lo mismo si el cupo y los docentes de las subcomisiones vienen en una sola línea", () => {
+    const original = leerFixture("informatica-2C-2026");
+    const enUnaLinea = original.replace(/^(Cupo \/ insc\.: .*)\n(Docentes: )/gm, "$1 $2");
+
+    expect(enUnaLinea).not.toBe(original);
+    expect(parsearOfertas(enUnaLinea)).toEqual(parsearOfertas(original));
   });
 
   it("ignora las observaciones de las comisiones", () => {

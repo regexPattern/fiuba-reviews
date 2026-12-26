@@ -1,15 +1,9 @@
-import type { DocenteEmparejado, MotivoRevision } from "@/model/docentes";
+import type { DocenteEmparejado } from "@/model/docentes";
 import type { NombreGenerado } from "@/model/nombres";
+import type { MateriaConOferta } from "@/model/revision/materia-con-oferta";
 import type { PedidoNombres } from "@/model/revision/nombres-generados";
-import type {
-  CatedraEnRevision,
-  DocentePendiente,
-  GrupoDocentes,
-  IntegranteCatedra,
-  MateriaConOferta,
-  ResumenMateria
-} from "@/model/revision/revision";
-import type { ComponentProps, ReactNode } from "react";
+import type { DocentePendiente, GrupoDocentes, ResumenMateria } from "@/model/revision/revision";
+import type { ComponentProps } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import {
   AlertTriangle as AlertTriangleDuo,
@@ -23,17 +17,22 @@ import {
   CalendarDays,
   ChevronRight,
   Close,
-  Plus,
   Undo
 } from "@withicons/react/line";
 import { formatearCuatrimestre, type Resolucion } from "@/model/ofertas";
 import { armarPedidoNombres } from "@/model/revision/revision";
 import { ICONOS_RESOLUCION } from "@/ui/shared/iconos-resolucion";
 import { Progreso } from "@/ui/shared/progreso";
+import { Avisos } from "./avisos";
 import { BotonIa } from "./boton-ia";
+import { CatedrasOferta } from "./catedras-oferta";
 import { ContextoDocentes } from "./contexto-docentes";
+import { EleccionesAporte } from "./elecciones-aporte";
+import { GrafiasDudosas } from "./grafias-dudosas";
+import { CatedrasConservadas, MateriaApartada } from "./materia-apartada";
 import { NombresCompletos } from "./nombres-completos";
 import { describirTransferencia, ReasignarDocente } from "./reasignar-docente";
+import { Seccion } from "./seccion";
 import { SelectorDocente } from "./selector-docente";
 
 const CLASES_PILL = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm";
@@ -45,30 +44,7 @@ const RESOLUCIONES = {
   conflicto: (n: number) => `Unión de ${n} carreras con conflictos`
 } satisfies Record<Resolucion, (carreras: number) => string>;
 
-const MOTIVOS = {
-  recortado: "Vinculado con un nombre del SIU recortado",
-  "nombre-distinto": "Vinculado con un nombre que no se parece al del SIU",
-  "sin-vinculo": "Sin vínculo en la materia"
-} satisfies Record<MotivoRevision, string>;
-
-function describirComision(nombre: string) {
-  const curso = nombre.match(/^curso\s*:?\s*(\d+[a-z]?)\b/i);
-  return curso ? `Curso ${curso[1]!.toUpperCase()}` : nombre.trim();
-}
-
-export function DetalleMateria({
-  resumen,
-  estaPuntuando,
-  onPuntuar,
-  onDeshacerPuntuacion,
-  onElegir,
-  onReasignar,
-  estaGenerando,
-  onGenerarNombres,
-  onCambiarNombre,
-  onConfirmarNombre
-}: {
-  resumen: ResumenMateria;
+type AccionesDocentes = {
   estaPuntuando: (grupo: GrupoDocentes) => boolean;
   onPuntuar: (grupo: GrupoDocentes) => void;
   onDeshacerPuntuacion: (grupo: GrupoDocentes) => void;
@@ -78,9 +54,22 @@ export function DetalleMateria({
   onGenerarNombres: (pedido: PedidoNombres) => void;
   onCambiarNombre: (nombreSiu: string, nombre: NombreGenerado) => void;
   onConfirmarNombre: (nombreSiu: string) => void;
+};
+
+export function DetalleMateria({
+  resumen,
+  onElegirAporte,
+  onDecidirGrafias,
+  onDeshacerGrafias,
+  ...acciones
+}: AccionesDocentes & {
+  resumen: ResumenMateria;
+  onElegirAporte: (carrera: string, indice: number) => void;
+  onDecidirGrafias: (grafias: [string, string], conservada: string | null) => void;
+  onDeshacerGrafias: (grafias: [string, string]) => void;
 }) {
-  const { materia, nombresCompletos } = resumen;
-  const pedidoNombres = armarPedidoNombres(nombresCompletos);
+  const { materia } = resumen;
+  const oferta = materia.tipo === "con-oferta" ? materia : null;
   return (
     <div className="relative -mt-5 -ml-1 min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain pr-5 pb-8 pl-1 md:-ml-6 md:pl-6">
       <header className="sticky top-0 z-10 -mr-5 -ml-1 space-y-3 border-b border-stone-200 bg-linear-to-b from-white to-white/75 pt-5 pr-5 pb-4 pl-1 backdrop-blur-xl md:-ml-6 md:pl-6">
@@ -99,144 +88,164 @@ export function DetalleMateria({
       </header>
 
       <div className="space-y-10 pt-6">
-        <Seccion
-          titulo="Docentes resueltos"
-          contador={<Progreso resueltos={resumen.resueltos} total={resumen.totalDocentes} />}
-        >
-          {resumen.cambiosDeRol.length > 0 && (
-            <ul className="space-y-3">
-              {resumen.cambiosDeRol.map((cambio) => (
-                <li key={cambio.nombreSiu} className="flex min-h-[31px] items-center gap-2">
-                  <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
-                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-                    <span className="text-base tracking-tight text-stone-900">
-                      {cambio.nombreSiu}
-                    </span>
-                    <span className="flex items-center gap-1.5 text-sm text-stone-500">
-                      <span className="sr-only">Cambia de rol: </span>
-                      {cambio.anterior}
-                      <ArrowRight size={14} aria-label="a" className="shrink-0 text-stone-400" />
-                      <span className="text-stone-900">{cambio.actual}</span>
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Seccion>
-
-        {resumen.vinculados.length > 0 && (
-          <Seccion
-            titulo="Vínculos para revisar"
-            contador={
-              <Progreso resueltos={resumen.vinculadosElegidos} total={resumen.vinculados.length} />
-            }
-            accion={
-              <AccionesPuntuacion
-                texto="Revisar con IA"
-                textoEnCurso="Revisando…"
-                title="Revisar los vínculos sin elegir"
-                titleDeshacer="Deshacer la última revisión de vínculos con IA"
-                estaEnCurso={estaPuntuando("vinculados")}
-                estaCompleto={resumen.vinculadosElegidos === resumen.vinculados.length}
-                puedeDeshacer={resumen.puedeDeshacerIa.vinculados}
-                onPuntuar={() => onPuntuar("vinculados")}
-                onDeshacer={() => onDeshacerPuntuacion("vinculados")}
-              />
-            }
-          >
-            <ListaDocentesNuevos
-              docentes={resumen.vinculados}
-              usados={resumen.usados}
-              onElegir={onElegir}
-              onReasignar={onReasignar}
-            />
-          </Seccion>
+        {oferta?.motivoApartada && (
+          <MateriaApartada materia={oferta} motivo={oferta.motivoApartada} />
         )}
-
-        {resumen.sinVincular.length > 0 && (
-          <Seccion
-            titulo="Docentes para vincular"
-            contador={
-              <Progreso
-                resueltos={resumen.sinVincularElegidos}
-                total={resumen.sinVincular.length}
-              />
-            }
-            accion={
-              <AccionesPuntuacion
-                texto="Vincular con IA"
-                textoEnCurso="Vinculando…"
-                title="Vincular a los docentes sin elegir"
-                titleDeshacer="Deshacer la última vinculación con IA"
-                estaEnCurso={estaPuntuando("sinVincular")}
-                estaCompleto={resumen.sinVincularElegidos === resumen.sinVincular.length}
-                puedeDeshacer={resumen.puedeDeshacerIa.sinVincular}
-                onPuntuar={() => onPuntuar("sinVincular")}
-                onDeshacer={() => onDeshacerPuntuacion("sinVincular")}
-              />
-            }
-          >
-            <ListaDocentesNuevos
-              docentes={resumen.sinVincular}
-              usados={resumen.usados}
-              onElegir={onElegir}
-              onReasignar={onReasignar}
-            />
-          </Seccion>
+        {oferta && resumen.eleccionesAporte.length > 0 && (
+          <EleccionesAporte
+            elecciones={resumen.eleccionesAporte}
+            cuatrimestre={oferta.cuatrimestre}
+            onElegir={onElegirAporte}
+          />
         )}
-
-        {nombresCompletos.length > 0 && (
-          <Seccion
-            titulo="Nombres completos"
-            contador={
-              <Progreso
-                resueltos={nombresCompletos.filter((n) => n.estaCompleto).length}
-                total={nombresCompletos.length}
-              />
-            }
-            accion={
-              <BotonIa
-                texto="Generar con IA"
-                textoEnCurso="Generando…"
-                title="Generar los nombres completos que faltan"
-                estaEnCurso={estaGenerando}
-                estaCompleto={pedidoNombres.nombresSiu.length === 0}
-                onClick={() => onGenerarNombres(pedidoNombres)}
-              />
-            }
-          >
-            <NombresCompletos
-              nombres={nombresCompletos}
-              onCambiar={onCambiarNombre}
-              onConfirmar={onConfirmarNombre}
-            />
-          </Seccion>
+        {!oferta?.motivoApartada && resumen.grafias.length > 0 && (
+          <GrafiasDudosas
+            grafias={resumen.grafias}
+            onDecidir={onDecidirGrafias}
+            onDeshacer={onDeshacerGrafias}
+          />
         )}
-
-        {materia.tipo === "con-oferta" && (
-          <Seccion
-            titulo="Cátedras activas"
-            contador={
-              <Progreso resueltos={resumen.catedrasResueltas} total={resumen.catedras.length} />
-            }
-          >
-            {resumen.catedras.length === 0 ? (
-              <p className="text-sm text-stone-500">No tiene comisiones de cursada con docentes.</p>
-            ) : (
-              <ul className="space-y-3">
-                {resumen.catedras.map((catedra) => (
-                  <FilaCatedra
-                    key={catedra.integrantes.map((i) => i.nombreSiu).join("\n")}
-                    catedra={catedra}
-                  />
-                ))}
-              </ul>
-            )}
-          </Seccion>
+        {oferta && oferta.avisos.length > 0 && <Avisos avisos={oferta.avisos} />}
+        {oferta?.motivoApartada ? (
+          <CatedrasConservadas materia={oferta} />
+        ) : (
+          <DocentesYCatedras resumen={resumen} {...acciones} />
         )}
       </div>
     </div>
+  );
+}
+
+function DocentesYCatedras({
+  resumen,
+  estaPuntuando,
+  onPuntuar,
+  onDeshacerPuntuacion,
+  onElegir,
+  onReasignar,
+  estaGenerando,
+  onGenerarNombres,
+  onCambiarNombre,
+  onConfirmarNombre
+}: AccionesDocentes & { resumen: ResumenMateria }) {
+  const { nombresCompletos } = resumen;
+  const pedidoNombres = armarPedidoNombres(nombresCompletos);
+  return (
+    <>
+      <Seccion
+        titulo="Docentes resueltos"
+        contador={<Progreso resueltos={resumen.resueltos} total={resumen.totalDocentes} />}
+      >
+        {resumen.cambiosDeRol.length > 0 && (
+          <ul className="space-y-3">
+            {resumen.cambiosDeRol.map((cambio) => (
+              <li key={cambio.nombreSiu} className="flex min-h-[31px] items-center gap-2">
+                <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
+                <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+                  <span className="text-base tracking-tight text-stone-900">
+                    {cambio.nombreSiu}
+                  </span>
+                  <span className="flex items-center gap-1.5 text-sm text-stone-500">
+                    <span className="sr-only">Cambia de rol: </span>
+                    {cambio.anterior}
+                    <ArrowRight size={14} aria-label="a" className="shrink-0 text-stone-400" />
+                    <span className="text-stone-900">{cambio.actual}</span>
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Seccion>
+
+      {resumen.vinculados.length > 0 && (
+        <Seccion
+          titulo="Vínculos para revisar"
+          contador={
+            <Progreso resueltos={resumen.vinculadosElegidos} total={resumen.vinculados.length} />
+          }
+          accion={
+            <AccionesPuntuacion
+              texto="Revisar con IA"
+              textoEnCurso="Revisando…"
+              title="Revisar los vínculos sin elegir"
+              titleDeshacer="Deshacer la última revisión de vínculos con IA"
+              estaEnCurso={estaPuntuando("vinculados")}
+              estaCompleto={resumen.vinculadosElegidos === resumen.vinculados.length}
+              puedeDeshacer={resumen.puedeDeshacerIa.vinculados}
+              onPuntuar={() => onPuntuar("vinculados")}
+              onDeshacer={() => onDeshacerPuntuacion("vinculados")}
+            />
+          }
+        >
+          <ListaDocentesNuevos
+            docentes={resumen.vinculados}
+            usados={resumen.usados}
+            onElegir={onElegir}
+            onReasignar={onReasignar}
+          />
+        </Seccion>
+      )}
+
+      {resumen.sinVincular.length > 0 && (
+        <Seccion
+          titulo="Docentes para vincular"
+          contador={
+            <Progreso resueltos={resumen.sinVincularElegidos} total={resumen.sinVincular.length} />
+          }
+          accion={
+            <AccionesPuntuacion
+              texto="Vincular con IA"
+              textoEnCurso="Vinculando…"
+              title="Vincular a los docentes sin elegir"
+              titleDeshacer="Deshacer la última vinculación con IA"
+              estaEnCurso={estaPuntuando("sinVincular")}
+              estaCompleto={resumen.sinVincularElegidos === resumen.sinVincular.length}
+              puedeDeshacer={resumen.puedeDeshacerIa.sinVincular}
+              onPuntuar={() => onPuntuar("sinVincular")}
+              onDeshacer={() => onDeshacerPuntuacion("sinVincular")}
+            />
+          }
+        >
+          <ListaDocentesNuevos
+            docentes={resumen.sinVincular}
+            usados={resumen.usados}
+            onElegir={onElegir}
+            onReasignar={onReasignar}
+          />
+        </Seccion>
+      )}
+
+      {nombresCompletos.length > 0 && (
+        <Seccion
+          titulo="Nombres completos"
+          contador={
+            <Progreso
+              resueltos={nombresCompletos.filter((n) => n.estaCompleto).length}
+              total={nombresCompletos.length}
+            />
+          }
+          accion={
+            <BotonIa
+              texto="Generar con IA"
+              textoEnCurso="Generando…"
+              title="Generar los nombres completos que faltan"
+              estaEnCurso={estaGenerando}
+              estaCompleto={pedidoNombres.nombresSiu.length === 0}
+              onClick={() => onGenerarNombres(pedidoNombres)}
+            />
+          }
+        >
+          <NombresCompletos
+            nombres={nombresCompletos}
+            onCambiar={onCambiarNombre}
+            onConfirmar={onConfirmarNombre}
+          />
+        </Seccion>
+      )}
+
+      {resumen.materia.tipo === "con-oferta" && <CatedrasOferta resumen={resumen} />}
+    </>
   );
 }
 
@@ -291,90 +300,6 @@ function AccionesPuntuacion({
       </button>
       <BotonIa {...boton} onClick={onPuntuar} />
     </span>
-  );
-}
-
-function Seccion({
-  titulo,
-  contador,
-  accion,
-  children
-}: {
-  titulo: string;
-  contador: ReactNode;
-  accion?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="flex items-center gap-2 text-xl/8 font-medium tracking-tight text-stone-900">
-          {titulo}
-          {contador}
-        </h3>
-        {accion}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function FilaCatedra({ catedra }: { catedra: CatedraEnRevision }) {
-  const cursos = [...new Set(catedra.comisiones.map(describirComision))];
-  return (
-    <li className="flex min-h-[31px] items-start gap-2 pt-1">
-      <ChevronRight size={14} aria-hidden="true" className="mt-[5px] shrink-0 text-stone-400" />
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 wrap-anywhere">
-        <NombreCatedra integrantes={catedra.integrantes} />
-        <span className="text-sm text-stone-500" title={catedra.comisiones.join("\n")}>
-          <ConNumerosMono texto={cursos.join(" · ")} />
-        </span>
-      </div>
-      {catedra.esNueva && (
-        <span className="flex shrink-0 items-center gap-1 text-sm/6 whitespace-nowrap text-stone-500">
-          <Plus size={14} aria-hidden="true" className="text-fiuba" />
-          Nueva
-        </span>
-      )}
-    </li>
-  );
-}
-
-function NombreCatedra({ integrantes }: { integrantes: IntegranteCatedra[] }) {
-  return (
-    <h4 className="text-base tracking-tight text-stone-900 uppercase">
-      {integrantes.map((d, i) => {
-        const motivo = MOTIVOS[d.motivo ?? "sin-vinculo"];
-        return (
-          <span key={d.nombreSiu}>
-            {i > 0 && "-"}
-            {d.pendiente ? (
-              <span
-                className="inline-block rounded border border-dashed border-stone-400 bg-stone-100 px-1 leading-5 text-stone-500"
-                title={motivo}
-              >
-                <span className="sr-only">Docente pendiente ({motivo}): </span>
-                {d.nombreCorto}
-              </span>
-            ) : (
-              d.nombreCorto
-            )}
-          </span>
-        );
-      })}
-    </h4>
-  );
-}
-
-function ConNumerosMono({ texto }: { texto: string }) {
-  return texto.split(/(\b\d+[A-Z]?\b)/i).map((parte, i) =>
-    i % 2 ? (
-      <span key={i} className="font-mono">
-        {parte}
-      </span>
-    ) : (
-      parte
-    )
   );
 }
 

@@ -1,4 +1,4 @@
-import type { Clase, Docente, Metadata, Oferta } from "./tipos";
+import type { Clase, Docente, Oferta } from "./tipos";
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
@@ -19,7 +19,7 @@ export function parsearOfertas(text: string): Oferta[] {
     const actividad = line.match(/^Actividad: (.+) \((.+)\)$/);
     const comision = line.match(/^Comisión: (.+)$/);
     const subcomision = line.match(/^Subcomisión: (.+)$/);
-    const docentes = line.match(/^(?:Turno:.*? )?Docentes: (.+)$/);
+    const docentes = line.match(/^(?:(?:Turno|Cupo \/ insc\.):.*?\s)?Docentes: (.+)$/);
 
     const materia = oferta?.materias.at(-1);
     const ultimaComision = materia?.comisiones.at(-1);
@@ -43,14 +43,21 @@ export function parsearOfertas(text: string): Oferta[] {
     } else if (comision && materia) {
       materia.comisiones.push({
         nombre: comision[1]!,
+        campoDocentes: "ausente",
         docentes: [],
         clases: [],
         subcomisiones: []
       });
     } else if (subcomision && ultimaComision) {
-      ultimaComision.subcomisiones.push({ nombre: subcomision[1]!, docentes: [], clases: [] });
+      ultimaComision.subcomisiones.push({
+        nombre: subcomision[1]!,
+        campoDocentes: "ausente",
+        docentes: [],
+        clases: []
+      });
     } else if (docentes && destino) {
       destino.docentes = parsearDocentes(docentes[1]!);
+      destino.campoDocentes = destino.docentes.length > 0 ? "publicado" : "sin-docentes";
     } else if (destino) {
       const clase = parsearClase(line);
       if (clase) {
@@ -60,10 +67,6 @@ export function parsearOfertas(text: string): Oferta[] {
   }
 
   return ofertas;
-}
-
-export function parsearMetadata(text: string): Metadata[] {
-  return parsearOfertas(text).map(({ carrera, cuatrimestre }) => ({ carrera, cuatrimestre }));
 }
 
 function parsearDocentes(text: string): Docente[] {

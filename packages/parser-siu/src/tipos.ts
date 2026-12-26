@@ -16,8 +16,15 @@ export type Clase = {
   aula: string | null;
 };
 
+/**
+ * `sin-docentes` es lo que publica el SIU cuando no hay nadie asignado. `ausente` indica que el
+ * campo no apareció o no se pudo leer, salvo en una comisión con subcomisiones, donde es normal.
+ */
+export type CampoDocentes = "publicado" | "sin-docentes" | "ausente";
+
 export type Subcomision = {
   nombre: string;
+  campoDocentes: CampoDocentes;
   docentes: Docente[];
   clases: Clase[];
 };

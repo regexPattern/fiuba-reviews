@@ -1,6 +1,6 @@
 import { normalizarNombre } from "@/model/nombres";
 import { firmaCatedra, type Catedra } from "@/model/ofertas";
-import { rolPrincipal, type Rol } from "@/model/roles";
+import { mapearRol, rolPrincipal, type Rol } from "@/model/roles";
 
 export type DocenteEnCatedra = { codigo: string; rol: Rol | null };
 
@@ -65,7 +65,10 @@ export function planificarCatedras(
   for (const [firma, docentes] of agruparPorDocentes(catedras, codigos)) {
     const registrada = registradasPorFirma.get(firma);
     if (registrada) {
-      planificacion.activar.push({ codigo: registrada.codigo, docentes });
+      planificacion.activar.push({
+        codigo: registrada.codigo,
+        docentes: conservarRolesDesconocidos(docentes, registrada)
+      });
     } else {
       planificacion.crear.push({ docentes });
     }
@@ -75,6 +78,11 @@ export function planificarCatedras(
     .filter((c) => c.activa && !activadas.has(c.codigo))
     .map((c) => c.codigo);
   return planificacion;
+}
+
+function conservarRolesDesconocidos(docentes: DocenteEnCatedra[], registrada: CatedraRegistrada) {
+  const roles = new Map(registrada.docentes.map((d) => [d.codigo, mapearRol(d.rol)]));
+  return docentes.map((d) => ({ ...d, rol: d.rol ?? roles.get(d.codigo) ?? null }));
 }
 
 export function cambiaCatedras(

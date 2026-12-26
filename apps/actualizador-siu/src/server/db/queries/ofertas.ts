@@ -1,11 +1,13 @@
 import "server-only";
-import { desc, eq } from "drizzle-orm";
-import { db, schema } from "@/server/db";
+import { and, desc, eq } from "drizzle-orm";
+import { schema, type Transaccion } from "@/server/db";
 
-export async function getOfertasRecibidas(conexion: Pick<typeof db, "select"> = db) {
-  return conexion
+export async function getOfertasRecibidas(conexion: Transaccion) {
+  const filas = await conexion
     .select({
       carrera: schema.carrera.nombre,
+      codigoCarrera: schema.carrera.codigo,
+      codigoPlanVigente: schema.plan.codigo,
       cuatrimestre: { numero: schema.cuatrimestre.numero, anio: schema.cuatrimestre.anio },
       contenido: schema.ofertaComisionesRaw.contenido
     })
@@ -15,9 +17,17 @@ export async function getOfertasRecibidas(conexion: Pick<typeof db, "select"> = 
       schema.cuatrimestre,
       eq(schema.cuatrimestre.codigo, schema.ofertaComisionesRaw.codigoCuatrimestre)
     )
+    .leftJoin(
+      schema.plan,
+      and(eq(schema.plan.codigoCarrera, schema.carrera.codigo), eq(schema.plan.vigente, true))
+    )
     .orderBy(
       desc(schema.cuatrimestre.anio),
       desc(schema.cuatrimestre.numero),
       schema.carrera.nombre
     );
+  return filas.map(({ codigoPlanVigente, ...oferta }) => ({
+    ...oferta,
+    tienePlanVigente: codigoPlanVigente !== null
+  }));
 }

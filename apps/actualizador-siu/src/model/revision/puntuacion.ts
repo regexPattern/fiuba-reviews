@@ -1,5 +1,5 @@
-import type { DocenteEmparejado } from "@/model/docentes";
-import type { MateriaListada } from "@/model/ofertas";
+import type { DocenteEmparejado, DocenteNuevo } from "@/model/docentes";
+import type { Deduccion, OfertaMateria } from "@/model/ofertas";
 import { z } from "zod";
 
 const SchemaCandidato = z.object({
@@ -29,6 +29,9 @@ export type PedidoPuntuacion = z.infer<typeof SchemaPedidoPuntuacion>;
 
 export type Probabilidades = Record<string, number | null>;
 
+/** Por nombre SIU, la probabilidad de cada uno de los candidatos que se puntuaron. */
+export type Puntuaciones = Readonly<Record<string, Readonly<Record<string, number | undefined>>>>;
+
 export type Asistente = (pedido: PedidoPuntuacion) => Promise<(number | null)[]>;
 
 export function clavePar(nombreSiu: string, codigoDocente: string) {
@@ -36,9 +39,8 @@ export function clavePar(nombreSiu: string, codigoDocente: string) {
 }
 
 export function armarPedido(
-  materia: Pick<MateriaListada, "codigo" | "nombre" | "catedras"> & {
-    docentes: DocenteEmparejado[];
-  }
+  materia: Pick<OfertaMateria, "codigo" | "nombre"> &
+    Pick<Deduccion, "catedras"> & { docentes: DocenteEmparejado[] }
 ): PedidoPuntuacion | null {
   const pares = materia.docentes.flatMap((d) =>
     d.estado === "nuevo"
@@ -71,4 +73,45 @@ export async function puntuarPares(
     probabilidades[clavePar(par.nombreSiu, par.candidato.codigo)] = respuestas[i] ?? null;
   });
   return probabilidades;
+}
+
+export function leerPuntuaciones(
+  docentes: DocenteNuevo[],
+  probabilidades: Probabilidades
+): Puntuaciones {
+  return Object.fromEntries(
+    docentes.map(({ nombreSiu, candidatos }) => [
+      nombreSiu,
+      Object.fromEntries(
+        candidatos.map(({ codigo }) => {
+          const valor = probabilidades[clavePar(nombreSiu, codigo)];
+          return [codigo, valor != null && valor >= 0 && valor <= 1 ? valor : undefined];
+        })
+      )
+    ])
+  );
+}
+
+export function anotarPuntuaciones(
+  docentes: DocenteEmparejado[],
+  puntuaciones: Puntuaciones
+): DocenteEmparejado[] {
+  return docentes.map((docente) => {
+    if (docente.estado === "registrado") {
+      return docente;
+    }
+    const puntuacion = puntuaciones[docente.nombreSiu];
+    const candidatos = docente.candidatos.map((c) => ({
+      ...c,
+      probabilidad: puntuacion?.[c.codigo]
+    }));
+    const estaPuntuado = puntuacion && candidatos.every((c) => c.probabilidad !== undefined);
+    return {
+      ...docente,
+      candidatos,
+      probabilidadNuevo: estaPuntuado
+        ? 1 - Math.max(0, ...candidatos.map((c) => c.probabilidad ?? 0))
+        : undefined
+    };
+  });
 }

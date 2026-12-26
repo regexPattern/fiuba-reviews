@@ -6,11 +6,15 @@ import {
   type SincronizacionCodigos
 } from "@/model/codigos";
 import { ausentesSinNombre, emparejarDocentes, type DocenteEmparejado } from "@/model/docentes";
-import { firmaCatedra, formatearCuatrimestre, type MateriaOfertada } from "@/model/ofertas";
+import { formatearCuatrimestre } from "@/model/ofertas";
+import { motivoApartada } from "@/model/preparacion/apartadas";
+import { docentesPublicados } from "@/model/preparacion/deduccion";
 import {
   consolidarOfertas,
   estaAlDia,
   materiasSoloNombres,
+  reconocerAportesAplicados,
+  type MateriaDeducida,
   type MateriaPreparada,
   type Preparacion
 } from "@/model/preparacion/preparacion";
@@ -22,16 +26,16 @@ import {
   getDocentesVinculados,
   getRecibidoDesdeVinculo
 } from "@/server/db/queries/docentes";
+import { getDecisionesGrafias } from "@/server/db/queries/grafias";
 import {
   cambiarCodigoMateria,
   getMateriasRegistradas,
   getUltimasActualizaciones,
   refrescarVistas
 } from "@/server/db/queries/materias";
-import { getOfertasRecibidas } from "@/server/db/queries/ofertas";
-import { parsearOfertas } from "@fiuba-reviews/parser-siu";
 import { db, type Transaccion } from "./db";
 import { logger } from "./logger";
+import { leerOfertasRecibidas } from "./ofertas-recibidas";
 
 const log = logger.child({ scope: "preparacion" });
 
@@ -52,31 +56,36 @@ async function prepararOfertas(): Promise<Preparacion> {
 
   log.info("preparando las ofertas");
 
-  const { estadisticas, sincronizacionCodigos, materias, soloNombres } = await db.transaction(
-    async (tx) => {
-      const recibidas = await getOfertasRecibidas(tx);
+  const { estadisticas, sincronizacionCodigos, materias, soloNombres, carrerasSinPlan } =
+    await db.transaction(
+      async (tx) => {
+        const recibidas = await leerOfertasRecibidas(tx);
+        informarRecibidas(recibidas);
 
-      log.info({ ofertas: recibidas.length }, "ofertas recibidas encontradas");
+        const consolidadas = consolidarOfertas(
+          recibidas.flatMap((r) => r.ofertas),
+          await getDecisionesGrafias(tx)
+        );
+        const sincronizacionCodigos = await sincronizarCodigosOfertados(consolidadas.materias, tx);
+        const materias = await emparejarMaterias(consolidadas.materias, sincronizacionCodigos, tx);
 
-      const consolidadas = consolidarOfertas(recibidas.flatMap(parsearRecibida));
-      const sincronizacionCodigos = await sincronizarCodigosOfertados(consolidadas.materias, tx);
-      const materias = await emparejarMaterias(consolidadas.materias, sincronizacionCodigos, tx);
-
-      return {
-        estadisticas: consolidadas.estadisticas,
-        sincronizacionCodigos,
-        materias,
-        soloNombres: materiasSoloNombres(consolidadas.materias, await getDocentesVinculados(tx))
-      };
-    },
-    { isolationLevel: "serializable" }
-  );
-
-  if (estadisticas.sinCatedras.length > 0) {
-    log.warn(
-      { materias: estadisticas.sinCatedras.map((m) => m.codigo) },
-      "hay materias sin comisiones de cursada con docentes"
+        return {
+          estadisticas: consolidadas.estadisticas,
+          sincronizacionCodigos,
+          materias,
+          soloNombres: materiasSoloNombres(consolidadas.materias, await getDocentesVinculados(tx)),
+          carrerasSinPlan: unicos(
+            recibidas.filter((r) => !r.tienePlanVigente).map((r) => r.carrera)
+          )
+        };
+      },
+      { isolationLevel: "serializable" }
     );
+
+  informarApartadas(materias);
+
+  if (carrerasSinPlan.length > 0) {
+    log.warn({ carreras: carrerasSinPlan }, "hay ofertas de carreras sin plan vigente");
   }
 
   const { materias: cantidadMaterias, catedras, docentes } = estadisticas;
@@ -127,22 +136,28 @@ async function prepararOfertas(): Promise<Preparacion> {
     "ofertas preparadas"
   );
 
-  return { estadisticas: resumen, sincronizacionCodigos, materias, soloNombres };
+  return { estadisticas: resumen, sincronizacionCodigos, materias, soloNombres, carrerasSinPlan };
 }
 
-function parsearRecibida({
-  carrera,
-  cuatrimestre,
-  contenido
-}: Awaited<ReturnType<typeof getOfertasRecibidas>>[number]) {
-  const ofertas = parsearOfertas(contenido);
-  if (ofertas.length === 0) {
-    log.warn(
-      { carrera, cuatrimestre: formatearCuatrimestre(cuatrimestre) },
-      "la oferta recibida no tiene ningún período reconocible"
-    );
+function informarRecibidas(recibidas: Awaited<ReturnType<typeof leerOfertasRecibidas>>) {
+  log.info({ ofertas: recibidas.length }, "ofertas recibidas encontradas");
+  for (const { carrera, cuatrimestre, ofertas } of recibidas) {
+    if (ofertas.length === 0) {
+      log.warn(
+        { carrera, cuatrimestre: formatearCuatrimestre(cuatrimestre) },
+        "la oferta recibida no tiene ningún período reconocible"
+      );
+    }
   }
-  return ofertas;
+}
+
+function informarApartadas(materias: MateriaPreparada[]) {
+  const porMotivo = Map.groupBy(materias, (m) => motivoApartada(m, m.ultimaActualizacion));
+  for (const [motivo, apartadas] of porMotivo) {
+    if (motivo) {
+      log.warn({ motivo, materias: apartadas.map((m) => m.codigo) }, "hay materias apartadas");
+    }
+  }
 }
 
 async function sincronizarCodigosOfertados(
@@ -178,7 +193,7 @@ async function sincronizarCodigosOfertados(
 type DocenteNuevo = Extract<DocenteEmparejado, { estado: "nuevo" }>;
 
 async function emparejarMaterias(
-  materias: MateriaOfertada[],
+  materias: MateriaDeducida[],
   sincronizacionCodigos: SincronizacionCodigos,
   tx: Transaccion
 ): Promise<MateriaPreparada[]> {
@@ -200,41 +215,39 @@ async function emparejarMaterias(
     getComentariosDocentes(codigosRegistrados, tx)
   ]);
 
-  const emparejadas = materias.map((materia) => {
-    const { codigo, nombre, cuatrimestre, carreras, catedras, resolucion } = materia;
-    const docentesSiu = catedras.flatMap((c) => c.docentes);
-    const docentes: Record<string, DocenteEmparejado[]> = {};
+  const emparejadas = materias.map((materia): MateriaPreparada => {
+    const { codigo } = materia;
+    const publicados = docentesPublicados(materia.aportes);
+    const docentes: MateriaPreparada["docentes"] = {};
     const ausentes: MateriaPreparada["ausentes"] = {};
-    const firmasCatedras: MateriaPreparada["firmasCatedras"] = {};
+    const catedrasRegistradas: MateriaPreparada["catedrasRegistradas"] = {};
     for (const buscada of materiasBuscadas(codigo)) {
-      firmasCatedras[buscada] = (catedrasPorMateria.get(buscada) ?? []).map((c) =>
-        firmaCatedra(c.docentes.map((d) => d.codigo))
-      );
       const registrados = docentesRegistrados.get(buscada) ?? [];
       docentes[buscada] = emparejarDocentes(
         buscada,
-        docentesSiu,
+        publicados,
         registrados,
-        catedras,
+        materia.catedras,
         colegas,
         comentarios
       );
       ausentes[buscada] = ausentesSinNombre(buscada, docentes[buscada], registrados);
+      catedrasRegistradas[buscada] = catedrasPorMateria.get(buscada) ?? [];
     }
+    const ultimaActualizacion = ultimasActualizaciones.get(codigo) ?? null;
+    const esAplicada = (m: MateriaDeducida) =>
+      estaAlDia(m, docentes[codigo]!, ausentes[codigo]!, {
+        ultimaActualizacion,
+        catedras: catedrasRegistradas[codigo]!
+      });
+    const reconocida = reconocerAportesAplicados(materia, esAplicada);
     return {
-      codigo,
-      nombre,
-      cuatrimestre,
-      carreras,
-      catedras,
-      firmasCatedras,
-      resolucion,
+      ...reconocida,
+      catedrasRegistradas,
       docentes,
       ausentes,
-      estaAlDia: estaAlDia(materia, docentes[codigo]!, ausentes[codigo]!, {
-        ultimaActualizacion: ultimasActualizaciones.get(codigo),
-        catedras: catedrasPorMateria.get(codigo) ?? []
-      })
+      ultimaActualizacion,
+      estaAlDia: esAplicada(reconocida)
     };
   });
 

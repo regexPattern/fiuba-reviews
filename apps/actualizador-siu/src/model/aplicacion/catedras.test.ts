@@ -83,6 +83,34 @@ describe("planificarCatedras", () => {
     expect(planificacion.crear).toHaveLength(1);
   });
 
+  it("conserva el rol registrado en esa cátedra si el SIU no publica uno conocido", () => {
+    const planificacion = planificarCatedras(
+      [
+        catedra(["PEREZ JUAN", "Rol Nuevo"], ["GOMEZ ANA"]),
+        catedra(["PEREZ JUAN", "Rol Nuevo"], ["LOPEZ LUIS", "JTP"])
+      ],
+      codigos,
+      [
+        {
+          codigo: "c1",
+          activa: true,
+          docentes: [
+            { codigo: "d1", rol: "profesor adjunto" },
+            { codigo: "d2", rol: "ayudante" }
+          ]
+        }
+      ]
+    );
+    expect(planificacion.activar[0]!.docentes).toEqual([
+      { codigo: "d1", rol: "profesor adjunto" },
+      { codigo: "d2", rol: "ayudante" }
+    ]);
+    expect(planificacion.crear[0]!.docentes).toEqual([
+      { codigo: "d1", rol: null },
+      { codigo: "d3", rol: "jefe de trabajos prácticos" }
+    ]);
+  });
+
   it("prefiere la activa entre cátedras repetidas de la base", () => {
     const planificacion = planificarCatedras([catedra(["PEREZ JUAN"])], codigos, [
       registrada("c1", false, "d1"),
@@ -106,6 +134,11 @@ describe("cambiaCatedras", () => {
     expect(
       cambia([catedra(["PEREZ JUAN", "Ayudante"])], [perezAyudante, registrada("c2", false, "d2")])
     ).toBe(false);
+  });
+
+  it("un rol que no se reconoce no cuenta como cambio", () => {
+    expect(cambia([catedra(["PEREZ JUAN", "Rol Nuevo"])], [perezAyudante])).toBe(false);
+    expect(cambia([catedra(["PEREZ JUAN"])], [perezAyudante])).toBe(false);
   });
 
   it.each<[string, Catedra[], CatedraRegistrada[]]>([
