@@ -34,6 +34,7 @@ import {
 } from "@/server/db/queries/vinculos";
 import { db, type Transaccion } from "./db";
 import { logger } from "./logger";
+import { publicarOfertasProcesadas, registrarOfertasProcesadas } from "./ofertas-procesadas";
 
 const log = logger.child({ scope: "aplicacion" });
 
@@ -144,7 +145,7 @@ export async function aplicarRevision(planificaciones: PlanificacionMateria[]) {
   }
   const inicio = performance.now();
   try {
-    const resumen = await db.transaction(
+    const { ofertasProcesadas, ...resumen } = await db.transaction(
       async (tx) => {
         const resumen = {
           materias: 0,
@@ -164,7 +165,7 @@ export async function aplicarRevision(planificaciones: PlanificacionMateria[]) {
           resumen.catedrasDesactivadas += catedras.desactivar.length;
         }
         await refrescarVistas(tx);
-        return resumen;
+        return { ...resumen, ofertasProcesadas: await registrarOfertasProcesadas(tx) };
       },
       { isolationLevel: "serializable" }
     );
@@ -172,7 +173,8 @@ export async function aplicarRevision(planificaciones: PlanificacionMateria[]) {
       { ...resumen, duracionMs: Math.round(performance.now() - inicio) },
       "revisión aplicada"
     );
-    return { ok: true, ...resumen } as const;
+    const estadoSitio = await publicarOfertasProcesadas(ofertasProcesadas);
+    return { ok: true, ...resumen, ofertasProcesadas, estadoSitio } as const;
   } catch (error) {
     if (error instanceof ConflictoAplicacion || error instanceof ConflictoReasignacion) {
       return { ok: false, error: error.message } as const;

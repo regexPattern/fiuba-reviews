@@ -1,6 +1,8 @@
 import "server-only";
+import type { OfertaProcesada } from "@/model/aplicacion/ofertas-procesadas";
 import { and, desc, eq } from "drizzle-orm";
 import { schema, type Transaccion } from "@/server/db";
+import { registrarCuatrimestre } from "@/server/db/queries/cuatrimestres";
 
 export async function getOfertasRecibidas(conexion: Transaccion) {
   const filas = await conexion
@@ -30,4 +32,21 @@ export async function getOfertasRecibidas(conexion: Transaccion) {
     ...oferta,
     tienePlanVigente: codigoPlanVigente !== null
   }));
+}
+
+/** Devuelve `false` si la oferta ya estaba registrada, que se conserva como está. */
+export async function registrarOfertaProcesada(
+  { codigoCarrera, cuatrimestre, materias }: OfertaProcesada,
+  conexion: Transaccion
+) {
+  const registradas = await conexion
+    .insert(schema.ofertaComisiones)
+    .values({
+      codigoCarrera,
+      codigoCuatrimestre: await registrarCuatrimestre(cuatrimestre, conexion),
+      contenido: materias
+    })
+    .onConflictDoNothing()
+    .returning({ codigoCarrera: schema.ofertaComisiones.codigoCarrera });
+  return registradas.length > 0;
 }
