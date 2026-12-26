@@ -34,7 +34,11 @@ import {
 } from "@/server/db/queries/materias";
 import { db, type Transaccion } from "./db";
 import { logger } from "./logger";
-import { publicarOfertasProcesadas, registrarOfertasProcesadas } from "./ofertas-procesadas";
+import {
+  evaluarMateriasRecibidas,
+  publicarOfertasProcesadas,
+  registrarOfertasProcesadas
+} from "./ofertas-procesadas";
 import { leerOfertasRecibidas } from "./ofertas-recibidas";
 
 const log = logger.child({ scope: "preparacion" });
@@ -74,6 +78,7 @@ async function prepararOfertas(): Promise<Preparacion> {
       );
       const sincronizacionCodigos = await sincronizarCodigosOfertados(consolidadas.materias, tx);
       const materias = await emparejarMaterias(consolidadas.materias, sincronizacionCodigos, tx);
+      const evaluadas = await evaluarMateriasRecibidas(tx, recibidas);
 
       return {
         estadisticas: consolidadas.estadisticas,
@@ -82,7 +87,7 @@ async function prepararOfertas(): Promise<Preparacion> {
         soloNombres: materiasSoloNombres(consolidadas.materias, await getDocentesVinculados(tx)),
         carrerasSinPlan: unicos(recibidas.filter((r) => !r.tienePlanVigente).map((r) => r.carrera)),
         // Una oferta puede llegar con todas sus materias ya al día y no tener nada que aplicar.
-        ofertasProcesadas: await registrarOfertasProcesadas(tx, recibidas)
+        ofertasProcesadas: await registrarOfertasProcesadas(tx, recibidas, evaluadas)
       };
     },
     { isolationLevel: "serializable" }

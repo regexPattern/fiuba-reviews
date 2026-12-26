@@ -2,9 +2,11 @@ import "server-only";
 import type { Transaccion } from "./db";
 import {
   buscarOfertasProcesadas,
+  evaluarMaterias,
   type EleccionAportes,
   type Envio,
   type MateriaAplicada,
+  type MateriaEvaluada,
   type OfertaProcesada
 } from "@/model/aplicacion/ofertas-procesadas";
 import { formatearCuatrimestre } from "@/model/ofertas";
@@ -18,24 +20,28 @@ import { revalidarOfertasSitio } from "./revalidacion";
 
 const log = logger.child({ scope: "ofertas procesadas" });
 
-export async function registrarOfertasProcesadas(
+export async function evaluarMateriasRecibidas(
   tx: Transaccion,
   envios: Envio[],
   elecciones?: EleccionAportes[]
 ) {
-  if (envios.every((e) => e.procesada)) {
-    return [];
-  }
   const codigos = [
     ...new Set(envios.flatMap((e) => e.ofertas.flatMap((o) => o.materias.map((m) => m.codigo))))
   ];
-  const procesadas = buscarOfertasProcesadas(
+  return evaluarMaterias(
     envios,
     await getDecisionesGrafias(tx),
     await getMateriasAplicadas(codigos, tx),
     elecciones
   );
+}
 
+export async function registrarOfertasProcesadas(
+  tx: Transaccion,
+  envios: Envio[],
+  evaluadas: MateriaEvaluada[]
+) {
+  const procesadas = buscarOfertasProcesadas(envios, evaluadas);
   for (const { codigoCarrera, codigoCuatrimestre } of procesadas) {
     await marcarOfertaProcesada(codigoCarrera, codigoCuatrimestre, tx);
   }

@@ -2,7 +2,14 @@ import type { Cuatrimestre } from "@/model/ofertas";
 import type { OfertaRecibida } from "@/model/preparacion/preparacion";
 import type { Comision, Materia } from "@fiuba-reviews/parser-siu";
 import { describe, expect, it } from "vitest";
-import { buscarOfertasProcesadas, type Envio, type MateriaAplicada } from "./ofertas-procesadas";
+import { aplicada } from "./constructores-prueba";
+import {
+  buscarOfertasProcesadas,
+  evaluarMaterias,
+  type EleccionAportes,
+  type Envio,
+  type MateriaAplicada
+} from "./ofertas-procesadas";
 
 const PRIMERO: Cuatrimestre = { numero: 1, anio: 2026 };
 const SEGUNDO: Cuatrimestre = { numero: 2, anio: 2026 };
@@ -45,41 +52,16 @@ function envio(
   };
 }
 
-function aplicada(
-  codigoMateria: string,
-  ultimaActualizacion: Cuatrimestre,
-  ...catedras: string[][]
-): [string, MateriaAplicada] {
-  const nombres = [...new Set(catedras.flat())];
-  return [
-    codigoMateria,
-    {
-      ultimaActualizacion,
-      vinculados: nombres.map((nombreSiu) => ({
-        codigo: nombreSiu,
-        nombre: nombreSiu,
-        nombreSiu,
-        nombreCompleto: { apellidos: nombreSiu, nombres: nombreSiu },
-        codigoMateria
-      })),
-      catedras: catedras.map((docentes, i) => ({
-        codigo: `${codigoMateria}-${i}`,
-        activa: true,
-        docentes: docentes.map((d) => ({ codigo: d, rol: "ayudante" }))
-      }))
-    }
-  ];
-}
-
 function procesadas(
   envios: Envio[],
   aplicadas: [string, MateriaAplicada][],
-  grafias: Parameters<typeof buscarOfertasProcesadas>[1] = new Map()
+  {
+    grafias = new Map(),
+    elecciones
+  }: { grafias?: Parameters<typeof evaluarMaterias>[1]; elecciones?: EleccionAportes[] } = {}
 ) {
-  return buscarOfertasProcesadas(envios, grafias, new Map(aplicadas)).map((o) => [
-    o.codigoCarrera,
-    o.cuatrimestre
-  ]);
+  const evaluadas = evaluarMaterias(envios, grafias, new Map(aplicadas), elecciones);
+  return buscarOfertasProcesadas(envios, evaluadas).map((o) => [o.codigoCarrera, o.cuatrimestre]);
 }
 
 const TA001 = materia("TA001", comision("CURSO 01", "PEREZ JUAN"));
@@ -188,28 +170,28 @@ describe("buscarOfertasProcesadas", () => {
         campoDocentes
       });
       const envios = [envio(1, [SEGUNDO, TA002], [PRIMERO, otra]), envio(1, [PRIMERO, TA001])];
-      const aplicadas = new Map([
+      const aplicadas = [
         aplicada("TA001", PRIMERO, ["PEREZ JUAN"]),
         aplicada("TA002", SEGUNDO, ["GOMEZ ANA"])
-      ]);
+      ];
       for (const orden of [envios, envios.toReversed()]) {
-        expect(buscarOfertasProcesadas(orden, new Map(), aplicadas)).toEqual([]);
+        expect(procesadas(orden, aplicadas)).toEqual([]);
         const indice = orden.indexOf(envios[1]!);
         const eleccion = {
           codigo: "TA001",
           cuatrimestre: PRIMERO,
           aportes: { "Carrera 1": indice }
         };
-        expect(buscarOfertasProcesadas(orden, new Map(), aplicadas, [eleccion])).toHaveLength(2);
+        expect(procesadas(orden, aplicadas, { elecciones: [eleccion] })).toHaveLength(2);
         expect(
-          buscarOfertasProcesadas(orden, new Map(), aplicadas, [
-            { ...eleccion, aportes: { "Carrera 1": 3 } }
-          ])
+          procesadas(orden, aplicadas, {
+            elecciones: [{ ...eleccion, aportes: { "Carrera 1": 3 } }]
+          })
         ).toEqual([]);
         expect(
-          buscarOfertasProcesadas(orden, new Map(), aplicadas, [
-            { ...eleccion, cuatrimestre: SEGUNDO }
-          ])
+          procesadas(orden, aplicadas, {
+            elecciones: [{ ...eleccion, cuatrimestre: SEGUNDO }]
+          })
         ).toEqual([]);
       }
     }
@@ -233,6 +215,6 @@ describe("buscarOfertasProcesadas", () => {
     ]);
 
     expect(procesadas(envios, [ortiz])).toEqual([]);
-    expect(procesadas(envios, [ortiz], grafias)).toHaveLength(2);
+    expect(procesadas(envios, [ortiz], { grafias })).toHaveLength(2);
   });
 });
