@@ -367,7 +367,7 @@ export function editarNombre(
     ...actual,
     nombres: {
       ...actual.nombres,
-      [nombreSiu]: { nombre, confianza: null, motivos: [] }
+      [nombreSiu]: { ...actual.nombres[nombreSiu], nombre, confianza: null, motivos: [] }
     }
   }));
 }

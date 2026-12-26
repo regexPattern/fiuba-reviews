@@ -134,6 +134,77 @@ describe("generarNombres", () => {
     });
   });
 
+  it("ofrece una alternativa si la IA toma como nombre uno de los dos apellidos, aunque esté segura", async () => {
+    const nombres = await generarNombres(["PEREZ GOMEZ MARIA LAURA"], {
+      decidirPartes: eligiendo("PEREZ", "GOMEZ", 0.95),
+      formatear: conAcentos
+    });
+
+    expect(nombres["PEREZ GOMEZ MARIA LAURA"]).toEqual({
+      nombre: { apellidos: "Pérez", nombres: "Gomez" },
+      confianza: expect.closeTo(0.9025),
+      motivos: ["contradice-regla"],
+      alternativa: { apellidos: "Pérez", nombres: "María" }
+    });
+  });
+
+  it("ofrece una alternativa si la IA corta un apellido con conectores o lo extiende sobre los nombres", async () => {
+    const cortado = await generarNombres(["DE LA FUENTE HERNAN"], {
+      decidirPartes: eligiendo("DE", "LA FUENTE", 0.95),
+      formatear: conAcentos
+    });
+    const extendido = await generarNombres(["PEREZ GOMEZ MARIA LAURA"], {
+      decidirPartes: eligiendo("PEREZ GOMEZ MARIA", "LAURA", 0.95),
+      formatear: conAcentos
+    });
+
+    expect(cortado["DE LA FUENTE HERNAN"]?.alternativa).toEqual({
+      apellidos: "De la Fuente",
+      nombres: "Hernan"
+    });
+    expect(extendido["PEREZ GOMEZ MARIA LAURA"]?.alternativa).toEqual({
+      apellidos: "Pérez",
+      nombres: "María"
+    });
+  });
+
+  it.each([
+    ["PEREZ GOMEZ MARIA LAURA", "PEREZ GOMEZ", "MARIA LAURA"],
+    ["PEREZ GOMEZ MARIA LAURA", "PEREZ", "LAURA"],
+    ["PEREZ GOMEZ MARIA DE LOS ANGELES", "PEREZ", "MARIA DE LOS ANGELES"],
+    ["GOMEZ JUAN JUAN PABLO", "GOMEZ", "JUAN"],
+    ["PEREZ GOMEZ MARIA", "PEREZ", "GOMEZ"],
+    ["CUNEO PAULO CESAR", "CUNEO", "PAULO"]
+  ])(
+    "no contradice a la IA en %s con apellido %s y nombre %s",
+    async (nombreSiu, apellido, nombre) => {
+      const nombres = await generarNombres([nombreSiu], {
+        decidirPartes: eligiendo(apellido, nombre, 0.95),
+        formatear: conAcentos
+      });
+
+      expect(nombres[nombreSiu]?.motivos).toEqual([]);
+      expect(nombres[nombreSiu]?.alternativa).toBeUndefined();
+    }
+  );
+
+  it("no desordena los formatos cuando solo algunos nombres tienen alternativa", async () => {
+    const nombres = await generarNombres(["PEREZ GOMEZ MARIA LAURA", "ROJAS AGUSTIN"], {
+      decidirPartes: eligiendo("PEREZ", "GOMEZ", 0.95),
+      formatear: conAcentos
+    });
+
+    expect(nombres["PEREZ GOMEZ MARIA LAURA"]?.alternativa).toEqual({
+      apellidos: "Pérez",
+      nombres: "María"
+    });
+    expect(nombres["ROJAS AGUSTIN"]).toEqual({
+      nombre: { apellidos: "Rojas", nombres: "Agustin" },
+      confianza: 1,
+      motivos: []
+    });
+  });
+
   it("usa la regla si el nombre elegido se superpone con el apellido", async () => {
     const nombres = await generarNombres(["DI IORIO MARIA"], {
       decidirPartes: eligiendo("DI IORIO", "IORIO MARIA", 0.95),
