@@ -1,16 +1,13 @@
 import type { NombrePropuesto, PedidoNombres } from "@/model/revision/nombres-generados";
 import { Database } from "@withicons/react/line";
 import { useState, useTransition } from "react";
-import {
-  armarPedido,
-  type PedidoPuntuacion,
-  type Probabilidades
-} from "@/model/revision/puntuacion";
+import { armarPedido, type Probabilidades } from "@/model/revision/puntuacion";
 import {
   aplicarNombresPropuestos,
   aplicarPuntuacionIa,
   confirmarNombre,
   deshacerPuntuacionIa,
+  docentesDelGrupo,
   editarNombre,
   elegirDocente,
   marcarReasignacion,
@@ -20,7 +17,9 @@ import {
   planificarAplicacion,
   resumenMateria,
   type EstadoRevision,
-  type MateriaConOferta
+  type MateriaConOferta,
+  type GrupoDocentes,
+  type MateriaEnRevision
 } from "@/model/revision/revision";
 import { aplicarRevision } from "@/server/aplicar";
 import { Progreso } from "@/ui/shared/progreso";
@@ -45,21 +44,6 @@ export function RevisionMaterias({
   const [generacionesEnCurso, setGeneracionesEnCurso] = useState<Record<string, boolean>>({});
   const [estaAplicando, iniciarAplicacion] = useTransition();
 
-  function generarNombres(codigo: string, pedido: PedidoNombres) {
-    if (!pedido.nombresSiu.length || generacionesEnCurso[codigo]) {
-      return;
-    }
-    setGeneracionesEnCurso((actuales) => ({ ...actuales, [codigo]: true }));
-    void pedirNombres(pedido).then(({ nombres, error }) => {
-      setGeneracionesEnCurso((actuales) => ({ ...actuales, [codigo]: false }));
-      if (error) {
-        mostrarError(`${codigo} · ${error}`);
-      } else if (nombres) {
-        setEstado((actual) => aplicarNombresPropuestos(actual, codigo, nombres));
-      }
-    });
-  }
-
   function aplicar() {
     const planificaciones = planificarAplicacion(estado);
     if (!planificaciones.length) {
@@ -79,37 +63,43 @@ export function RevisionMaterias({
     });
   }
 
-  function resolverConIa(materia: MateriaConOferta) {
+  async function puntuarGrupo(materia: MateriaEnRevision, grupo: GrupoDocentes) {
     const { codigo } = materia;
-    if (puntuacionesEnCurso[codigo]) {
+    const clave = clavePuntuacion(codigo, grupo);
+    if (materia.tipo === "solo-nombres" || puntuacionesEnCurso[clave]) {
       return;
     }
-    const pedido = armarPedido(materia);
-    setPuntuacionesEnCurso((actuales) => ({ ...actuales, [codigo]: true }));
-    const respuesta: Promise<{ probabilidades?: Probabilidades; error?: string }> = pedido
-      ? puntuar(pedido)
-      : Promise.resolve({ probabilidades: {} });
-    void respuesta.then(({ probabilidades, error }) => {
-      setPuntuacionesEnCurso((actuales) => ({ ...actuales, [codigo]: false }));
-      if (error) {
-        mostrarError(`${codigo} · ${error}`);
-      } else if (probabilidades) {
-        setEstado((actual) => aplicarPuntuacionIa(actual, codigo, probabilidades));
-      }
+    setPuntuacionesEnCurso((actuales) => ({ ...actuales, [clave]: true }));
+    const { probabilidades, error } = await puntuar({
+      ...materia,
+      docentes: docentesDelGrupo(materia.docentes, grupo)
     });
+    setPuntuacionesEnCurso((actuales) => ({ ...actuales, [clave]: false }));
+    if (error) {
+      mostrarError(`${codigo} · ${error}`);
+    } else if (probabilidades) {
+      setEstado((actual) => aplicarPuntuacionIa(actual, codigo, grupo, probabilidades));
+    }
   }
 
-  function deshacerResolucion(codigo: string) {
-    setEstado((actual) => deshacerPuntuacionIa(actual, codigo));
+  async function generarNombres(codigo: string, pedido: PedidoNombres) {
+    if (!pedido.nombresSiu.length || generacionesEnCurso[codigo]) {
+      return;
+    }
+    setGeneracionesEnCurso((actuales) => ({ ...actuales, [codigo]: true }));
+    const { nombres, error } = await pedirNombres(pedido);
+    setGeneracionesEnCurso((actuales) => ({ ...actuales, [codigo]: false }));
+    if (error) {
+      mostrarError(`${codigo} · ${error}`);
+    } else if (nombres) {
+      setEstado((actual) => aplicarNombresPropuestos(actual, codigo, nombres));
+    }
   }
 
   const materias = materiasEnRevision(estado);
   const revisadas = materiasRevisadas(estado);
   const activa = materias.find((m) => m.codigo === codigoActivo) ?? materias[0];
   const resumen = activa ? resumenMateria(estado, activa.codigo) : null;
-  const puntuable =
-    resumen?.tienePendientesIa && resumen.materia.tipo === "con-oferta" ? resumen.materia : null;
-  const estaPuntuando = activa ? puntuacionesEnCurso[activa.codigo] : false;
 
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col space-y-1 px-6 pt-8">
@@ -154,12 +144,12 @@ export function RevisionMaterias({
             <DetalleMateria
               key={resumen.materia.codigo}
               resumen={resumen}
-              estaPuntuando={estaPuntuando ?? false}
-              onResolverConIa={puntuable ? () => resolverConIa(puntuable) : undefined}
-              onDeshacerIa={
-                resumen.puedeDeshacerIa && !estaPuntuando
-                  ? () => deshacerResolucion(resumen.materia.codigo)
-                  : undefined
+              estaPuntuando={(grupo) =>
+                puntuacionesEnCurso[clavePuntuacion(resumen.materia.codigo, grupo)] ?? false
+              }
+              onPuntuar={(grupo) => void puntuarGrupo(resumen.materia, grupo)}
+              onDeshacerPuntuacion={(grupo) =>
+                setEstado((actual) => deshacerPuntuacionIa(actual, resumen.materia.codigo, grupo))
               }
               onElegir={(nombreSiu, valor) =>
                 setEstado((actual) =>
@@ -172,7 +162,7 @@ export function RevisionMaterias({
                 )
               }
               estaGenerando={generacionesEnCurso[resumen.materia.codigo] ?? false}
-              onGenerarNombres={(pedido) => generarNombres(resumen.materia.codigo, pedido)}
+              onGenerarNombres={(pedido) => void generarNombres(resumen.materia.codigo, pedido)}
               onCambiarNombre={(nombreSiu, nombre) =>
                 setEstado((actual) =>
                   editarNombre(actual, resumen.materia.codigo, nombreSiu, nombre)
@@ -193,9 +183,17 @@ export function RevisionMaterias({
   );
 }
 
+function clavePuntuacion(codigoMateria: string, grupo: GrupoDocentes) {
+  return `${codigoMateria}\n${grupo}`;
+}
+
 async function puntuar(
-  pedido: PedidoPuntuacion
+  materia: MateriaConOferta
 ): Promise<{ probabilidades?: Probabilidades; error?: string }> {
+  const pedido = armarPedido(materia);
+  if (!pedido) {
+    return { probabilidades: {} };
+  }
   try {
     const respuesta = await fetch("/api/docentes/puntuar", {
       method: "POST",

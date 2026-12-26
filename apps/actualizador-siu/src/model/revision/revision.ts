@@ -96,6 +96,8 @@ export type NombreCompletoPedido = {
   estaCompleto: boolean;
 };
 
+export type GrupoDocentes = "vinculados" | "sinVincular";
+
 export type ResumenMateria = {
   materia: MateriaEnRevision;
   resueltos: number;
@@ -110,8 +112,7 @@ export type ResumenMateria = {
   catedras: CatedraEnRevision[];
   catedrasResueltas: number;
   cambiosDeRol: CambioRol[];
-  tienePendientesIa: boolean;
-  puedeDeshacerIa: boolean;
+  puedeDeshacerIa: Readonly<Record<GrupoDocentes, boolean>>;
 };
 
 type PrevioIa = {
@@ -124,7 +125,7 @@ type RevisionMateria = {
   readonly elegidos: Readonly<Record<string, string>>;
   readonly reasignados: ReadonlySet<string>;
   readonly nombres: Readonly<Record<string, NombrePropuesto>>;
-  readonly previoIa?: PrevioIa;
+  readonly previoIa: Readonly<Partial<Record<GrupoDocentes, PrevioIa>>>;
 };
 
 export type EstadoRevision = {
@@ -187,7 +188,8 @@ export function iniciarRevision(
       materia,
       elegidos: {},
       reasignados: new Set(),
-      nombres: {}
+      nombres: {},
+      previoIa: {}
     };
   };
   for (const { docentes, ausentes, firmasCatedras, ...resto } of preparacion.materias) {
@@ -289,21 +291,43 @@ export function marcarReasignacion(
   });
 }
 
+export function docentesDelGrupo(
+  docentes: DocenteEmparejado[],
+  grupo: GrupoDocentes
+): DocenteNuevo[] {
+  return docentes.filter(
+    (d): d is DocenteNuevo =>
+      d.estado === "nuevo" && Boolean(d.anterior) === (grupo === "vinculados")
+  );
+}
+
+function reemplazarDocentes(
+  docentes: DocenteEmparejado[],
+  reemplazos: DocenteEmparejado[]
+): DocenteEmparejado[] {
+  const porNombre = new Map(reemplazos.map((d) => [d.nombreSiu, d]));
+  return docentes.map((d) => porNombre.get(d.nombreSiu) ?? d);
+}
+
 export function aplicarPuntuacionIa(
   estado: EstadoRevision,
   codigoMateria: string,
+  grupo: GrupoDocentes,
   probabilidades: Probabilidades
 ): EstadoRevision {
   return actualizarMateria(estado, codigoMateria, (actual) => {
     if (actual.materia.tipo === "solo-nombres") {
       return actual;
     }
-    const previoIa: PrevioIa = {
-      docentes: actual.materia.docentes,
-      elegidos: actual.elegidos
-    };
-    const docentes = anotarProbabilidades(actual.materia.docentes, probabilidades);
-    const preseleccionados = preseleccionar(actual.materia.codigoEnBase, docentes, actual.elegidos);
+    const delGrupo = docentesDelGrupo(actual.materia.docentes, grupo);
+    const anotados = anotarProbabilidades(delGrupo, probabilidades);
+    const registrados = actual.materia.docentes.filter((d) => d.estado === "registrado");
+    const preseleccionados = preseleccionar(
+      actual.materia.codigoEnBase,
+      [...registrados, ...anotados],
+      actual.elegidos
+    );
+    const docentes = reemplazarDocentes(actual.materia.docentes, anotados);
     const elegidos = { ...preseleccionados, ...actual.elegidos };
     const reasignados = depurarReasignaciones(
       docentes,
@@ -316,20 +340,34 @@ export function aplicarPuntuacionIa(
       materia: { ...actual.materia, docentes },
       elegidos,
       reasignados,
-      previoIa
+      previoIa: {
+        ...actual.previoIa,
+        [grupo]: { docentes: delGrupo, elegidos: actual.elegidos }
+      }
     };
   });
 }
 
 export function deshacerPuntuacionIa(
   estado: EstadoRevision,
-  codigoMateria: string
+  codigoMateria: string,
+  grupo: GrupoDocentes
 ): EstadoRevision {
   return actualizarMateria(estado, codigoMateria, (actual) => {
-    if (!actual.previoIa || actual.materia.tipo === "solo-nombres") {
+    const previo = actual.previoIa[grupo];
+    if (!previo || actual.materia.tipo === "solo-nombres") {
       return actual;
     }
-    const { docentes, elegidos } = actual.previoIa;
+    const docentes = reemplazarDocentes(actual.materia.docentes, previo.docentes);
+    const elegidos = { ...actual.elegidos };
+    for (const { nombreSiu } of previo.docentes) {
+      const elegido = previo.elegidos[nombreSiu];
+      if (elegido) {
+        elegidos[nombreSiu] = elegido;
+      } else {
+        delete elegidos[nombreSiu];
+      }
+    }
     const reasignados = depurarReasignaciones(
       docentes,
       actual.elegidos,
@@ -341,7 +379,7 @@ export function deshacerPuntuacionIa(
       materia: { ...actual.materia, docentes },
       elegidos,
       reasignados,
-      previoIa: undefined
+      previoIa: { ...actual.previoIa, [grupo]: undefined }
     };
   });
 }
@@ -481,8 +519,10 @@ export function resumenMateria(
     catedras,
     catedrasResueltas: catedras.filter((c) => c.estaResuelta).length,
     cambiosDeRol: cambiosDeRol(docentes),
-    tienePendientesIa: pendientes.length > 0,
-    puedeDeshacerIa: previoIa !== undefined
+    puedeDeshacerIa: {
+      vinculados: previoIa.vinculados !== undefined,
+      sinVincular: previoIa.sinVincular !== undefined
+    }
   };
 }
 

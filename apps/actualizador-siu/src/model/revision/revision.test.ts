@@ -319,7 +319,7 @@ describe("puntuación con IA y deshacer", () => {
       [clavePar("RUIZ JUAN", d1.codigo)]: 0.9
     };
 
-    const conIa = aplicarPuntuacionIa(estadoCon(docentes), "CB001", respuestas);
+    const conIa = aplicarPuntuacionIa(estadoCon(docentes), "CB001", "sinVincular", respuestas);
     const resumen = resumenMateria(conIa, "CB001")!;
 
     expect(resumen.sinVincular.map((p) => [p.docente.nombreSiu, p.elegido])).toEqual([
@@ -335,7 +335,7 @@ describe("puntuación con IA y deshacer", () => {
     ]);
     expect(resumen.sinVincular[0]?.docente.probabilidadNuevo).toBeCloseTo(0.2);
 
-    const baja = aplicarPuntuacionIa(estadoCon(docentes), "CB001", {
+    const baja = aplicarPuntuacionIa(estadoCon(docentes), "CB001", "sinVincular", {
       ...respuestas,
       [clavePar("RUIZ JUAN", d1.codigo)]: 0.2
     });
@@ -352,7 +352,7 @@ describe("puntuación con IA y deshacer", () => {
       {},
       { [clavePar("RUIZ MARIA", d1.codigo)]: 1.5, [clavePar("RUIZ MARIA", d2.codigo)]: null }
     ]) {
-      const conIa = aplicarPuntuacionIa(estadoCon(docentes), "CB001", parcial);
+      const conIa = aplicarPuntuacionIa(estadoCon(docentes), "CB001", "sinVincular", parcial);
       const resumen = resumenMateria(conIa, "CB001")!;
       expect(resumen.sinVincular.every((p) => p.elegido === "")).toBe(true);
       expect(resumen.sinVincular[0]?.docente.probabilidadNuevo).toBeUndefined();
@@ -366,7 +366,7 @@ describe("puntuación con IA y deshacer", () => {
       nuevo("PEREZ ANA", [])
     ];
     let estado = elegirDocente(estadoCon(docentes), "CB001", "RUIZ MARIA", d1.codigo);
-    estado = aplicarPuntuacionIa(estado, "CB001", {
+    estado = aplicarPuntuacionIa(estado, "CB001", "sinVincular", {
       [clavePar("RUIZ MARIA", d1.codigo)]: 0.8,
       [clavePar("RUIZ MARIA", d2.codigo)]: 0.7,
       [clavePar("RUIZ JUAN", d1.codigo)]: 0.9
@@ -390,6 +390,7 @@ describe("puntuación con IA y deshacer", () => {
         ])
       ]),
       "CB001",
+      "sinVincular",
       {
         [clavePar("RUIZ MARIA", bajo.codigo)]: 0.8,
         [clavePar("RUIZ MARIA", alto.codigo)]: 0.8
@@ -407,6 +408,7 @@ describe("puntuación con IA y deshacer", () => {
         ])
       ]),
       "CB001",
+      "sinVincular",
       {
         [clavePar("RUIZ MARIA", equivalencia.codigo)]: 0.8,
         [clavePar("RUIZ MARIA", propio.codigo)]: 0.8
@@ -424,7 +426,7 @@ describe("puntuación con IA y deshacer", () => {
     estado = elegirDocente(estado, "CB001", "RUIZ MARIA", d1.codigo);
     estado = marcarReasignacion(estado, "CB001", "RUIZ MARIA", true);
 
-    estado = aplicarPuntuacionIa(estado, "CB001", {
+    estado = aplicarPuntuacionIa(estado, "CB001", "vinculados", {
       [clavePar("RUIZ MARIA", anterior.codigo)]: 0.1,
       [clavePar("RUIZ MARIA", d1.codigo)]: 0.9,
       [clavePar("RUIZ JUAN", anterior.codigo)]: 0.1,
@@ -432,18 +434,69 @@ describe("puntuación con IA y deshacer", () => {
     });
     estado = marcarReasignacion(estado, "CB001", "RUIZ JUAN", true);
 
-    expect(resumenMateria(estado, "CB001")?.puedeDeshacerIa).toBe(true);
+    expect(resumenMateria(estado, "CB001")?.puedeDeshacerIa.vinculados).toBe(true);
     expect(resumenMateria(estado, "CB001")?.vinculados[1]?.transferencia?.reasignar).toBe(true);
 
-    estado = deshacerPuntuacionIa(estado, "CB001");
+    estado = deshacerPuntuacionIa(estado, "CB001", "vinculados");
     const resumen = resumenMateria(estado, "CB001")!;
 
-    expect(resumen.puedeDeshacerIa).toBe(false);
+    expect(resumen.puedeDeshacerIa.vinculados).toBe(false);
     expect(resumen.vinculados[0]?.elegido).toBe(d1.codigo);
     expect(resumen.vinculados[0]?.transferencia?.reasignar).toBe(true);
     expect(resumen.vinculados[1]?.elegido).toBe("");
     expect(resumen.vinculados[1]?.transferencia).toBeNull();
     expect(resumen.vinculados[0]?.docente.probabilidadNuevo).toBeUndefined();
+  });
+
+  it("al deshacer los vínculos conserva los nombres ya generados", () => {
+    let estado = aplicarPuntuacionIa(
+      estadoCon([nuevo("PEREZ ANA", [])]),
+      "CB001",
+      "sinVincular",
+      {}
+    );
+    expect(resumenMateria(estado, "CB001")?.sinVincularElegidos).toBe(1);
+    const propuesto = { nombre: perez, confianza: 1, motivos: [] };
+    estado = aplicarNombresPropuestos(estado, "CB001", { "PEREZ ANA": propuesto });
+
+    estado = deshacerPuntuacionIa(estado, "CB001", "sinVincular");
+    expect(resumenMateria(estado, "CB001")?.sinVincularElegidos).toBe(0);
+
+    estado = elegirDocente(estado, "CB001", "PEREZ ANA", DOCENTE_NUEVO);
+    expect(resumenMateria(estado, "CB001")?.nombresCompletos[0]?.propuesto).toEqual(propuesto);
+  });
+
+  it("puntúa y deshace cada grupo por separado, sin repetir un docente ya elegido en el otro", () => {
+    const docentes = [
+      nuevo("RUIZ MARIA", [candidato(anterior), candidato(d1)], anterior),
+      nuevo("RUIZ JUAN", [candidato(d1), candidato(d2)])
+    ];
+    const elegidos = (estado: ReturnType<typeof estadoCon>) => {
+      const { vinculados, sinVincular } = resumenMateria(estado, "CB001")!;
+      return [vinculados[0]?.elegido, sinVincular[0]?.elegido];
+    };
+
+    const revisada = aplicarPuntuacionIa(estadoCon(docentes), "CB001", "vinculados", {
+      [clavePar("RUIZ MARIA", anterior.codigo)]: 0.1,
+      [clavePar("RUIZ MARIA", d1.codigo)]: 0.9
+    });
+    expect(elegidos(revisada)).toEqual([d1.codigo, ""]);
+
+    const vinculada = aplicarPuntuacionIa(revisada, "CB001", "sinVincular", {
+      [clavePar("RUIZ JUAN", d1.codigo)]: 0.9,
+      [clavePar("RUIZ JUAN", d2.codigo)]: 0.8
+    });
+    expect(elegidos(vinculada)).toEqual([d1.codigo, d2.codigo]);
+    expect(
+      resumenMateria(vinculada, "CB001")?.vinculados[0]?.docente.candidatos[1]?.probabilidad
+    ).toBe(0.9);
+
+    const sinRevisar = deshacerPuntuacionIa(vinculada, "CB001", "vinculados");
+    expect(elegidos(sinRevisar)).toEqual(["", d2.codigo]);
+    expect(resumenMateria(sinRevisar, "CB001")?.puedeDeshacerIa).toEqual({
+      vinculados: false,
+      sinVincular: true
+    });
   });
 });
 
@@ -865,8 +918,7 @@ describe("nombres completos", () => {
     expect(materiasEnRevision(estado).map((m) => m.codigo)).toEqual(["TA001", "TA000"]);
     expect(resumenMateria(estado, "TA000")).toMatchObject({
       resueltos: 0,
-      totalDocentes: 1,
-      tienePendientesIa: false
+      totalDocentes: 1
     });
     expect([...materiasRevisadas(estado)]).toEqual(["TA001"]);
 

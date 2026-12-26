@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { AlertTriangle, Ruler, SpellCheck } from "@withicons/react/duo";
 import { Check, ChevronRight, Sparkles } from "@withicons/react/line";
 import { Fragment } from "react";
-import { TextoAlternado } from "@/ui/shared/texto-alternado";
 import { porcentaje } from "./selector-docente";
 
 const CLASES_INPUT = "py-0.5 outline-none placeholder:text-stone-400";
@@ -44,33 +43,6 @@ const MOTIVOS: Record<
     indicador: () => <SpellCheck size={16} aria-hidden="true" className="shrink-0 text-amber-500" />
   }
 };
-
-export function BotonGenerarNombres({
-  estaGenerando,
-  esCompleto,
-  onGenerar
-}: {
-  estaGenerando: boolean;
-  esCompleto: boolean;
-  onGenerar: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className="boton-ia boton-secundario w-40 justify-center disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400 disabled:[--relieve:var(--color-stone-300)]"
-      aria-busy={estaGenerando}
-      disabled={estaGenerando || esCompleto}
-      onClick={onGenerar}
-    >
-      <Sparkles size={16} aria-hidden="true" className="shrink-0 text-fiuba" />
-      <TextoAlternado
-        esAlternativo={estaGenerando}
-        texto="Generar con IA"
-        alternativo="Generando…"
-      />
-    </button>
-  );
-}
 
 export function NombresCompletos({
   nombres,

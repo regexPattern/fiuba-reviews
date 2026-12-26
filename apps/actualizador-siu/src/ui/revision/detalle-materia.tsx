@@ -4,11 +4,12 @@ import type { PedidoNombres } from "@/model/revision/nombres-generados";
 import type {
   CatedraEnRevision,
   DocentePendiente,
+  GrupoDocentes,
   IntegranteCatedra,
   MateriaConOferta,
   ResumenMateria
 } from "@/model/revision/revision";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import {
   AlertTriangle as AlertTriangleDuo,
@@ -23,16 +24,15 @@ import {
   ChevronRight,
   Close,
   Plus,
-  Sparkles,
   Undo
 } from "@withicons/react/line";
 import { formatearCuatrimestre, type Resolucion } from "@/model/ofertas";
 import { armarPedidoNombres } from "@/model/revision/revision";
 import { ICONOS_RESOLUCION } from "@/ui/shared/iconos-resolucion";
 import { Progreso } from "@/ui/shared/progreso";
-import { TextoAlternado } from "@/ui/shared/texto-alternado";
+import { BotonIa } from "./boton-ia";
 import { ContextoDocentes } from "./contexto-docentes";
-import { BotonGenerarNombres, NombresCompletos } from "./nombres-completos";
+import { NombresCompletos } from "./nombres-completos";
 import { describirTransferencia, ReasignarDocente } from "./reasignar-docente";
 import { SelectorDocente } from "./selector-docente";
 
@@ -59,8 +59,8 @@ function describirComision(nombre: string) {
 export function DetalleMateria({
   resumen,
   estaPuntuando,
-  onResolverConIa,
-  onDeshacerIa,
+  onPuntuar,
+  onDeshacerPuntuacion,
   onElegir,
   onReasignar,
   estaGenerando,
@@ -69,9 +69,9 @@ export function DetalleMateria({
   onConfirmarNombre
 }: {
   resumen: ResumenMateria;
-  estaPuntuando: boolean;
-  onResolverConIa: (() => void) | undefined;
-  onDeshacerIa: (() => void) | undefined;
+  estaPuntuando: (grupo: GrupoDocentes) => boolean;
+  onPuntuar: (grupo: GrupoDocentes) => void;
+  onDeshacerPuntuacion: (grupo: GrupoDocentes) => void;
   onElegir: (nombreSiu: string, valor: string) => void;
   onReasignar: (nombreSiu: string, esReasignado: boolean) => void;
   estaGenerando: boolean;
@@ -80,48 +80,14 @@ export function DetalleMateria({
   onConfirmarNombre: (nombreSiu: string) => void;
 }) {
   const { materia, nombresCompletos } = resumen;
-  const pedido = armarPedidoNombres(nombresCompletos);
+  const pedidoNombres = armarPedidoNombres(nombresCompletos);
   return (
     <div className="relative -mt-5 -ml-1 min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain pr-5 pb-8 pl-1 md:-ml-6 md:pl-6">
       <header className="sticky top-0 z-10 -mr-5 -ml-1 space-y-3 border-b border-stone-200 bg-linear-to-b from-white to-white/75 pt-5 pr-5 pb-4 pl-1 backdrop-blur-xl md:-ml-6 md:pl-6">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="flex min-w-0 flex-1 items-baseline gap-3 text-2xl/8 font-medium tracking-tight text-stone-900">
-            <span className="shrink-0 font-mono font-normal text-stone-500">{materia.codigo}</span>
-            <span className="min-w-0">{materia.nombre}</span>
-          </h2>
-          {onResolverConIa && (
-            <span className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                className="group boton-secundario self-stretch disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400"
-                disabled={!onDeshacerIa}
-                onClick={onDeshacerIa}
-                title="Deshacer la última resolución con IA"
-                aria-label="Deshacer la última resolución con IA"
-              >
-                <Undo
-                  size={16}
-                  aria-hidden="true"
-                  className="shrink-0 text-stone-500 group-disabled:text-stone-400"
-                />
-              </button>
-              <button
-                type="button"
-                className="boton-ia boton-secundario w-40 justify-center"
-                aria-busy={estaPuntuando}
-                disabled={estaPuntuando}
-                onClick={onResolverConIa}
-              >
-                <Sparkles size={16} aria-hidden="true" className="shrink-0 text-fiuba" />
-                <TextoAlternado
-                  esAlternativo={estaPuntuando}
-                  texto="Resolver con IA"
-                  alternativo="Resolviendo…"
-                />
-              </button>
-            </span>
-          )}
-        </div>
+        <h2 className="flex items-baseline gap-3 text-2xl/8 font-medium tracking-tight text-stone-900">
+          <span className="shrink-0 font-mono font-normal text-stone-500">{materia.codigo}</span>
+          <span className="min-w-0">{materia.nombre}</span>
+        </h2>
         {materia.tipo === "solo-nombres" ? (
           <p className="flex items-start gap-2 rounded-md border-[1.5px] border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
             <AlertTriangle size={18} aria-hidden="true" className="mt-px shrink-0" />
@@ -165,6 +131,19 @@ export function DetalleMateria({
             contador={
               <Progreso resueltos={resumen.vinculadosElegidos} total={resumen.vinculados.length} />
             }
+            accion={
+              <AccionesPuntuacion
+                texto="Revisar con IA"
+                textoEnCurso="Revisando…"
+                title="Revisar los vínculos sin elegir"
+                titleDeshacer="Deshacer la última revisión de vínculos con IA"
+                estaEnCurso={estaPuntuando("vinculados")}
+                estaCompleto={resumen.vinculadosElegidos === resumen.vinculados.length}
+                puedeDeshacer={resumen.puedeDeshacerIa.vinculados}
+                onPuntuar={() => onPuntuar("vinculados")}
+                onDeshacer={() => onDeshacerPuntuacion("vinculados")}
+              />
+            }
           >
             <ListaDocentesNuevos
               docentes={resumen.vinculados}
@@ -182,6 +161,19 @@ export function DetalleMateria({
               <Progreso
                 resueltos={resumen.sinVincularElegidos}
                 total={resumen.sinVincular.length}
+              />
+            }
+            accion={
+              <AccionesPuntuacion
+                texto="Vincular con IA"
+                textoEnCurso="Vinculando…"
+                title="Vincular a los docentes sin elegir"
+                titleDeshacer="Deshacer la última vinculación con IA"
+                estaEnCurso={estaPuntuando("sinVincular")}
+                estaCompleto={resumen.sinVincularElegidos === resumen.sinVincular.length}
+                puedeDeshacer={resumen.puedeDeshacerIa.sinVincular}
+                onPuntuar={() => onPuntuar("sinVincular")}
+                onDeshacer={() => onDeshacerPuntuacion("sinVincular")}
               />
             }
           >
@@ -204,10 +196,13 @@ export function DetalleMateria({
               />
             }
             accion={
-              <BotonGenerarNombres
-                estaGenerando={estaGenerando}
-                esCompleto={pedido.nombresSiu.length === 0}
-                onGenerar={() => onGenerarNombres(pedido)}
+              <BotonIa
+                texto="Generar con IA"
+                textoEnCurso="Generando…"
+                title="Generar los nombres completos que faltan"
+                estaEnCurso={estaGenerando}
+                estaCompleto={pedidoNombres.nombresSiu.length === 0}
+                onClick={() => onGenerarNombres(pedidoNombres)}
               />
             }
           >
@@ -263,6 +258,39 @@ function EtiquetasOferta({ materia }: { materia: MateriaConOferta }) {
         {materia.carreras.length === 1 && <span>{materia.carreras[0]}</span>}
       </span>
     </p>
+  );
+}
+
+function AccionesPuntuacion({
+  titleDeshacer,
+  puedeDeshacer,
+  onPuntuar,
+  onDeshacer,
+  ...boton
+}: Omit<ComponentProps<typeof BotonIa>, "onClick"> & {
+  titleDeshacer: string;
+  puedeDeshacer: boolean;
+  onPuntuar: () => void;
+  onDeshacer: () => void;
+}) {
+  return (
+    <span className="flex shrink-0 items-center gap-2">
+      <button
+        type="button"
+        className="group boton-secundario self-stretch disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400"
+        disabled={!puedeDeshacer || boton.estaEnCurso}
+        onClick={onDeshacer}
+        title={titleDeshacer}
+        aria-label={titleDeshacer}
+      >
+        <Undo
+          size={16}
+          aria-hidden="true"
+          className="shrink-0 text-stone-500 group-disabled:text-stone-400"
+        />
+      </button>
+      <BotonIa {...boton} onClick={onPuntuar} />
+    </span>
   );
 }
 
