@@ -1,0 +1,163 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "af1ded7b-6db4-40b3-91e9-b64332863fb1",
+  "prevIds": ["06dae37f-3306-4354-b4b1-610d9c507a85"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "decision_grafias"],
+      "writes": [
+        "s|tbl|public.decision_grafias",
+        "n|tbl|public.decision_grafias",
+        "e|tbl|public.decision_grafias",
+        "n|rel|public.decision_grafias",
+        "n|type|public.decision_grafias",
+        "n|rel|public.decision_grafias_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "decision_grafias"],
+      "writes": [
+        "s|fk|public.decision_grafias.decision_grafias_codigo_materia_fkey",
+        "n|fk|public.decision_grafias.decision_grafias_codigo_materia_fkey",
+        "e|fk|public.decision_grafias.decision_grafias_codigo_materia_fkey",
+        "n|con|public.decision_grafias.decision_grafias_codigo_materia_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.decision_grafias",
+        "n|sch|public",
+        "n|tbl|public.materia",
+        "n|sch|public",
+        "n|col|public.decision_grafias.codigo_materia",
+        "n|col|public.materia.codigo",
+        "e|uniqueness|public.materia.codigo"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "decision_grafias",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decision_grafias",
+        "name": "codigo_materia",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decision_grafias",
+        "name": "grafia_a",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decision_grafias",
+        "name": "grafia_b",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decision_grafias",
+        "name": "conservada",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decision_grafias",
+        "name": "decision_grafias_codigo_materia_fkey",
+        "nameExplicit": true,
+        "columns": ["codigo_materia"],
+        "schemaTo": "public",
+        "tableTo": "materia",
+        "columnsTo": ["codigo"],
+        "onUpdate": "CASCADE",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decision_grafias",
+        "name": "decision_grafias_pkey",
+        "columns": ["codigo_materia", "grafia_a", "grafia_b"],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decision_grafias",
+        "name": "decision_grafias_orden_check",
+        "value": "((grafia_a COLLATE \"C\") < (grafia_b COLLATE \"C\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decision_grafias",
+        "name": "decision_grafias_conservada_check",
+        "value": "(conservada = ANY (ARRAY[grafia_a, grafia_b]))",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
