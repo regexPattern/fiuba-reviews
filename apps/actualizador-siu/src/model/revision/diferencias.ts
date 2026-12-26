@@ -16,7 +16,6 @@ export type ParteComparada = {
   horarios: Comparado[];
 };
 
-/** Lo que distingue a un aporte de los otros envíos de la misma carrera. */
 export type AporteComparado = { partes: ParteComparada[]; faltantes: string[] };
 
 export type Segmento = { texto: string; esDiferencia: boolean };
@@ -76,7 +75,6 @@ export function compararAportes(aportes: AporteCarrera[]): AporteComparado[] {
   }));
 }
 
-/** Separa las letras que distinguen a dos nombres casi iguales. */
 export function compararGrafias(a: string, b: string): [Segmento[], Segmento[]] {
   const letrasA = [...a.trim().replace(/\s+/g, " ")];
   const letrasB = [...b.trim().replace(/\s+/g, " ")];

@@ -22,9 +22,8 @@ export async function conDuracionMinima<T>(promesa: Promise<T>, ms = MIN_DURACIO
 }
 
 /**
- * Indica si el error viene del servidor. Los errores de Server Components llegan con `digest`, un
- * hash que genera Next para no mandarle al navegador el mensaje real del error. Con ese hash se lo
- * encuentra en los logs del servidor.
+ * En producción, Next oculta el mensaje de error de los Server Components. El `digest` permite
+ * encontrar el error en los logs del servidor.
  */
 export function esErrorDelServidor(error: unknown) {
   return error instanceof Error && "digest" in error;

@@ -108,7 +108,6 @@ export function buscarGrafiasDudosas(
   return [...dudosas.values()];
 }
 
-/** Iguales salvo por una letra de más, de menos, cambiada o permutada en una sola palabra. */
 export function sonGrafiasParecidas(a: string, b: string) {
   const palabrasA = normalizarNombre(a).split(" ");
   const palabrasB = normalizarNombre(b).split(" ");

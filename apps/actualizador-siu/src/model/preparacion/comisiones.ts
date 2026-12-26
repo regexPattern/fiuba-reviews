@@ -23,7 +23,6 @@ export function claveComision(nombre: string) {
     .replace(/^CURSO ?: ?/, "CURSO ");
 }
 
-/** El número con su sufijo y sin ceros a la izquierda: «8A» para «CURSO: 08A - PEREZ». */
 export function numeroDeCurso(nombre: string) {
   return claveComision(nombre).match(/\b0*(\d+[A-Z]?)\b/)?.[1];
 }

@@ -55,7 +55,6 @@ export function deducirCatedras(
   };
 }
 
-/** Los docentes que pueden formar parte de una cátedra según cualquiera de los aportes. */
 export function docentesPublicados(aportes: AporteCarrera[]): Docente[] {
   return aportes.flatMap(({ carrera, comisiones }) =>
     comisiones.filter(esDeCursada).flatMap((c) => leerVersion(carrera, c).docentes)
@@ -64,7 +63,6 @@ export function docentesPublicados(aportes: AporteCarrera[]): Docente[] {
 
 type Representante = (nombre: string) => string;
 
-/** Lo que una carrera publicó de una comisión, sin lo que no cuenta para formar cátedras. */
 export function leerVersion(carrera: string, comision: Comision): VersionComision {
   const subcomisiones = comision.subcomisiones
     .filter(esDeCursada)

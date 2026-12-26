@@ -10,7 +10,6 @@ import type {
 
 export type Cuatrimestre = { numero: 1 | 2; anio: number };
 
-/** Lo que publica una oferta de una carrera sobre una materia, sin interpretar. */
 export type AporteCarrera = {
   carrera: string;
   comisiones: Comision[];
@@ -58,7 +57,6 @@ export type Resolucion = "unica" | "iguales" | "union" | "conflicto";
 
 export type ErrorLectura = { carrera: string; comision: string; subcomision?: string };
 
-/** Todo lo que se deduce de los aportes de una materia una vez tomadas las decisiones. */
 export type Deduccion = {
   catedras: Catedra[];
   comisiones: ComisionUnificada[];

@@ -1,7 +1,6 @@
 import type { Comparado } from "@/model/revision/diferencias";
 import { Fragment } from "react";
 
-/** Destaca lo que no publican las demás versiones. */
 export function Comparados({ valores, vacio }: { valores: Comparado[]; vacio: string }) {
   if (valores.length === 0) {
     return <span className="text-stone-500">{vacio}</span>;

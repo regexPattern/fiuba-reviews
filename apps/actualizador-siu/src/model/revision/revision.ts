@@ -97,7 +97,6 @@ export type CatedraEnRevision = {
   comisionesConDiferencias: ComisionUnificada[];
 };
 
-/** Los envíos de una misma carrera que publican la materia con diferencias. */
 export type EleccionAporte = {
   carrera: string;
   opciones: AporteComparado[];
@@ -130,7 +129,6 @@ export type ResumenMateria = {
   puedeDeshacerIa: Readonly<Record<GrupoDocentes, boolean>>;
   grafias: GrafiasEnRevision[];
   eleccionesAporte: EleccionAporte[];
-  /** Nombres de las cátedras activas que dejarían de serlo, o `null` si todavía no se sabe. */
   catedrasPorDesactivar: string[] | null;
 };
 
@@ -284,7 +282,6 @@ function decidir(
   });
 }
 
-/** Con `conservada` en `null`, las dos grafías son de personas distintas. */
 export function decidirGrafias(
   estado: EstadoRevision,
   codigoMateria: string,
@@ -717,7 +714,6 @@ function preseleccionar(
   return preseleccionados;
 }
 
-/** Descarta lo elegido para quienes ya no están o para docentes que ya no se pueden elegir. */
 function elegidosVigentes(
   docentes: DocenteEmparejado[],
   elegidos: Readonly<Record<string, string>>

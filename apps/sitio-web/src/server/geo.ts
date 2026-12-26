@@ -8,12 +8,8 @@ export const MENSAJE_ERROR_PAIS = "Por ahora solo se puede participar desde Arge
 
 const log = logger.child({ scope: "geo" });
 
-/**
- * Indica si el cliente se conecta desde Argentina, según la geolocalización de su IP que hace
- * Vercel. Si no se conoce el país se lo rechaza, salvo en desarrollo, donde Vercel no agrega el
- * header.
- */
 export async function esPaisPermitido(): Promise<boolean> {
+  // En desarrollo Vercel no agrega el header de país.
   if (process.env.NODE_ENV === "development") {
     return true;
   }

@@ -34,7 +34,6 @@ function crearSalidaJson() {
 function crearSalidaLegible() {
   return pretty({
     translateTime: "SYS:HH:MM:ss",
-    /* Los demás campos van en la línea del mensaje; `err` se imprime entero, como llega. */
     include: "level,time,msg,err",
     customPrettifiers: {
       level: (_nivel, _key, _log, { label, labelColorized }) =>

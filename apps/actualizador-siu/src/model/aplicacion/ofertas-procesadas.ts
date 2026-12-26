@@ -23,7 +23,6 @@ export type OfertaProcesada = {
   materias: Materia[];
 };
 
-/** Lo que hay en la base sobre una materia después de aplicar la revisión. */
 export type MateriaAplicada = {
   ultimaActualizacion: Cuatrimestre | null;
   vinculados: DocenteRegistrado[];

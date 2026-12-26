@@ -17,7 +17,6 @@ import { revalidarOfertasSitio } from "./revalidacion";
 
 const log = logger.child({ scope: "ofertas procesadas" });
 
-/** Devuelve solo las ofertas que no estaban registradas. */
 export async function registrarOfertasProcesadas(tx: Transaccion) {
   const envios = await leerOfertasRecibidas(tx);
   const codigos = [

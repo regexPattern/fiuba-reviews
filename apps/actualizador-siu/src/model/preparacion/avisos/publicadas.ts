@@ -3,7 +3,6 @@ import type { ComisionCitada } from "@/model/preparacion/avisos";
 import { normalizarNombre } from "@/model/nombres";
 import { claveComision } from "@/model/preparacion/comisiones";
 
-/** Una comisión con todas las versiones de las carreras que la publican bajo el mismo nombre. */
 export type ComisionPublicada = { clave: string; nombre: string; versiones: VersionComision[] };
 
 export function agruparPublicadas(versiones: VersionComision[]): ComisionPublicada[] {

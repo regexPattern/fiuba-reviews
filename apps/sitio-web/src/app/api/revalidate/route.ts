@@ -4,17 +4,6 @@ import { z } from "zod";
 import { env } from "@/env";
 import { tags } from "@/server/cache";
 
-/**
- * Invalida el caché después de una actualización de datos. Se pueden mandar varios campos a la
- * vez, porque un mismo cambio puede afectar a más de uno.
- *
- *  - `planes`: cambiaron las materias vigentes o sus equivalencias.
- *  - `materias`: cambió la info o el listado de cátedras (incluidas sus calificaciones) de estas
- *    materias.
- *  - `catedras`: cambiaron los docentes, calificaciones o comentarios de estas cátedras.
- *  - `ofertas`: se procesaron ofertas de comisiones (estado por carrera en `/planes`).
- *  - `tags`: tags arbitrarios, para invalidaciones manuales.
- */
 const SchemaRevalidacion = z.object({
   planes: z.boolean().default(false),
   ofertas: z.boolean().default(false),

@@ -34,7 +34,6 @@ export async function getOfertasRecibidas(conexion: Transaccion) {
   }));
 }
 
-/** Devuelve `false` si la oferta ya estaba registrada, que se conserva como está. */
 export async function registrarOfertaProcesada(
   { codigoCarrera, cuatrimestre, materias }: OfertaProcesada,
   conexion: Transaccion

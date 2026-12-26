@@ -30,7 +30,6 @@ import { deducirCatedras, leerVersion, type DecisionesMateria } from "./deduccio
 
 const log = logger.child({ scope: "preparacion" });
 
-// oxfmt-ignore
 const CODIGOS_MATERIAS_EXCLUIDAS = new Set([
   "TA018", // Tesis de Ingeniería Industrial
   "TA019", // Trabajo Profesional de Ingeniería Industrial
@@ -42,10 +41,9 @@ const CODIGOS_MATERIAS_EXCLUIDAS = new Set([
   "TA170", // Trabajo Profesional de Ingeniería Química
   "TA207", // Trabajo Profesional de Ingeniería Mecánica
   "TA208", // Tesis de Ingeniería Mecánica
-  "TC002"  // Legislación y Ejercicio Profesional
+  "TC002" // Legislación y Ejercicio Profesional
 ]);
 
-/** Una oferta leída de un envío, con la carrera tal como está registrada en la base. */
 export type OfertaRecibida = Oferta & { codigoCarrera: number };
 
 type OfertaCuatrimestral = OfertaRecibida & { cuatrimestre: Cuatrimestre };
@@ -95,7 +93,6 @@ export type Preparacion = {
     docentes: number;
   };
   sincronizacionCodigos: SincronizacionCodigos;
-  /** Las carreras de las ofertas que no tienen un plan vigente al que asociar materias nuevas. */
   carrerasSinPlan: string[];
   materias: MateriaPreparada[];
   soloNombres: MateriaSoloNombres[];

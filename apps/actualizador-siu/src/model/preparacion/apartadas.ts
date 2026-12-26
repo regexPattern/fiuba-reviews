@@ -1,10 +1,6 @@
 import type { MateriaDeducida } from "./preparacion";
 import { compararCuatrimestres, type Cuatrimestre } from "@/model/ofertas";
 
-/**
- * Por qué una materia queda fuera de la aplicación: no se pudieron leer todos sus docentes, no
- * quedó ninguna cátedra utilizable o ya se aplicó una oferta posterior.
- */
 export type MotivoApartada = "error-lectura" | "sin-catedras" | "oferta-anterior";
 
 export function motivoApartada(

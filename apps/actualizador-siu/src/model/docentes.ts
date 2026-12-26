@@ -118,7 +118,6 @@ export function emparejarDocentes(
   );
 }
 
-/** Las grafías de una misma persona que ya están vinculadas a docentes distintos. */
 export type VinculosEnConflicto = { nombreSiu: string; docente: DocenteRegistrado }[];
 
 /**

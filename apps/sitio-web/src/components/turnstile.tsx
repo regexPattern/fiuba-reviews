@@ -7,7 +7,6 @@ import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 
 export type TurnstileHandle = {
   obtenerToken(): Promise<string>;
-  /** Descarta el token actual y genera otro. Hay que llamarlo después de cada envío. */
   reset(): void;
 };
 
