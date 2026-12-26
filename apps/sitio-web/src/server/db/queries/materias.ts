@@ -1,5 +1,5 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { tags } from "@/server/cache";
 import { db, schema } from "@/server/db";
@@ -60,4 +60,14 @@ export async function getMateria(codigo: string) {
   const { cuatrimestreNumero: numero, cuatrimestreAnio: anio, ...resto } = materia;
 
   return { ...resto, cuatrimestre: numero !== null && anio !== null ? { numero, anio } : null };
+}
+
+/** No se cachea porque la sincronización de códigos puede cambiarlos sin invalidar el caché. */
+export async function getMateriasPlanVigente(codigoCarrera: number) {
+  return db
+    .select({ codigo: schema.materia.codigo, nombre: schema.materia.nombre })
+    .from(schema.plan)
+    .innerJoin(schema.planMateria, eq(schema.planMateria.codigoPlan, schema.plan.codigo))
+    .innerJoin(schema.materia, eq(schema.materia.codigo, schema.planMateria.codigoMateria))
+    .where(and(eq(schema.plan.codigoCarrera, codigoCarrera), eq(schema.plan.vigente, true)));
 }

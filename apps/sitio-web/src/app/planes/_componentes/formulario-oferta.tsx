@@ -139,6 +139,7 @@ export function FormularioOferta({ ofertas }: { ofertas: OfertaCarrera[] }) {
 
   const validacion = useMemo(() => validarOferta(contenido, ofertas), [contenido, ofertas]);
   const respuesta = editado ? INICIAL : resultado;
+  const porConfirmar = respuesta.estado === "advertencia";
 
   return (
     <form action={formAction} className="space-y-3">
@@ -176,12 +177,18 @@ export function FormularioOferta({ ofertas }: { ofertas: OfertaCarrera[] }) {
         />
       </label>
 
+      {porConfirmar && <input type="hidden" name="confirmada" value="si" />}
+
       <Turnstile ref={turnstileRef} accion="oferta" />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div aria-live="polite" className="min-w-0 flex-1 sm:pt-[5.5px]">
           {respuesta.estado === "error" ? (
             <Estado variante="error">{respuesta.mensaje}</Estado>
+          ) : porConfirmar ? (
+            <Estado variante="aviso">
+              {respuesta.mensaje} Si está bien, podés enviarla igual.
+            </Estado>
           ) : (
             <Estado variante={validacion.variante}>{validacion.mensaje}</Estado>
           )}
@@ -192,7 +199,7 @@ export function FormularioOferta({ ofertas }: { ofertas: OfertaCarrera[] }) {
           className="boton-primario self-end disabled:pointer-events-none disabled:bg-stone-100 disabled:text-stone-400 disabled:[--relieve:var(--color-stone-300)] sm:self-start"
         >
           {enviando ? <SpinnerCarga /> : <Send size={16} aria-hidden="true" className="shrink-0" />}
-          {enviando ? "Enviando…" : "Enviar oferta"}
+          {enviando ? "Enviando…" : porConfirmar ? "Enviar igual" : "Enviar oferta"}
         </button>
       </div>
     </form>

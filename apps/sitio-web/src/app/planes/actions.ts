@@ -1,12 +1,20 @@
 "use server";
 
+import type { Materia } from "@fiuba-reviews/parser-siu";
 import { and, eq, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { type Cuatrimestre, formatearCuatrimestre } from "@/lib/cuatrimestres";
-import { buscarCarrera, leerMetadataOferta } from "@/lib/ofertas";
+import {
+  buscarCarrera,
+  buscarOfertaIdentica,
+  leerMetadataOferta,
+  tieneMateriasDelPlan
+} from "@/lib/ofertas";
 import { MENSAJE_ERROR_TURNSTILE } from "@/lib/turnstile";
 import { tags } from "@/server/cache";
 import { db, schema } from "@/server/db";
+import { getMateriasPlanVigente } from "@/server/db/queries/materias";
+import { getOfertasRecibidasOtrasCarreras } from "@/server/db/queries/ofertas";
 import { MENSAJE_ERROR_PAIS, esPaisPermitido } from "@/server/geo";
 import { logger } from "@/server/logger";
 import { esTokenTurnstileValido } from "@/server/turnstile";
@@ -14,6 +22,7 @@ import { esTokenTurnstileValido } from "@/server/turnstile";
 export type ResultadoOferta =
   | { estado: "inicial" }
   | { estado: "enviada"; carrera: string; cuatrimestre: Cuatrimestre }
+  | { estado: "advertencia"; mensaje: string }
   | { estado: "error"; mensaje: string };
 
 const MAX_CARACTERES_OFERTA = 200_000;
@@ -44,7 +53,7 @@ export async function enviarOferta(
     return { estado: "error", mensaje: lectura.error };
   }
 
-  const { metadata } = lectura;
+  const { metadata, materias } = lectura;
 
   const carrera = buscarCarrera(await db.select().from(schema.carrera), metadata.carrera);
 
@@ -99,6 +108,12 @@ export async function enviarOferta(
     };
   }
 
+  const advertencia = await buscarAdvertencia(carrera, materias);
+
+  if (advertencia && formData.get("confirmada") !== "si") {
+    return { estado: "advertencia", mensaje: advertencia };
+  }
+
   try {
     await db.insert(schema.ofertaComisionesRaw).values({
       codigoCarrera: carrera.codigo,
@@ -117,10 +132,17 @@ export async function enviarOferta(
     };
   }
 
-  log.info(
-    { codigoCarrera: carrera.codigo, codigoCuatrimestre: cuatrimestre.codigo },
-    "oferta guardada"
-  );
+  if (advertencia) {
+    log.warn(
+      { codigoCarrera: carrera.codigo, codigoCuatrimestre: cuatrimestre.codigo, advertencia },
+      "oferta guardada con una advertencia confirmada"
+    );
+  } else {
+    log.info(
+      { codigoCarrera: carrera.codigo, codigoCuatrimestre: cuatrimestre.codigo },
+      "oferta guardada"
+    );
+  }
 
   updateTag(tags.ofertas);
 
@@ -129,4 +151,25 @@ export async function enviarOferta(
     carrera: carrera.nombre,
     cuatrimestre: metadata.cuatrimestre
   };
+}
+
+async function buscarAdvertencia(
+  carrera: { codigo: number; nombre: string },
+  materias: Materia[]
+): Promise<string | null> {
+  const [recibidas, materiasPlan] = await Promise.all([
+    getOfertasRecibidasOtrasCarreras(carrera.codigo),
+    getMateriasPlanVigente(carrera.codigo)
+  ]);
+
+  const identica = buscarOfertaIdentica(materias, recibidas);
+  if (identica) {
+    return `Es idéntica a la oferta de ${identica.carrera} del ${formatearCuatrimestre(identica.cuatrimestre)} que ya tenemos. Fijate que hayas copiado la de ${carrera.nombre}.`;
+  }
+
+  if (materiasPlan.length > 0 && !tieneMateriasDelPlan(materias, materiasPlan)) {
+    return `Ninguna materia de esta oferta está en el plan vigente de ${carrera.nombre}. Fijate que hayas copiado la oferta correcta.`;
+  }
+
+  return null;
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, ne } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { type Cuatrimestre, esMismoCuatrimestre, esPosterior } from "@/lib/cuatrimestres";
 import { tags } from "@/server/cache";
@@ -88,4 +88,15 @@ export async function getOfertasCarreras() {
     .toSorted((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 
   return { ofertas, ultimoCuatrimestre: ultimoCuatrimestre ?? null };
+}
+
+/** No se cachea porque se compara una sola vez, contra cada oferta nueva que llega. */
+export async function getOfertasRecibidasOtrasCarreras(codigoCarrera: number) {
+  const r = schema.ofertaComisionesRaw;
+
+  return db
+    .select({ carrera: schema.carrera.nombre, contenido: r.contenido })
+    .from(r)
+    .innerJoin(schema.carrera, eq(schema.carrera.codigo, r.codigoCarrera))
+    .where(ne(r.codigoCarrera, codigoCarrera));
 }
