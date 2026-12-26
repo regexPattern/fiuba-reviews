@@ -13,9 +13,9 @@ export function parsearOfertas(text: string): Oferta[] {
   let oferta: Oferta | undefined;
 
   for (const line of lines) {
-    const periodo = line.match(/^Período lectivo: (\d{4}) - (\d)/);
+    const periodo = line.match(/^Período lectivo: (\d{4}) - (1er|2do) Cuatrimestre\b/i);
     const verano = line.match(/^Período lectivo: \d{4} - Cursos de Verano \d{4}-(\d{4})/);
-    const otroPeriodo = line.match(/^Período lectivo: \d{4} - /);
+    const otroPeriodo = line.match(/^Período lectivo: \d{4}\b/);
     const actividad = line.match(/^Actividad: (.+) \((.+)\)$/);
     const comision = line.match(/^Comisión: (.+)$/);
     const subcomision = line.match(/^Subcomisión: (.+)$/);
@@ -26,7 +26,7 @@ export function parsearOfertas(text: string): Oferta[] {
     const destino = ultimaComision?.subcomisiones.at(-1) ?? ultimaComision;
 
     if (periodo) {
-      const numero = Number(periodo[2]) === 1 ? 1 : 2;
+      const numero = periodo[2]!.startsWith("1") ? 1 : 2;
       oferta = { carrera, cuatrimestre: { numero, anio: Number(periodo[1]) }, materias: [] };
       ofertas.push(oferta);
     } else if (verano) {

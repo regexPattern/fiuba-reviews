@@ -46,7 +46,11 @@ Comisión: CURSO: 01`;
 Período lectivo: 2026 - 2do Cuatrimestre
 Actividad: ÁLGEBRA LINEAL (CB002)
 Período lectivo: 2026 - Cursos de Invierno
-Actividad: FÍSICA I (CB003)`;
+Actividad: FÍSICA I (CB003)
+Período lectivo: 2026 - 3er Bimestre
+Actividad: QUÍMICA (CB004)
+Período lectivo: 2026
+Actividad: REDES (TA048)`;
 
     const ofertas = parsearOfertas(texto);
 
