@@ -34,6 +34,7 @@ export type MateriaConOferta = MateriaListada & {
   tipo: "con-oferta";
   codigoEnBase: string;
   esAlta: boolean;
+  estaAlDia: boolean;
   firmasCatedras: ReadonlySet<string>;
   docentes: DocenteEmparejado[];
   ausentes: DocenteVinculado[];
@@ -431,14 +432,12 @@ export function materiasEnRevision(estado: EstadoRevision): MateriaEnRevision[] 
   return estado.orden.map((codigo) => estado.materias[codigo]!.materia);
 }
 
+export function estaAlDia(materia: MateriaEnRevision): boolean {
+  return materia.tipo === "con-oferta" && materia.estaAlDia;
+}
+
 export function materiasRevisadas(estado: EstadoRevision): Set<string> {
-  const revisadas = new Set<string>();
-  for (const codigo of estado.orden) {
-    if (estaLista(estado.materias[codigo]!)) {
-      revisadas.add(codigo);
-    }
-  }
-  return revisadas;
+  return new Set(estado.orden.filter((codigo) => estaParaAplicar(estado.materias[codigo]!)));
 }
 
 export function materiasConAvisos(estado: EstadoRevision): Set<string> {
@@ -530,7 +529,7 @@ export function planificarAplicacion(estado: EstadoRevision): PlanificacionMater
   const planificaciones: PlanificacionMateria[] = [];
   for (const codigo of estado.orden) {
     const revision = estado.materias[codigo]!;
-    if (estaLista(revision)) {
+    if (estaParaAplicar(revision)) {
       planificaciones.push(planificarMateria(revision));
     }
   }
@@ -768,6 +767,10 @@ function estaLista(revision: RevisionMateria): boolean {
     revision.materia.docentes.every((d) => esDocenteResuelto(d, revision, conteoCodigos)) &&
     ausentesSinElegir(revision).every((d) => tieneNombre(revision, d.nombreSiu))
   );
+}
+
+function estaParaAplicar(revision: RevisionMateria): boolean {
+  return !estaAlDia(revision.materia) && estaLista(revision);
 }
 
 function proyectarCatedra(

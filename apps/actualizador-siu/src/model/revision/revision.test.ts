@@ -19,6 +19,7 @@ import {
   DOCENTE_NUEVO,
   editarNombre,
   elegirDocente,
+  estaAlDia,
   iniciarRevision,
   marcarReasignacion,
   materiasConAvisos,
@@ -108,7 +109,8 @@ function materiaPreparada(
     catedras,
     firmasCatedras: {},
     docentes: docentesPorCodigo,
-    ausentes
+    ausentes,
+    estaAlDia: false
   };
 }
 
@@ -653,6 +655,27 @@ describe("consistencia de progreso, nombres nuevos y nombre de cátedra", () => 
     expect(esNueva()).toBe(false);
     estado = elegirDocente(estado, "TA001", "PEREZ JUAN", DOCENTE_NUEVO);
     expect(esNueva()).toBe(true);
+  });
+});
+
+describe("materias al día", () => {
+  it("se muestran en la revisión, pero no cuentan como revisadas ni se planifican", () => {
+    const docente = registrado(1, "PEREZ JUAN");
+    const materias = ["TA001", "TA002"].map((codigo) =>
+      materiaPreparada(codigo, { [codigo]: [emparejado("PEREZ JUAN", docente)] })
+    );
+    materias[0]!.estaAlDia = true;
+    const estado = iniciarRevision(
+      { materias, soloNombres: [], sincronizacionCodigos: sincronizacion() },
+      SIN_DECISIONES
+    );
+
+    expect(materiasEnRevision(estado).map((m) => [m.codigo, estaAlDia(m)])).toEqual([
+      ["TA001", true],
+      ["TA002", false]
+    ]);
+    expect([...materiasRevisadas(estado)]).toEqual(["TA002"]);
+    expect(planificarAplicacion(estado).map((p) => p.codigo)).toEqual(["TA002"]);
   });
 });
 

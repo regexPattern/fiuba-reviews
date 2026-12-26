@@ -10,6 +10,7 @@ import {
   docentesDelGrupo,
   editarNombre,
   elegirDocente,
+  estaAlDia,
   marcarReasignacion,
   materiasConAvisos,
   materiasEnRevision,
@@ -98,7 +99,9 @@ export function RevisionMaterias({
 
   const materias = materiasEnRevision(estado);
   const revisadas = materiasRevisadas(estado);
-  const activa = materias.find((m) => m.codigo === codigoActivo) ?? materias[0];
+  const porActualizar = materias.filter((m) => !estaAlDia(m));
+  const alDia = materias.filter(estaAlDia);
+  const activa = materias.find((m) => m.codigo === codigoActivo) ?? porActualizar[0] ?? alDia[0];
   const resumen = activa ? resumenMateria(estado, activa.codigo) : null;
 
   return (
@@ -109,11 +112,12 @@ export function RevisionMaterias({
           <header className="pr-6 pb-4">
             <h1 className="flex flex-wrap items-center gap-2 text-xl/8 font-medium tracking-tight">
               Materias resueltas
-              <Progreso resueltos={revisadas.size} total={materias.length} />
+              <Progreso resueltos={revisadas.size} total={porActualizar.length} />
             </h1>
           </header>
           <ListaMaterias
-            materias={materias}
+            porActualizar={porActualizar}
+            alDia={alDia}
             codigoActivo={activa?.codigo}
             revisadas={revisadas}
             conAvisos={materiasConAvisos(estado)}
@@ -133,8 +137,8 @@ export function RevisionMaterias({
               )}
               <TextoAlternado
                 esAlternativo={estaAplicando}
-                texto={`Aplicar ${revisadas.size} ${revisadas.size === 1 ? "materia" : "materias"}`}
-                alternativo="Aplicando…"
+                texto={`Actualizar ${revisadas.size} ${revisadas.size === 1 ? "materia" : "materias"}`}
+                alternativo="Actualizando…"
               />
             </button>
           </footer>
