@@ -91,7 +91,7 @@ Lo que publica el SIU para una carrera en un cuatrimestre: las materias que se d
 _Evitar_: listado, oferta académica
 
 **Comisión**:
-Unidad en la que el SIU publica el dictado de una materia, con sus docentes y horarios. Es un concepto del SIU, no del sitio: las cátedras se deducen de las comisiones.
+Unidad en la que el SIU publica el dictado de una materia, con sus docentes y horarios. Es un concepto del SIU, no del sitio: las cátedras se deducen de las comisiones. Si varias carreras publican la misma comisión, se unen sus docentes.
 _Evitar_: curso
 
 ### Actualizador
@@ -117,7 +117,7 @@ Etapa final de la actualización, en la que lo decidido pasa a formar parte del 
 _Evitar_: guardado, commit
 
 **Resolución**:
-Cómo se combinan las cátedras de una materia que aparece en las ofertas de varias carreras: única (una sola carrera), iguales (todas listan las mismas), unión (difieren y se suman) o conflicto (una misma comisión con docentes distintos según la carrera).
+Cómo se combinan las cátedras de una materia que aparece en las ofertas de varias carreras: única (una sola carrera), iguales (todas listan las mismas), unión (difieren y se suman) o conflicto (una misma comisión con docentes distintos según la carrera, que se unen en una sola cátedra).
 _Evitar_: estrategia, fusión
 
 **Materia no identificada**:
