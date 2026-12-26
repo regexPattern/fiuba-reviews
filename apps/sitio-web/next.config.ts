@@ -29,6 +29,14 @@ export default async function config(): Promise<NextConfig> {
     allowedDevOrigins: ["*.local", "192.168.*.*"],
     skipTrailingSlashRedirect: true,
     env: { ESTRELLAS_GITHUB: estrellas === null ? "" : String(estrellas) },
+    async headers() {
+      return [
+        {
+          source: "/api/v1/:path*",
+          headers: [{ key: "Access-Control-Allow-Origin", value: "*" }]
+        }
+      ];
+    },
     async redirects() {
       return HAY_ENTORNO ? obtenerRedireccionesSitioAnterior(env.DATABASE_URL) : [];
     },

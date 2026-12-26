@@ -94,7 +94,7 @@ _Evitar_: listado, oferta académica
 Oferta cuyo envío tiene al menos una materia resuelta y ninguna pendiente entre todos los cuatrimestres que incluye. El actualizador conserva el texto original para combinarlo con futuras ofertas de otras carreras.
 
 **Comisión**:
-Unidad en la que el SIU publica el dictado de una materia, con sus docentes y horarios. Es un concepto del SIU, no del sitio: las cátedras se deducen de las comisiones. Si varias carreras publican la misma comisión, se unen sus docentes.
+Unidad en la que el SIU publica el dictado de una materia, con sus docentes y horarios. Las cátedras se deducen de las comisiones: el sitio no las muestra, pero la API las incluye para dar los horarios de cada cátedra. Si varias carreras publican la misma comisión, se unen sus docentes.
 _Evitar_: curso
 
 ### Actualizador

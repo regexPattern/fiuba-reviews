@@ -10,6 +10,10 @@ El sitio arrancó con los comentarios y calificaciones heredados de [Dolly FIUBA
 
 Este proyecto es un monorepo de pnpm con dos aplicaciones en el directorio [`apps`](apps/) y algunos paquetes compartidos en el directorio [`packages`](packages/).
 
+## API pública
+
+El sitio tiene una API de solo lectura para consultar las cátedras de cada materia, con los horarios que se conocen de cada una. Está documentada con OpenAPI en [`/api/v1/openapi.json`](https://fiuba-reviews.regexpattern.dev/api/v1/openapi.json).
+
 ## Contribuir
 
 Consultá la [guía de contribución](CONTRIBUTING.md) para proponer un cambio por pull request.

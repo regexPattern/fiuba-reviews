@@ -1,6 +1,7 @@
 import "server-only";
-import { desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
+import { armarCatedrasMateria } from "@/lib/api/catedras";
 import { MAX_COMENTARIOS_VISIBLES } from "@/lib/catedras";
 import { tags } from "@/server/cache";
 import { db, schema } from "@/server/db";
@@ -34,6 +35,48 @@ export async function getCatedrasMateria(codigo: string) {
 }
 
 export type CatedraListada = Awaited<ReturnType<typeof getCatedrasMateria>>[number];
+
+/** Para la API pública, que no expone calificaciones: por eso no las lee ni ordena por ellas. */
+export async function getCatedrasConHorarios(codigoMateria: string) {
+  "use cache";
+  cacheLife("max");
+
+  const materia = await getMateria(codigoMateria);
+  if (!materia) {
+    return null;
+  }
+
+  cacheTag(tags.materia(codigoMateria), ...materia.codigosMateriasFuente.map(tags.catedras));
+
+  const { catedraMostrada: cm, materia: m, comision: co, clase: cl } = schema;
+
+  const filas = await db
+    .select({
+      catedra: { codigo: cm.codigoCatedra, nombre: cm.nombre },
+      clase: {
+        codigoComision: cl.codigoComision,
+        dia: cl.dia,
+        inicio: cl.inicio,
+        fin: cl.fin,
+        asincronica: cl.asincronica,
+        sede: cl.sede
+      }
+    })
+    .from(cm)
+    .innerJoin(m, eq(m.codigo, cm.codigoMateria))
+    .leftJoin(
+      co,
+      and(
+        eq(co.codigoCatedra, cm.codigoCatedra),
+        eq(co.codigoCuatrimestre, m.codigoCuatrimestreUltimaActualizacion)
+      )
+    )
+    .leftJoin(cl, eq(cl.codigoComision, co.codigo))
+    .where(eq(cm.codigoMateria, codigoMateria))
+    .orderBy(cl.codigoComision, cl.dia, cl.inicio);
+
+  return armarCatedrasMateria(materia, materia.cuatrimestre, filas);
+}
 
 export async function getCatedra(codigo: string) {
   "use cache";
