@@ -30,6 +30,11 @@ describe("claveComision", () => {
     expect(new Set(claves).size).toBe(1);
   });
 
+  it("no distingue los espacios alrededor del guion", () => {
+    const claves = ["CURSO: 01-Veiga", "CURSO 01 - VEIGA", "CURSO 01- VEIGA"].map(claveComision);
+    expect(new Set(claves).size).toBe(1);
+  });
+
   it("conserva los sufijos y el resto del nombre", () => {
     const nombres = ["CURSO 01", "CURSO 01i", "CURSO 01A", "CURSO 01B", "CURSO 01 - PEREZ"];
     expect(new Set(nombres.map(claveComision)).size).toBe(nombres.length);

@@ -19,6 +19,7 @@ export function claveComision(nombre: string) {
   return nombre
     .trim()
     .replace(/\s+/g, " ")
+    .replace(/ ?- ?/g, "-")
     .toLocaleUpperCase("es")
     .replace(/^CURSO ?: ?/, "CURSO ");
 }
