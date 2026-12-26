@@ -899,7 +899,7 @@ describe("nombres completos", () => {
     expect(pedidos(estado, "TA301")).toEqual(["perez juan"]);
   });
 
-  it("pone primero los nombres que llegaron con avisos y no da por lista la materia hasta confirmarlos o corregirlos", () => {
+  it("conserva el orden de los nombres que llegaron con avisos y no da por lista la materia hasta confirmarlos o corregirlos", () => {
     let estado = estadoCon([
       emparejado("GOMEZ ANA", sinNombre(1, "gomez ana")),
       emparejado("PEREZ JUAN", sinNombre(2, "perez juan"))
@@ -911,7 +911,7 @@ describe("nombres completos", () => {
       "PEREZ JUAN": { nombre: perez, confianza: 0.5, motivos: ["dudoso"] }
     });
 
-    expect(pedidos(estado)).toEqual(["PEREZ JUAN", "GOMEZ ANA"]);
+    expect(pedidos(estado)).toEqual(["GOMEZ ANA", "PEREZ JUAN"]);
     expect([...materiasConAvisos(estado)]).toEqual(["TA001"]);
     expect(resumenMateria(estado, "TA001")).toMatchObject({ resueltos: 1, estaLista: false });
     expect(planificarAplicacion(estado)).toEqual([]);
@@ -920,7 +920,7 @@ describe("nombres completos", () => {
       confirmarNombre(estado, "TA001", "PEREZ JUAN"),
       editarNombre(estado, "TA001", "PEREZ JUAN", perez)
     ]) {
-      expect(pedidos(revisado)).toEqual(["PEREZ JUAN", "GOMEZ ANA"]);
+      expect(pedidos(revisado)).toEqual(["GOMEZ ANA", "PEREZ JUAN"]);
       expect([...materiasConAvisos(revisado)]).toEqual([]);
       expect(resumenMateria(revisado, "TA001")).toMatchObject({ resueltos: 2, estaLista: true });
       expect(conOferta(planificarAplicacion(revisado)[0]).nombres).toContainEqual(

@@ -124,7 +124,6 @@ type RevisionMateria = {
   readonly elegidos: Readonly<Record<string, string>>;
   readonly reasignados: ReadonlySet<string>;
   readonly nombres: Readonly<Record<string, NombrePropuesto>>;
-  readonly destacados: ReadonlySet<string>;
   readonly previoIa?: PrevioIa;
 };
 
@@ -188,8 +187,7 @@ export function iniciarRevision(
       materia,
       elegidos: {},
       reasignados: new Set(),
-      nombres: {},
-      destacados: new Set()
+      nombres: {}
     };
   };
   for (const { docentes, ausentes, firmasCatedras, ...resto } of preparacion.materias) {
@@ -353,16 +351,10 @@ export function aplicarNombresPropuestos(
   codigoMateria: string,
   propuestos: Record<string, NombrePropuesto>
 ): EstadoRevision {
-  return actualizarMateria(estado, codigoMateria, (actual) => {
-    const conAvisos = Object.keys(propuestos).filter(
-      (n) => !actual.nombres[n] && propuestos[n]!.motivos.length > 0
-    );
-    return {
-      ...actual,
-      nombres: { ...propuestos, ...actual.nombres },
-      destacados: new Set([...actual.destacados, ...conAvisos])
-    };
-  });
+  return actualizarMateria(estado, codigoMateria, (actual) => ({
+    ...actual,
+    nombres: { ...propuestos, ...actual.nombres }
+  }));
 }
 
 export function editarNombre(
@@ -680,7 +672,7 @@ function tieneNombre({ nombres }: RevisionMateria, nombreSiu: string) {
 }
 
 function nombresPedidos(revision: RevisionMateria): NombreCompletoPedido[] {
-  const { materia, elegidos, nombres, destacados } = revision;
+  const { materia, elegidos, nombres } = revision;
   const pedido = (nombreSiu: string, codigo: string | undefined): NombreCompletoPedido => ({
     nombreSiu,
     codigoDocente: codigo === DOCENTE_NUEVO ? undefined : codigo,
@@ -694,7 +686,7 @@ function nombresPedidos(revision: RevisionMateria): NombreCompletoPedido[] {
         pedido(d.nombreSiu, d.estado === "registrado" ? d.docente.codigo : elegidos[d.nombreSiu])
       ),
     ...ausentesSinElegir(revision).map((d) => pedido(d.nombreSiu, d.codigo))
-  ].toSorted((a, b) => Number(destacados.has(b.nombreSiu)) - Number(destacados.has(a.nombreSiu)));
+  ];
 }
 
 export function armarPedidoNombres(nombres: NombreCompletoPedido[]): PedidoNombres {
