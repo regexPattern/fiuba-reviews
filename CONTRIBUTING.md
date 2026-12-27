@@ -16,10 +16,14 @@ Si querés saber en qué hace falta ayuda o conversar una idea antes de empezar,
 - Escribí en castellano rioplatense informal, con voseo. Vale para la UI, la documentación, los comentarios y los PRs.
 - Nombrá el dominio con los términos de `GLOSSARY.md`, nunca con los sinónimos que marca para evitar. Vale para el código, los tests, la UI y los commits.
 - El dominio va en español. Los nombres estándar de React, de UI y de las capas técnicas van en inglés (`label`, `formAction`, `onX` en props, `handleX` en sus handlers, `model`, `server`, `ui`).
-- Un comentario solo puede decir lo que el código no dice. Hay tres casos, y cualquier otro comentario se borra:
-  - una restricción de una dependencia externa que no controlamos,
-  - el porqué de una decisión no obvia,
-  - una etiqueta de datos, como el nombre de la materia junto a un código SIU.
+
+## Comentarios
+
+En los archivos que tocás, conservá solo los comentarios que explican una restricción externa comprobable o identifican un dato, como el nombre de una materia junto a su código SIU.
+
+Si un comentario explica una decisión propia, expresala con un nombre o un test y borrá el comentario. Ante un «no tocar», averiguá qué se rompería y protegé esa regla con un tipo, una validación o un test.
+
+Revisá también las excepciones de lint y TypeScript. Si ocultan un error, corregí la causa y quitá la excepción.
 
 ## Migraciones de la base
 
