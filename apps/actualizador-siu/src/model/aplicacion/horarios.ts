@@ -1,6 +1,6 @@
 import type { MateriaAplicada, MateriaEvaluada } from "./ofertas-procesadas";
 import type { MateriaDeducida } from "@/model/preparacion/preparacion";
-import type { Clase } from "@fiuba-reviews/parser-siu";
+import type { Clase, DiaSiu } from "@fiuba-reviews/parser-siu";
 import { normalizarNombre } from "@/model/nombres";
 import {
   compararCuatrimestres,
@@ -29,7 +29,6 @@ export type ClaseComision = {
   asincronica: boolean;
 };
 
-/** Todas las clases que cursa quien elige esa comisión. */
 export type ComisionConClases = { codigoCatedra: string; clases: ClaseComision[] };
 
 export type HorariosDistintos = {
@@ -50,7 +49,7 @@ type ClasePublicada = Omit<ClaseComision, "sede"> & { subcomision: string | null
 
 type VersionPublicada = { carrera: string; clases: ClasePublicada[] };
 
-const DIAS: Record<string, DiaSemana> = {
+const DIAS: Record<DiaSiu, DiaSemana> = {
   Lunes: "lunes",
   Martes: "martes",
   Miércoles: "miercoles",
@@ -116,7 +115,7 @@ function deducirHorariosMateria(
       });
       continue;
     }
-    for (const clases of separarAlternativas(unificarClases(publicadas))) {
+    for (const clases of separarAlternativas(completarSedes(publicadas))) {
       horarios.comisiones.push({ codigoCatedra, clases });
     }
   }
@@ -155,7 +154,6 @@ function leerVersionPublicada(version: VersionComision): VersionPublicada {
   };
 }
 
-// La base rechaza los horarios inválidos y uno solo haría fallar toda la actualización.
 function tieneHorarioValido({ inicio, fin }: Pick<Clase, "inicio" | "fin">) {
   return HORA.test(inicio) && HORA.test(fin) && inicio < fin;
 }
@@ -166,7 +164,7 @@ function leerClase(
 ): ClasePublicada {
   return {
     subcomision,
-    dia: DIAS[dia]!,
+    dia: DIAS[dia],
     inicio,
     fin,
     sedes: leerSedes(aula),
@@ -174,8 +172,7 @@ function leerClase(
   };
 }
 
-// Solo la sede se completa entre carreras: unir los horarios mezclaría los viejos con los nuevos.
-function unificarClases(publicadas: VersionPublicada[]): Map<string | null, ClaseComision[]> {
+function completarSedes(publicadas: VersionPublicada[]): Map<string | null, ClaseComision[]> {
   const porClave = Map.groupBy(
     publicadas.flatMap((v) => v.clases),
     claveClase
@@ -189,14 +186,13 @@ function unificarClases(publicadas: VersionPublicada[]): Map<string | null, Clas
         dia,
         inicio,
         fin,
-        sede: unicaSede(porClave.get(clave)!.flatMap((c) => c.sedes)),
+        sede: unicaSede((porClave.get(clave) ?? []).flatMap((c) => c.sedes)),
         asincronica
       }))
     ])
   );
 }
 
-// Las subcomisiones son alternativas: se cursan las clases comunes y las de una sola de ellas.
 function separarAlternativas(clases: Map<string | null, ClaseComision[]>): ClaseComision[][] {
   const comunes = clases.get(null) ?? [];
   const alternativas = [...clases].flatMap(([subcomision, propias]) =>
@@ -208,7 +204,6 @@ function separarAlternativas(clases: Map<string | null, ClaseComision[]>): Clase
   return comunes.length > 0 ? [comunes] : [];
 }
 
-// Sin el nombre del SIU, dos comisiones de una cátedra con las mismas clases son indistinguibles.
 function sinRepetir(comisiones: ComisionConClases[]) {
   return [...new Map(comisiones.map((c) => [firmarComision(c), c])).values()];
 }
@@ -226,17 +221,14 @@ function unicaSede(sedes: Sede[]): Sede | null {
 }
 
 function firmarHorario(clases: ClasePublicada[]) {
-  return [...new Set(clases.map(claveHorario))].toSorted().join("\n");
+  return [...new Set(clases.map(claveClase))].toSorted().join("\n");
 }
 
-function claveHorario({ subcomision, dia, inicio, fin }: ClasePublicada) {
-  return [subcomision, dia, inicio, fin].join(" ");
+function claveClase({ subcomision, dia, inicio, fin, asincronica }: ClasePublicada) {
+  return [subcomision, dia, inicio, fin, asincronica].join(" ");
 }
 
-function claveClase(clase: ClasePublicada) {
-  return `${claveHorario(clase)} ${clase.asincronica}`;
-}
-
-function describirClase({ subcomision, ...franja }: ClasePublicada) {
-  return [subcomision, describirFranja(franja)].filter(Boolean).join(": ");
+function describirClase({ subcomision, asincronica, ...franja }: ClasePublicada) {
+  const descripcion = [subcomision, describirFranja(franja)].filter(Boolean).join(": ");
+  return asincronica ? `${descripcion} (asincrónica)` : descripcion;
 }

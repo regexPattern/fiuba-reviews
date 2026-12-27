@@ -1,6 +1,5 @@
 export type Sede = "paseo-colon" | "las-heras" | "virtual";
 
-/** El campo del aula puede traer varias separadas por coma, como «203-PC, 303-LH». */
 export function leerSedes(aula: string | null): Sede[] {
   return (aula ?? "").split(",").flatMap((a) => leerSede(a.trim()) ?? []);
 }

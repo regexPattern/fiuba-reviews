@@ -61,16 +61,15 @@ function esCuatrimestral(oferta: OfertaRecibida): oferta is OfertaCuatrimestral 
   return oferta.cuatrimestre.numero !== "verano";
 }
 
-// Cada cuatrimestre se consolida por separado: una materia ya aplicada no vuelve a estar pendiente
+// Cada cuatrimestre se consolida por separado: una materia ya al día no vuelve a estar pendiente
 // en las ofertas viejas porque otra carrera mande una más nueva.
 export function evaluarMaterias(
-  envios: Envio[],
+  recibidas: OfertaRecibida[],
   grafiasPorMateria: ReadonlyMap<string, DecisionGrafias[]>,
   aplicadas: ReadonlyMap<string, MateriaAplicada>,
   elecciones: EleccionAportes[] = []
 ): MateriaEvaluada[] {
-  // Las ofertas ya procesadas pueden aportar docentes exclusivos a otra del mismo cuatri.
-  const ofertas = envios.flatMap((e) => e.ofertas).filter(esCuatrimestral);
+  const ofertas = recibidas.filter(esCuatrimestral);
   const elegidos = new Map(
     elecciones.map((e) => [claveMateria(e.codigo, e.cuatrimestre), e.aportes])
   );

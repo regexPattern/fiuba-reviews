@@ -1,6 +1,7 @@
 /*
  * Next guarda en el caché del `GET` lo que responda cualquier método. Sin este filtro, un `POST` o
- * un preflight de CORS que llegue con la respuesta vencida deja cacheado un 405 para todos.
+ * un preflight de CORS que llegue con la respuesta vencida deja cacheado un 405 o un 204 para
+ * todos.
  */
 export function proxy(req: Request) {
   if (req.method === "GET" || req.method === "HEAD") {

@@ -1,3 +1,4 @@
+import type { OfertaRecibida } from "@/model/preparacion/preparacion";
 import type { Clase, Comision } from "@fiuba-reviews/parser-siu";
 import { describe, expect, it } from "vitest";
 import {
@@ -9,7 +10,7 @@ import {
 } from "@/model/preparacion/constructores-prueba";
 import { aplicada } from "./constructores-prueba";
 import { deducirHorarios } from "./horarios";
-import { evaluarMaterias, type EleccionAportes, type Envio } from "./ofertas-procesadas";
+import { evaluarMaterias, type EleccionAportes } from "./ofertas-procesadas";
 
 const PRIMERO = { numero: 1, anio: 2026 } as const;
 const SEGUNDO = { numero: 2, anio: 2026 } as const;
@@ -19,27 +20,21 @@ const CATEDRA = aplicada("TA001", PRIMERO, ["PEREZ JUAN"]);
 function envio(
   carrera: string,
   comisiones: Comision[],
-  cuatrimestre: Envio["cuatrimestre"] = PRIMERO
-): Envio {
-  const datos = { carrera, codigoCarrera: 1, cuatrimestre };
-  return {
-    ...datos,
-    codigoCuatrimestre: 1,
-    procesada: true,
-    ofertas: [{ ...datos, materias: [materia("TA001", comisiones)] }]
-  };
+  cuatrimestre: OfertaRecibida["cuatrimestre"] = PRIMERO
+): OfertaRecibida {
+  return { carrera, codigoCarrera: 1, cuatrimestre, materias: [materia("TA001", comisiones)] };
 }
 
-function enAula(aula: string | null, dia = "Lunes"): Clase {
+function enAula(aula: string | null, dia: Clase["dia"] = "Lunes"): Clase {
   return { ...clase(dia), aula };
 }
 
-function deducir(envios: Envio[], registrada = CATEDRA, elecciones?: EleccionAportes[]) {
-  return deducirHorarios(evaluarMaterias(envios, new Map(), new Map([registrada]), elecciones));
+function deducir(ofertas: OfertaRecibida[], registrada = CATEDRA, elecciones?: EleccionAportes[]) {
+  return deducirHorarios(evaluarMaterias(ofertas, new Map(), new Map([registrada]), elecciones));
 }
 
-function clasesDe(envios: Envio[], registrada = CATEDRA) {
-  return deducir(envios, registrada)[0]!.comisiones.map((c) => c.clases);
+function clasesDe(ofertas: OfertaRecibida[], registrada = CATEDRA) {
+  return deducir(ofertas, registrada)[0].comisiones.map((c) => c.clases);
 }
 
 function conClases(...clases: Clase[]) {
@@ -49,7 +44,7 @@ function conClases(...clases: Clase[]) {
 describe("deducirHorarios", () => {
   it("asigna cada comisión a la cátedra activa con los mismos docentes", () => {
     const registrada = aplicada("TA001", PRIMERO, ["PEREZ JUAN"], ["PEREZ JUAN", "GOMEZ ANA"]);
-    registrada[1].catedras.push({ ...registrada[1].catedras[1]!, codigo: "vieja", activa: false });
+    registrada[1].catedras.push({ ...registrada[1].catedras[1], codigo: "vieja", activa: false });
 
     const [horarios] = deducir(
       [
@@ -63,7 +58,7 @@ describe("deducirHorarios", () => {
     );
 
     expect(horarios).toMatchObject({ codigo: "TA001", cuatrimestre: PRIMERO, sinCatedra: [] });
-    expect(horarios!.comisiones).toEqual([
+    expect(horarios.comisiones).toEqual([
       {
         codigoCatedra: "TA001-1",
         clases: [{ dia: "lunes", inicio: "09:00", fin: "11:00", sede: null, asincronica: false }]
@@ -82,7 +77,7 @@ describe("deducirHorarios", () => {
       new Map(),
       new Map([CATEDRA])
     );
-    const [horarios] = deducirHorarios([{ ...evaluada!, situacion: "al-dia" }]);
+    const [horarios] = deducirHorarios([{ ...evaluada, situacion: "al-dia" }]);
 
     expect(horarios).toMatchObject({ comisiones: [], sinCatedra: ["CURSO 01"] });
   });
@@ -107,7 +102,7 @@ describe("deducirHorarios", () => {
     const eleccion = { codigo: "TA001", cuatrimestre: PRIMERO, aportes: { Civil: 1 } };
 
     expect(deducir(envios)).toEqual([]);
-    expect(deducir(envios, CATEDRA, [eleccion])[0]!.comisiones[0]!.clases).toMatchObject([
+    expect(deducir(envios, CATEDRA, [eleccion])[0].comisiones[0].clases).toMatchObject([
       { dia: "martes" }
     ]);
   });
@@ -171,7 +166,7 @@ describe("deducirHorarios", () => {
       envio("Mecánica", conClases(enAula(null), enAula(null, "Martes"), enAula("303-LH", "Jueves")))
     ];
 
-    expect(clasesDe(envios)[0]!.map((c) => c.sede)).toEqual([null, null, null]);
+    expect(clasesDe(envios)[0].map((c) => c.sede)).toEqual([null, null, null]);
   });
 
   it("junta las clases que solo difieren en el tipo y distingue las asincrónicas", () => {
@@ -195,13 +190,34 @@ describe("deducirHorarios", () => {
       envio("Química", conClases())
     ]);
 
-    expect(horarios!.comisiones).toEqual([]);
-    expect(horarios!.horariosDistintos).toEqual([
+    expect(horarios.comisiones).toEqual([]);
+    expect(horarios.horariosDistintos).toEqual([
       {
         comision: "CURSO 01",
         versiones: [
           { carrera: "Civil", horarios: ["lunes de 18:00 a 22:00"] },
           { carrera: "Mecánica", horarios: ["lunes de 19:00 a 23:00"] }
+        ]
+      }
+    ]);
+  });
+
+  it("omite la comisión si las carreras discrepan en si la clase es asincrónica", () => {
+    const [horarios] = deducir([
+      envio("Civil", conClases(clase("Lunes", "18:00", "22:00"))),
+      envio(
+        "Mecánica",
+        conClases({ ...clase("Lunes", "18:00", "22:00"), tipo: "Teórica Asincrónica" })
+      )
+    ]);
+
+    expect(horarios.comisiones).toEqual([]);
+    expect(horarios.horariosDistintos).toEqual([
+      {
+        comision: "CURSO 01",
+        versiones: [
+          { carrera: "Civil", horarios: ["lunes de 18:00 a 22:00"] },
+          { carrera: "Mecánica", horarios: ["lunes de 18:00 a 22:00 (asincrónica)"] }
         ]
       }
     ]);
@@ -219,8 +235,8 @@ describe("deducirHorarios", () => {
       )
     ]);
 
-    expect(horarios!.comisiones[0]!.clases).toMatchObject([{ dia: "jueves" }]);
-    expect(horarios!.horariosInvalidos).toEqual([
+    expect(horarios.comisiones[0].clases).toMatchObject([{ dia: "jueves" }]);
+    expect(horarios.horariosInvalidos).toEqual([
       { comision: "CURSO 01", horarios: ["Lunes de 20:00 a 00:00", "Martes de 8 a 12"] }
     ]);
   });
@@ -234,7 +250,7 @@ describe("deducirHorarios", () => {
       envio("Mecánica", dividida("CURSO: 01A-Perez", clase("Martes"), clase("Lunes")))
     ];
 
-    expect(deducir(envios)[0]!.horariosDistintos).toEqual([]);
+    expect(deducir(envios)[0].horariosDistintos).toEqual([]);
     expect(clasesDe(envios)).toMatchObject([[{ dia: "lunes" }, { dia: "martes" }]]);
   });
 });

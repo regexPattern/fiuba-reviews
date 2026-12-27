@@ -32,7 +32,7 @@ export async function reemplazarComisiones(
     .insert(schema.clase)
     .values(
       comisiones.flatMap(({ clases }, i) =>
-        clases.map((clase) => ({ ...clase, codigoComision: registradas[i]!.codigo }))
+        clases.map((clase) => ({ ...clase, codigoComision: registradas[i].codigo }))
       )
     );
 }

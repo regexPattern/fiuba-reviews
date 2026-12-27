@@ -1,7 +1,6 @@
 import type { MateriaAplicada } from "./ofertas-procesadas";
 import type { Cuatrimestre } from "@/model/ofertas";
 
-/** El código de cada docente es su nombre SIU y el de cada cátedra, la materia y su posición. */
 export function aplicada(
   codigoMateria: string,
   ultimaActualizacion: Cuatrimestre,

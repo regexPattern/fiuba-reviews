@@ -1,6 +1,10 @@
-import type { Clase, Docente, Oferta } from "./tipos";
+import { DIAS_SIU, type Clase, type DiaSiu, type Docente, type Oferta } from "./tipos";
 
-const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+const DIAS = new Set<string>(DIAS_SIU);
+
+function esDiaSiu(valor: string): valor is DiaSiu {
+  return DIAS.has(valor);
+}
 
 export function parsearOfertas(text: string): Oferta[] {
   const lines = text.split(/\r?\n/).map((line) => line.trim());
@@ -81,7 +85,7 @@ function parsearDocentes(text: string): Docente[] {
 
 function parsearClase(line: string): Clase | null {
   const [tipo, dia, horario, aula] = line.split("\t").map((field) => field.trim());
-  if (!tipo || !dia || !horario || !DIAS.includes(dia)) {
+  if (!tipo || !dia || !horario || !esDiaSiu(dia)) {
     return null;
   }
 

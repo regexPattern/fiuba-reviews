@@ -32,8 +32,8 @@ import {
   transferirVinculo,
   vincularDocente
 } from "@/server/db/queries/vinculos";
-import { db, type Transaccion } from "./db";
-import { guardarHorarios, informarHorarios } from "./horarios";
+import { conTransaccion, type Transaccion } from "./db";
+import { guardarHorarios } from "./horarios";
 import { logger } from "./logger";
 import {
   evaluarMateriasRecibidas,
@@ -151,8 +151,8 @@ export async function aplicarRevision(planificaciones: PlanificacionMateria[]) {
   }
   const inicio = performance.now();
   try {
-    const { ofertasProcesadas, horarios, ...resumen } = await db.transaction(
-      async (tx) => {
+    const { ofertasProcesadas, ...resumen } = await conTransaccion(
+      async (tx, alConfirmar) => {
         const resumen = {
           materias: 0,
           catedrasCreadas: 0,
@@ -177,10 +177,10 @@ export async function aplicarRevision(planificaciones: PlanificacionMateria[]) {
           recibidas,
           datos.data.filter((p) => p.tipo === "con-oferta")
         );
+        await guardarHorarios(tx, evaluadas, alConfirmar);
         return {
           ...resumen,
-          ofertasProcesadas: await registrarOfertasProcesadas(tx, recibidas, evaluadas),
-          horarios: await guardarHorarios(tx, evaluadas)
+          ofertasProcesadas: await registrarOfertasProcesadas(tx, recibidas, evaluadas)
         };
       },
       { isolationLevel: "serializable" }
@@ -189,7 +189,6 @@ export async function aplicarRevision(planificaciones: PlanificacionMateria[]) {
       { ...resumen, duracionMs: Math.round(performance.now() - inicio) },
       "revisión aplicada"
     );
-    informarHorarios(horarios);
     const estadoSitio = await publicarOfertasProcesadas(ofertasProcesadas);
     return { ok: true, ...resumen, ofertasProcesadas, estadoSitio } as const;
   } catch (error) {

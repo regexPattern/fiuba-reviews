@@ -15,7 +15,7 @@ export function docente(nombre: string, rol: string | null = null): Docente {
   return { nombre, rol };
 }
 
-export function clase(dia: string, inicio = "19:00", fin = "22:00"): Clase {
+export function clase(dia: Clase["dia"], inicio = "19:00", fin = "22:00"): Clase {
   return { tipo: "Teórica", dia, inicio, fin, aula: null };
 }
 

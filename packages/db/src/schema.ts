@@ -266,7 +266,6 @@ export const clase = snakeCase.table(
     dia: diaSemana().notNull(),
     inicio: time().notNull(),
     fin: time().notNull(),
-    /** Con `null`, el SIU no publicó dónde se dicta. */
     sede: sede(),
     /** El SIU les pone un día y un horario aunque no haya que asistir. */
     asincronica: boolean().default(false).notNull()

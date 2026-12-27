@@ -25,11 +25,10 @@ export async function evaluarMateriasRecibidas(
   envios: Envio[],
   elecciones?: EleccionAportes[]
 ) {
-  const codigos = [
-    ...new Set(envios.flatMap((e) => e.ofertas.flatMap((o) => o.materias.map((m) => m.codigo))))
-  ];
+  const ofertas = envios.flatMap((e) => e.ofertas);
+  const codigos = [...new Set(ofertas.flatMap((o) => o.materias.map((m) => m.codigo)))];
   return evaluarMaterias(
-    envios,
+    ofertas,
     await getDecisionesGrafias(tx),
     await getMateriasAplicadas(codigos, tx),
     elecciones

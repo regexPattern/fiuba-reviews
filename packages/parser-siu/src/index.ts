@@ -3,6 +3,7 @@ export type {
   CampoDocentes,
   Clase,
   Comision,
+  DiaSiu,
   Docente,
   Materia,
   Metadata,

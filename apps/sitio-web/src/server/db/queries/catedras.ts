@@ -36,7 +36,6 @@ export async function getCatedrasMateria(codigo: string) {
 
 export type CatedraListada = Awaited<ReturnType<typeof getCatedrasMateria>>[number];
 
-/** Para la API pública, que no expone calificaciones: por eso no las lee ni ordena por ellas. */
 export async function getCatedrasConHorarios(codigoMateria: string) {
   "use cache";
   cacheLife("max");

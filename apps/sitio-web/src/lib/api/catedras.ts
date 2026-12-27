@@ -1,6 +1,6 @@
 import type { Cuatrimestre } from "../cuatrimestres";
 import type { Catedra, CatedrasMateria, Clase, ErrorApi } from "./schemas";
-import type { clase } from "@fiuba-reviews/db/schema";
+import { diaSemana, type clase } from "@fiuba-reviews/db/schema";
 
 type FilaClase = Pick<
   typeof clase.$inferSelect,
@@ -16,7 +16,6 @@ export const MATERIA_INEXISTENTE: ErrorApi = {
   error: "No existe ninguna materia con ese código."
 };
 
-/** Las filas tienen que venir en el orden en que se muestran las comisiones y las clases. */
 export function armarCatedrasMateria(
   materia: { codigo: string; nombre: string },
   ultimaActualizacion: Cuatrimestre | null,
@@ -33,10 +32,13 @@ function armarCatedras(filas: FilaCatedra[]): Catedra[] {
   const porCatedra = Map.groupBy(filas, (fila) => fila.catedra.codigo);
 
   return [...porCatedra.values()]
-    .map((filasCatedra) => ({
-      nombre: filasCatedra[0].catedra.nombre,
-      comisiones: armarComisiones(filasCatedra.flatMap((fila) => fila.clase ?? []))
-    }))
+    .map((filasCatedra) => {
+      const comisiones = armarComisiones(filasCatedra.flatMap((fila) => fila.clase ?? []));
+      return {
+        nombre: filasCatedra[0].catedra.nombre,
+        ...(comisiones && { comisiones })
+      };
+    })
     .toSorted((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 }
 
@@ -46,9 +48,18 @@ function armarComisiones(clases: FilaClase[]): Catedra["comisiones"] {
   }
   const porComision = Map.groupBy(clases, (clase) => clase.codigoComision);
 
-  return [...porComision.values()].map((clasesComision) => ({
-    clases: clasesComision.map(armarClase)
-  }));
+  return [...porComision]
+    .toSorted(([a], [b]) => a - b)
+    .map(([, clasesComision]) => ({
+      clases: clasesComision.toSorted(compararClases).map(armarClase)
+    }));
+}
+
+function compararClases(a: FilaClase, b: FilaClase) {
+  return (
+    diaSemana.enumValues.indexOf(a.dia) - diaSemana.enumValues.indexOf(b.dia) ||
+    a.inicio.localeCompare(b.inicio)
+  );
 }
 
 function armarClase({ dia, inicio, fin, asincronica, sede }: FilaClase): Clase {
@@ -57,7 +68,7 @@ function armarClase({ dia, inicio, fin, asincronica, sede }: FilaClase): Clase {
     inicio: formatearHora(inicio),
     fin: formatearHora(fin),
     asincronica,
-    sede: sede ?? undefined
+    ...(sede && { sede })
   };
 }
 

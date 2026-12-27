@@ -60,7 +60,12 @@ function procesadas(
     elecciones
   }: { grafias?: Parameters<typeof evaluarMaterias>[1]; elecciones?: EleccionAportes[] } = {}
 ) {
-  const evaluadas = evaluarMaterias(envios, grafias, new Map(aplicadas), elecciones);
+  const evaluadas = evaluarMaterias(
+    envios.flatMap((e) => e.ofertas),
+    grafias,
+    new Map(aplicadas),
+    elecciones
+  );
   return buscarOfertasProcesadas(envios, evaluadas).map((o) => [o.codigoCarrera, o.cuatrimestre]);
 }
 

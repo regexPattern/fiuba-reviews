@@ -32,7 +32,15 @@ export function describirSuperposiciones(a: Clase[], b: Clase[]) {
   return comunes.map(describirFranja);
 }
 
-export function describirFranja({ dia, inicio, fin }: Franja) {
+export function describirFranja({
+  dia,
+  inicio,
+  fin
+}: {
+  dia: string;
+  inicio: string;
+  fin: string;
+}) {
   return `${dia} de ${inicio} a ${fin}`;
 }
 

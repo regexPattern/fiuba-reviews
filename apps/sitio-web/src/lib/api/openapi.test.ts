@@ -17,7 +17,13 @@ function buscarReferencias(valor: unknown): string[] {
 function resolverReferencia(ref: string) {
   const [raiz, ...claves] = ref.split("/");
   expect(raiz).toBe("#");
-  return claves.reduce<any>((nodo, clave) => nodo?.[clave], documento);
+  return claves.reduce<unknown>(
+    (nodo, clave) =>
+      typeof nodo === "object" && nodo !== null && clave in nodo
+        ? (nodo as Record<string, unknown>)[clave]
+        : undefined,
+    documento
+  );
 }
 
 describe("documento OpenAPI", () => {
@@ -36,6 +42,13 @@ describe("documento OpenAPI", () => {
 
   it("no limita las propiedades, así se pueden sumar campos", () => {
     expect(JSON.stringify(documento)).not.toContain("additionalProperties");
+  });
+
+  it("no incluye $id ni $schema en los schemas de components", () => {
+    for (const schema of Object.values(documento.components.schemas)) {
+      expect(schema).not.toHaveProperty("$id");
+      expect(schema).not.toHaveProperty("$schema");
+    }
   });
 
   it.each([

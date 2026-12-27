@@ -8,9 +8,21 @@ export type Docente = {
   rol: string | null;
 };
 
+export const DIAS_SIU = [
+  "Lunes",
+  "Martes",
+  "Miércoles",
+  "Jueves",
+  "Viernes",
+  "Sábado",
+  "Domingo"
+] as const;
+
+export type DiaSiu = (typeof DIAS_SIU)[number];
+
 export type Clase = {
   tipo: string;
-  dia: string;
+  dia: DiaSiu;
   inicio: string;
   fin: string;
   aula: string | null;

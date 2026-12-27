@@ -30,9 +30,8 @@ function sinHorarios(catedra: FilaCatedra["catedra"]): FilaCatedra {
   return { catedra, clase: null };
 }
 
-/** Arma la respuesta como la recibe quien usa la API: el JSON no incluye los `undefined`. */
 function responder(filas: FilaCatedra[], cuatrimestre: typeof CUATRIMESTRE | null = CUATRIMESTRE) {
-  return JSON.parse(JSON.stringify(armarCatedrasMateria(MATERIA, cuatrimestre, filas)));
+  return armarCatedrasMateria(MATERIA, cuatrimestre, filas);
 }
 
 const CLASE = { dia: "lunes", inicio: "18:00", fin: "20:00", asincronica: false };
@@ -72,10 +71,35 @@ describe("armarCatedrasMateria", () => {
   it("ordena las cátedras por nombre", () => {
     const { catedras } = responder([ZITTO, GONZALEZ, ALVAREZ].map(sinHorarios));
 
-    expect(catedras.map((catedra: { nombre: string }) => catedra.nombre)).toEqual([
+    expect(catedras.map((catedra) => catedra.nombre)).toEqual([
       "Álvarez-Sosa",
       "González-Amoreo",
       "Zitto"
+    ]);
+  });
+
+  it("ordena las comisiones por código y las clases por día y hora de inicio", () => {
+    const { catedras } = responder([
+      crearFila(GONZALEZ, { codigoComision: 2, dia: "viernes" }),
+      crearFila(GONZALEZ, {
+        codigoComision: 1,
+        dia: "jueves",
+        inicio: "19:00:00",
+        fin: "21:00:00"
+      }),
+      crearFila(GONZALEZ, { codigoComision: 1, dia: "lunes", inicio: "19:00:00", fin: "21:00:00" }),
+      crearFila(GONZALEZ, { codigoComision: 1, dia: "lunes", inicio: "09:00:00", fin: "11:00:00" })
+    ]);
+
+    expect(catedras[0].comisiones).toEqual([
+      {
+        clases: [
+          expect.objectContaining({ dia: "lunes", inicio: "09:00" }),
+          expect.objectContaining({ dia: "lunes", inicio: "19:00" }),
+          expect.objectContaining({ dia: "jueves", inicio: "19:00" })
+        ]
+      },
+      { clases: [expect.objectContaining({ dia: "viernes" })] }
     ]);
   });
 

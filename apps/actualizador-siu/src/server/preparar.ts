@@ -32,8 +32,8 @@ import {
   getUltimasActualizaciones,
   refrescarVistas
 } from "@/server/db/queries/materias";
-import { db, type Transaccion } from "./db";
-import { guardarHorarios, informarHorarios } from "./horarios";
+import { conTransaccion, type Transaccion } from "./db";
+import { guardarHorarios } from "./horarios";
 import { logger } from "./logger";
 import {
   evaluarMateriasRecibidas,
@@ -67,10 +67,9 @@ async function prepararOfertas(): Promise<Preparacion> {
     materias,
     soloNombres,
     carrerasSinPlan,
-    ofertasProcesadas,
-    horarios
-  } = await db.transaction(
-    async (tx) => {
+    ofertasProcesadas
+  } = await conTransaccion(
+    async (tx, alConfirmar) => {
       const recibidas = await leerOfertasRecibidas(tx);
       informarRecibidas(recibidas);
 
@@ -82,6 +81,8 @@ async function prepararOfertas(): Promise<Preparacion> {
       const materias = await emparejarMaterias(consolidadas.materias, sincronizacionCodigos, tx);
       const evaluadas = await evaluarMateriasRecibidas(tx, recibidas);
 
+      await guardarHorarios(tx, evaluadas, alConfirmar);
+
       return {
         estadisticas: consolidadas.estadisticas,
         sincronizacionCodigos,
@@ -89,15 +90,13 @@ async function prepararOfertas(): Promise<Preparacion> {
         soloNombres: materiasSoloNombres(consolidadas.materias, await getDocentesVinculados(tx)),
         carrerasSinPlan: unicos(recibidas.filter((r) => !r.tienePlanVigente).map((r) => r.carrera)),
         // Una oferta puede llegar con todas sus materias ya al día y no tener nada que aplicar.
-        ofertasProcesadas: await registrarOfertasProcesadas(tx, recibidas, evaluadas),
-        horarios: await guardarHorarios(tx, evaluadas)
+        ofertasProcesadas: await registrarOfertasProcesadas(tx, recibidas, evaluadas)
       };
     },
     { isolationLevel: "serializable" }
   );
 
   await publicarOfertasProcesadas(ofertasProcesadas);
-  informarHorarios(horarios);
   informarApartadas(materias);
 
   if (carrerasSinPlan.length > 0) {

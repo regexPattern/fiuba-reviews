@@ -1,5 +1,5 @@
 import "server-only";
-import type { Transaccion } from "./db";
+import type { AlConfirmar, Transaccion } from "./db";
 import type { MateriaEvaluada } from "@/model/aplicacion/ofertas-procesadas";
 import { deducirHorarios, type HorariosMateria } from "@/model/aplicacion/horarios";
 import { formatearCuatrimestre } from "@/model/ofertas";
@@ -9,22 +9,25 @@ import { logger } from "./logger";
 
 const log = logger.child({ scope: "horarios" });
 
-export async function guardarHorarios(tx: Transaccion, evaluadas: MateriaEvaluada[]) {
+export async function guardarHorarios(
+  tx: Transaccion,
+  evaluadas: MateriaEvaluada[],
+  alConfirmar: AlConfirmar
+) {
   const materias = deducirHorarios(evaluadas);
   const porCuatrimestre = Map.groupBy(materias, (m) => formatearCuatrimestre(m.cuatrimestre));
   for (const delCuatrimestre of porCuatrimestre.values()) {
     await reemplazarComisiones(
       delCuatrimestre.map((m) => m.codigo),
-      await registrarCuatrimestre(delCuatrimestre[0]!.cuatrimestre, tx),
+      await registrarCuatrimestre(delCuatrimestre[0].cuatrimestre, tx),
       delCuatrimestre.flatMap((m) => m.comisiones),
       tx
     );
   }
-  return materias;
+  alConfirmar(() => informarHorarios(materias));
 }
 
-/** Va después de confirmar la transacción, para no informar horarios que no se guardaron. */
-export function informarHorarios(materias: HorariosMateria[]) {
+function informarHorarios(materias: HorariosMateria[]) {
   for (const { codigo, sinCatedra, horariosInvalidos, horariosDistintos } of materias) {
     for (const comision of sinCatedra) {
       log.warn(
