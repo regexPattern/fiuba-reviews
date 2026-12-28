@@ -71,10 +71,8 @@ export function CommandPalette({ materias }: { materias: MateriaBuscador[] }) {
           ref={popupRef}
           aria-label="Buscar materias"
           /*
-           * Con mouse o teclado, el foco va al input para escribir directo.
-           * Con touch va al popup, porque en iOS el teclado no se abre si el
-           * input se enfoca solo al abrir el buscador, y además se rompe el
-           * scroll de la lista.
+           * En iOS, enfocar el campo al abrir el buscador no abre el teclado e impide
+           * desplazar la lista de resultados.
            */
           initialFocus={(tipo) => (tipo === "touch" ? popupRef.current : inputRef.current)}
           className="fixed inset-x-0 top-[max(calc(var(--header-height)+1rem),15dvh)] z-50 mx-auto flex max-h-[75dvh] w-[calc(100%-2rem)] max-w-xl flex-col overflow-hidden relieve bg-white text-stone-900 transition-[scale,opacity] duration-200 ease-out outline-none [--relieve:var(--color-stone-400)] data-ending-style:scale-97 data-ending-style:opacity-0 data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:transition-none"

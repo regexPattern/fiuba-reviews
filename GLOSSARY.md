@@ -1,170 +1,252 @@
 # FIUBA Reviews
 
-Sitio donde los estudiantes de la FIUBA califican y comentan a los docentes de cada materia, junto con las herramientas que mantienen al día qué docentes y cátedras dictan cada materia según lo que publica la facultad.
+En FIUBA Reviews, los estudiantes de la FIUBA dejan reseñas sobre los docentes de cada materia. El actualizador usa las ofertas del SIU para mantener al día las cátedras y sus docentes.
 
 ## Lenguaje
 
 ### Estructura académica
 
-**Cuatrimestre**:
-Período lectivo de la facultad, identificado por su número (1 o 2) y su año. Se abrevia «cuatri». Los cursos de verano no son cuatrimestres.
-_Evitar_: período, semestre
+#### Cuatrimestre
 
-**Carrera**:
-Una de las ingenierías que ofrece la facultad.
-_Evitar_: título
+La facultad identifica cada cuatrimestre por su número, 1 o 2, y su año. La forma abreviada es "cuatri". Los cursos de verano no son cuatrimestres.
 
-**Plan**:
-Plan de estudios de una carrera: el conjunto de materias que hay que aprobar para recibirse, identificado por su año. Incluye materias obligatorias y electivas. Cada carrera tiene un único plan vigente.
-_Evitar_: currícula, programa
+_Evitar_: período, semestre.
 
-**Materia**:
-Asignatura identificada por su código. Una misma materia puede pertenecer a varios planes, como las materias comunes a todas las ingenierías.
-_Evitar_: asignatura, curso
+#### Carrera
 
-**Equivalencia**:
-Relación entre una materia de un plan vigente y una materia de un plan anterior a la que reemplaza. Una materia nueva puede reemplazar a varias anteriores.
-_Evitar_: correlativa
+Cada ingeniería que ofrece la facultad es una carrera.
 
-**Docente**:
-Representación de una persona en una **Materia** concreta, a la que se asocian sus **Reseñas**. Una misma persona puede figurar como docente en varias materias, incluso si son equivalentes entre sí.
-_Evitar_: profesor, profe
+_Evitar_: título.
 
-**Nombre corto**:
-Forma breve con la que se conoce a un docente, muchas veces solo el apellido o un nombre de pila. Es el único nombre que tienen los docentes heredados de Dolly.
-_Evitar_: nombre, alias, apodo
+#### Plan
 
-**Nombre completo**:
-Nombres y apellidos de un docente, generados a partir de su nombre SIU. Es como se presenta al docente.
-_Evitar_: nombre real, nombre oficial
+El plan de estudios de una carrera indica qué materias obligatorias y electivas hay que aprobar para recibirse. El año identifica el plan de cada carrera. Cada carrera tiene un solo plan vigente.
 
-**Nombre SIU**:
-Nombre de un docente tal como lo publica el SIU.
-_Evitar_: nombre oficial
+_Evitar_: currícula, programa.
 
-**Vínculo**:
-Asociación entre un docente ya registrado y su nombre SIU. Hace falta porque los docentes heredados de Dolly solo tienen nombre corto.
-_Evitar_: emparejamiento, match
+#### Materia
 
-**Copia**:
-**Docente** de una **Materia** del plan vigente creado a partir del docente de una de sus **Equivalencias** al reconocer que corresponden a la misma persona. La copia conserva las **Reseñas** del docente de origen y, desde ese momento, cada docente recibe sus propias reseñas.
-_Evitar_: migración
+Cada materia tiene un código que la identifica. Una misma materia puede figurar en varios planes, como las que comparten todas las ingenierías.
 
-**Cátedra**:
-Grupo de docentes de una misma materia que la dictan juntos, identificado por el conjunto exacto de sus docentes: si cambia un docente, es otra cátedra. Un docente suele pertenecer a una sola cátedra, pero puede pertenecer a varias de su materia.
-_Evitar_: curso, comisión
+_Evitar_: asignatura, curso.
 
-**Cátedra activa**:
-Cátedra que figura en la oferta más reciente de su materia. Si una materia no aparece en una oferta, sus cátedras activas siguen siéndolo.
-_Evitar_: cátedra vigente, cátedra actual
+#### Equivalencia
 
-**Nombre de cátedra**:
-Los nombres cortos de sus docentes unidos por guiones, de mayor a menor rol, como «González-Amoreo-Petrovich».
-_Evitar_: título de cátedra
+Una equivalencia relaciona una materia del plan vigente con la que reemplaza en un plan anterior. Una materia nueva puede reemplazar a varias.
+
+_Evitar_: correlativa.
+
+#### Docente
+
+El sitio registra a cada persona como docente de una materia y asocia sus reseñas a ese registro. Si la misma persona dicta varias materias, figura como docente en cada una, aunque sean equivalentes.
+
+_Evitar_: profesor, profe.
+
+#### Nombre corto
+
+Es el nombre por el que los estudiantes conocen al docente. Suele ser el apellido o un nombre de pila. Es el único nombre que tenían los docentes de Dolly.
+
+_Evitar_: nombre, alias, apodo.
+
+#### Nombre completo
+
+El sitio muestra al docente con sus nombres y apellidos. El actualizador genera el nombre completo a partir del nombre SIU.
+
+_Evitar_: nombre real, nombre oficial.
+
+#### Nombre SIU
+
+Es el nombre del docente tal como lo publica el SIU.
+
+_Evitar_: nombre oficial.
+
+#### Vínculo
+
+El vínculo asocia a un docente registrado con su nombre SIU. Hace falta porque Dolly solo guardaba el nombre corto.
+
+_Evitar_: emparejamiento, match.
+
+#### Copia
+
+Si la misma persona dicta una materia del plan vigente y una de sus equivalencias, el actualizador puede copiar al docente de la materia anterior a la nueva. La copia conserva las reseñas de origen. A partir de ahí, cada docente recibe sus propias reseñas.
+
+_Evitar_: migración.
+
+#### Cátedra
+
+Una cátedra reúne a los docentes que dictan juntos una materia. El conjunto exacto de docentes la identifica. Si cambia un integrante, es otra cátedra. Un docente suele integrar una sola cátedra, aunque puede participar en varias de la misma materia.
+
+_Evitar_: curso, comisión.
+
+#### Cátedra activa
+
+Una cátedra está activa si figura en la oferta más reciente de su materia. Si una oferta posterior omite la materia, sus cátedras siguen activas.
+
+_Evitar_: cátedra vigente, cátedra actual.
+
+#### Nombre de cátedra
+
+El sitio une con guiones los nombres cortos de los docentes, ordenados por rol de mayor a menor prioridad. Un ejemplo es "González-Amoreo-Petrovich".
+
+_Evitar_: título de cátedra.
 
 ### Reseñas
 
-**Reseña**:
-Lo que un estudiante deja sobre un docente: una calificación, con o sin comentario.
-_Evitar_: review, opinión, evaluación
+#### Reseña
 
-**Calificación**:
-Puntajes del 1 al 5 que recibe un docente en un conjunto fijo de criterios, como claridad o buen trato.
-_Evitar_: puntuación, nota, voto
+Cuando un estudiante deja una reseña sobre un docente, lo califica y puede agregar un comentario.
 
-**Comentario**:
-Texto libre sobre un docente, asociado al cuatrimestre en que se cursó.
-_Evitar_: opinión, review
+_Evitar_: review, opinión, evaluación.
 
-**Dolly**:
-El sitio anterior de reseñas de docentes de la FIUBA, del que provienen los comentarios y calificaciones históricos.
-_Evitar_: Dolly FIUBA
+#### Calificación
+
+El estudiante le da al docente un puntaje del 1 al 5 en cada criterio de una lista fija que incluye claridad y buen trato.
+
+_Evitar_: puntuación, nota, voto.
+
+#### Comentario
+
+El estudiante escribe un texto libre sobre el docente e indica en qué cuatrimestre cursó.
+
+_Evitar_: opinión, review.
+
+#### Dolly
+
+Dolly era el sitio de reseñas de docentes de la FIUBA. FIUBA Reviews conserva sus comentarios y calificaciones.
+
+_Evitar_: Dolly FIUBA.
 
 ### Fuente oficial
 
-**SIU**:
-Portal oficial de la facultad donde se publica, por carrera y cuatrimestre, la oferta de comisiones.
-_Evitar_: SU, Guaraní
+#### SIU
 
-**Oferta**:
-Lo que publica el SIU para una carrera en un cuatrimestre: las materias que se dictan, con sus comisiones y docentes.
-_Evitar_: listado, oferta académica
+La facultad publica en este portal oficial la oferta de comisiones de cada carrera y cuatrimestre.
 
-**Oferta procesada**:
-Oferta cuyo envío tiene al menos una materia resuelta y ninguna pendiente entre todos los cuatrimestres que incluye. El actualizador conserva el texto original para combinarlo con futuras ofertas de otras carreras.
+_Evitar_: SU, Guaraní.
 
-**Comisión**:
-Unidad en la que el SIU publica el dictado de una materia, con sus docentes y horarios. Las cátedras se deducen de las comisiones: el sitio no las muestra, pero la API las incluye para dar los horarios de cada cátedra. Si varias carreras publican la misma comisión, se unen sus docentes.
-_Evitar_: curso
+#### Oferta
+
+La oferta de una carrera indica qué materias se dictan en un cuatrimestre. El SIU detalla las comisiones y los docentes de cada materia.
+
+_Evitar_: listado, oferta académica.
+
+#### Oferta procesada
+
+El actualizador marca una oferta como procesada si el envío tiene al menos una materia resuelta y ninguna pendiente entre todos los cuatrimestres que incluye. Conserva el texto original para combinarlo con futuras ofertas de otras carreras.
+
+#### Comisión
+
+Los estudiantes se inscriben en una comisión de una materia. El SIU publica sus docentes y horarios. Si varias carreras publican la misma comisión, el actualizador reúne a todos sus docentes. A partir de las comisiones deduce las cátedras. El sitio muestra las cátedras y la API incluye también las comisiones con sus horarios.
+
+_Evitar_: curso.
 
 ### Actualizador
 
-**Actualización**:
-Incorporación de una o varias ofertas del SIU al sitio, que pasa por preparación, revisión y aplicación.
-_Evitar_: corrida, sincronización, importación
+#### Actualización
 
-**Preparación**:
-Etapa de la actualización que interpreta las ofertas, deduce las cátedras de cada materia y busca candidatos para cada nombre SIU.
-_Evitar_: procesamiento, parseo
+Una actualización incorpora una o más ofertas del SIU al sitio. Las etapas son preparación, revisión y aplicación.
 
-**Revisión**:
-Etapa de la actualización en la que el administrador resuelve lo que la preparación no pudo decidir sola.
-_Evitar_: validación, confirmación
+_Evitar_: corrida, sincronización, importación.
 
-**Planificación**:
-Conjunto de cambios que la actualización decide hacer sobre una materia: qué docentes vincular, copiar o dar de alta y qué cátedras activar, crear o desactivar.
-_Evitar_: plan
+#### Preparación
 
-**Aplicación**:
-Etapa final de la actualización, en la que lo decidido pasa a formar parte del sitio.
-_Evitar_: guardado, commit
+El actualizador interpreta las ofertas, deduce las cátedras de cada materia y busca candidatos para cada nombre SIU.
 
-**Resolución**:
-Cómo se combinan las cátedras de una materia que aparece en las ofertas de varias carreras: única (una sola carrera), iguales (todas listan las mismas), unión (difieren y se suman) o conflicto (una misma comisión con docentes distintos según la carrera, que se unen en una sola cátedra).
-_Evitar_: estrategia, fusión
+_Evitar_: procesamiento, parseo.
 
-**Materia no identificada**:
-Materia de un plan vigente de la que se conoce el nombre pero no el código, registrada con un código provisorio (XX seguido de tres dígitos) hasta que aparece en una oferta. No se muestra en el sitio.
-_Evitar_: placeholder, materia pendiente
+#### Revisión
 
-**Materia sin oferta**:
-Materia de un plan vigente que todavía no apareció en ninguna oferta. Mientras tanto se muestran las cátedras de sus equivalencias, salvo que sea una materia no identificada.
-_Evitar_: materia sin actualizar, materia vacía
+El administrador revisa los resultados de la preparación y resuelve los casos pendientes.
 
-**Materia al día**:
-Materia cuya oferta más reciente ya está aplicada: no tiene nada por resolver y volver a aplicarla no cambiaría nada. La revisión la muestra, pero la aplicación no la toca.
-_Evitar_: materia resuelta, materia completa
+_Evitar_: validación, confirmación.
 
-**Sincronización de códigos**:
-Reemplazo del código provisorio de una materia no identificada por el real cuando una oferta trae una materia con el mismo nombre, o al vincularlas manualmente en la revisión.
-_Evitar_: cambio de código, parche, corrección de código
+#### Planificación
 
-**Candidato**:
-**Docente** ya registrado, de la misma **Materia** o de una de sus **Equivalencias**, que podría corresponder a la persona identificada por un **Nombre SIU**. Cuando al candidato le falta ese dato, se compara su **Nombre corto** con el nombre publicado.
-_Evitar_: sugerencia, match
+La planificación detalla los cambios previstos para una materia. Indica qué docentes vincular, copiar o dar de alta y qué cátedras activar, crear o desactivar.
 
-**Colegas en común**:
-Docentes que comparten una **Cátedra** con el **Nombre SIU** en la **Oferta** y que también figuran junto al **Candidato** en cátedras registradas en la base, sean activas o históricas.
+_Evitar_: plan.
 
-**Mención**:
-Aparición en un **Comentario** de un **Candidato** de alguna palabra del **Nombre SIU**, o de su diminutivo. Suma al puntaje del candidato solo si esa palabra no está en su **Nombre corto**.
+#### Aplicación
 
-**Alta**:
-Registro de un docente o materia nuevos, cuando ninguno existente les corresponde.
-_Evitar_: creación, inserción
+En la última etapa de la actualización, el actualizador guarda en la base los cambios que aprobó el administrador.
 
-**Revínculo**:
-Cambio del nombre SIU de un docente ya vinculado, cuando el SIU pasa a publicar a la misma persona con otro nombre. Sigue siendo el mismo docente, con sus reseñas y su fecha de vínculo, pero su nombre completo se vuelve a generar.
-_Evitar_: renombre
+_Evitar_: guardado, commit.
 
-**Fecha de vínculo**:
-Momento en que un docente quedó vinculado a su nombre SIU. Las reseñas posteriores se dejaron sobre la persona con ese nombre SIU.
-_Evitar_: fecha de enlace
+#### Resolución
 
-**Transferencia de vínculo**:
-Corrección de un vínculo equivocado: el nombre SIU pasa del docente al que se vinculó por error al docente correcto.
-_Evitar_: desvínculo, revinculación
+La resolución indica cómo combinar las cátedras de una materia según las ofertas de las carreras.
 
-**Reasignación**:
-Parte opcional de una transferencia de vínculo: las reseñas dejadas desde la fecha de vínculo pasan al docente correcto, y las anteriores se quedan donde estaban.
-_Evitar_: migración, movimiento de reseñas
+- En la resolución "única", solo una carrera ofrece la materia.
+- En "iguales", todas las carreras publican las mismas cátedras.
+- En "unión", las carreras publican cátedras distintas y el actualizador las reúne.
+- En "conflicto", las carreras publican docentes distintos para la misma comisión. El actualizador los reúne en una sola cátedra.
+
+_Evitar_: estrategia, fusión.
+
+#### Materia no identificada
+
+De esta materia del plan vigente se conoce el nombre, pero falta el código real. Hasta que aparezca en una oferta, el actualizador usa un código provisorio que empieza con `XX` y termina en tres dígitos. El sitio no muestra la materia.
+
+_Evitar_: placeholder, materia pendiente.
+
+#### Materia sin oferta
+
+Esta materia del plan vigente todavía no apareció en ninguna oferta. El sitio muestra las cátedras de sus equivalencias, salvo que sea una materia no identificada.
+
+_Evitar_: materia sin actualizar, materia vacía.
+
+#### Materia al día
+
+La última oferta de la materia ya se aplicó. No quedan decisiones pendientes y volver a aplicarla no cambiaría nada. La materia figura en la revisión y queda fuera de la aplicación.
+
+_Evitar_: materia resuelta, materia completa.
+
+#### Sincronización de códigos
+
+El actualizador reemplaza el código provisorio de una materia no identificada por el real cuando el nombre coincide con el de la oferta. El administrador también puede vincular las materias durante la revisión para sincronizar los códigos.
+
+_Evitar_: cambio de código, parche, corrección de código.
+
+#### Candidato
+
+Un candidato es un docente registrado que podría corresponder a la persona que figura en la oferta con un nombre SIU. Puede pertenecer a la misma materia o a una de sus equivalencias. Si todavía no tiene nombre SIU, el actualizador compara su nombre corto con el nombre publicado.
+
+_Evitar_: sugerencia, match.
+
+#### Colegas en común
+
+Para cada nombre SIU, el actualizador busca a los docentes que comparten cátedra con esa persona en la oferta. Cuenta como colegas en común a quienes también comparten cátedra con el candidato en la base. La cátedra registrada puede ser activa o histórica.
+
+#### Mención
+
+Hay una mención cuando un comentario sobre el candidato incluye una palabra del nombre SIU o su diminutivo. Solo suma al puntaje si la palabra no figura en el nombre corto del candidato.
+
+#### Alta
+
+El actualizador registra un docente o una materia cuando no encuentra un registro que le corresponda.
+
+_Evitar_: creación, inserción.
+
+#### Revínculo
+
+Si el SIU cambia el nombre de una persona ya vinculada, el actualizador reemplaza su nombre SIU y vuelve a generar el nombre completo. El docente conserva sus reseñas y su fecha de vínculo.
+
+_Evitar_: renombre.
+
+#### Fecha de vínculo
+
+Indica cuándo quedó vinculado un docente a su nombre SIU. Las reseñas posteriores corresponden a la persona que figuraba con ese nombre.
+
+_Evitar_: fecha de enlace.
+
+#### Transferencia de vínculo
+
+Si el administrador detecta un vínculo equivocado, puede pasar el nombre SIU del docente al que se vinculó por error al docente correcto.
+
+_Evitar_: desvínculo, revinculación.
+
+#### Reasignación
+
+Al transferir un vínculo, el administrador puede pasar al docente correcto las reseñas que recibió el otro desde la fecha de vínculo. Las reseñas anteriores quedan en el registro original.
+
+_Evitar_: migración, movimiento de reseñas.

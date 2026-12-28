@@ -27,7 +27,7 @@ export function describirTransferencia({ anterior, destino }: TransferenciaVincu
   const recibido = anterior.recibidoDesdeVinculo;
   const aviso = `${anterior.nombre} pierde el vínculo, que pasa a ${textoDocente(destino)}.`;
   return recibido
-    ? `${aviso} Se pueden transferir ${plural(recibido.comentarios, "comentario", "comentarios")} y ${plural(recibido.calificaciones, "calificación", "calificaciones")}.`
+    ? `${aviso} Podés reasignar ${plural(recibido.comentarios, "comentario", "comentarios")} y ${plural(recibido.calificaciones, "calificación", "calificaciones")}.`
     : aviso;
 }
 
@@ -47,7 +47,7 @@ export function ReasignarDocente({
       <p className="flex items-start gap-2 font-medium">
         <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-amber-500" />
         <span>
-          <NombreDocente {...anterior} /> pierde el vínculo con este nombre del SIU, que pasa a{" "}
+          <NombreDocente {...anterior} /> pierde el vínculo con este nombre SIU. El vínculo pasa a{" "}
           <NombreDocente {...destino} />.
         </span>
       </p>
@@ -59,19 +59,19 @@ export function ReasignarDocente({
           onChange={(e) => onCambiar(e.target.checked)}
         />
         <span>
-          Pasarle a <NombreDocente {...destino} /> lo que {anterior.nombre} recibió desde que se
-          vinculó
+          Reasignar a <NombreDocente {...destino} /> las reseñas que recibió {anterior.nombre} desde
+          que se vinculó
           {recibido ? (
             <>
               {" "}
-              ({FORMATO_FECHA.format(new Date(`${recibido.desde}T00:00`))}):{" "}
+              el {FORMATO_FECHA.format(new Date(`${recibido.desde}T00:00`))}:{" "}
               <strong className="font-medium text-stone-900">
                 {plural(recibido.comentarios, "comentario", "comentarios")} y{" "}
                 {plural(recibido.calificaciones, "calificación", "calificaciones")}
               </strong>
             </>
           ) : null}
-          . Lo anterior al vínculo queda en {anterior.nombre}.
+          . {anterior.nombre} conserva las reseñas anteriores.
         </span>
       </label>
     </section>

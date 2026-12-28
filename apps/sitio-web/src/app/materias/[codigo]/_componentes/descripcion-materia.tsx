@@ -12,26 +12,26 @@ export function DescripcionMateria({
     <p className="px-4 py-3 text-sm text-stone-500 md:px-6">
       {cuatrimestre ? (
         <>
-          Última actualización de cátedras en{" "}
+          La última oferta de esta materia es del{" "}
           <span className="font-mono text-stone-700 tabular-nums">
             {formatearCuatrimestre(cuatrimestre)}
           </span>
-          . Si ves que la oferta está desactualizada, podés colaborar{" "}
+          . Si tenés una oferta más reciente, podés{" "}
         </>
       ) : (
         <>
-          Se muestran las cátedras de sus equivalencias:{" "}
+          Estas cátedras corresponden a las equivalencias de la materia:{" "}
           <span className="font-mono text-stone-700 tabular-nums">
             {codigosEquivalencias.join(", ")}
           </span>
-          . Todavía no tenemos su oferta en los planes nuevos, pero podés colaborar{" "}
+          . Todavía no tenemos la oferta del plan vigente. Podés{" "}
         </>
       )}
       <Link
         href="/planes"
         className="text-fiuba underline decoration-fiuba/40 underline-offset-2 hover:decoration-fiuba"
       >
-        enviándola acá
+        enviar la oferta de tu carrera
       </Link>
       .
     </p>

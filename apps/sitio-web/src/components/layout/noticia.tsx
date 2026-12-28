@@ -10,10 +10,7 @@ const SCRIPT = `try {
   }
 } catch {}`;
 
-/*
- * No se llama "anuncio" porque los bloqueadores de publicidad pueden ocultar elementos con ese
- * nombre.
- */
+// Los bloqueadores de publicidad pueden ocultar elementos con el nombre "anuncio".
 export function Noticia() {
   return (
     <>
@@ -26,9 +23,8 @@ export function Noticia() {
           <div className="relative mx-auto flex max-w-6xl items-center justify-center gap-2 px-12 py-2.5 text-fiuba-oscuro">
             <Megaphone size={16} aria-hidden="true" className="shrink-0" />
             <p className="text-sm text-pretty">
-              Estoy actualizando las ofertas de comisiones a las más recientes. Bancame un toque,
-              que estoy hasta las manos cerrando el cuatri. Gracias a todos los que contribuyeron
-              mandando las ofertas de sus carreras.
+              Estoy actualizando las cátedras con las últimas ofertas del SIU. Bancame un toque que
+              estoy cerrando el cuatri. Gracias a quienes mandaron la oferta de su carrera.
             </p>
             <BotonCerrarNoticia
               clave={CLAVE_NOTICIA_CERRADA}

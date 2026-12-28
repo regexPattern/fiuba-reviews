@@ -20,8 +20,8 @@ const PRESENTACIONES: { [Tipo in AvisoRevision["tipo"]]: Presentacion<Tipo> } = 
     Detalle: CambioDeComision
   },
   "identidad-dudosa": {
-    titulo: "Comisiones que quizás no sean la misma",
-    explicacion: "Comparten el nombre, así que revisá si corresponde tratarlas como una sola.",
+    titulo: "Comisiones con el mismo nombre",
+    explicacion: "Revisá si corresponden a la misma comisión.",
     Detalle: IdentidadDudosa
   },
   "posible-correspondencia": {
@@ -56,7 +56,7 @@ const PRESENTACIONES: { [Tipo in AvisoRevision["tipo"]]: Presentacion<Tipo> } = 
   },
   "rol-desconocido": {
     titulo: "Roles que no reconocemos",
-    explicacion: "Si el docente ya tiene un rol registrado en la cátedra, se conserva.",
+    explicacion: "Si el docente ya tiene un rol en la cátedra, lo conservamos.",
     Detalle: RolDesconocido
   }
 };
@@ -76,7 +76,7 @@ export function Avisos({ avisos }: { avisos: AvisoRevision[] }) {
       }
     >
       <p className="text-sm text-stone-500">
-        Son informativos: no cambian las cátedras ni impiden actualizar la materia.
+        Los avisos no cambian las cátedras ni impiden actualizar la materia.
       </p>
       {[...porTipo].map(([tipo, grupo]) => (
         <Desplegable
@@ -147,7 +147,7 @@ function IdentidadDudosa({
     <>
       <p className="text-stone-900">
         {motivo === "repetida"
-          ? "Una misma carrera la publica más de una vez con diferencias."
+          ? "La misma carrera publicó versiones distintas de esta comisión."
           : "Los horarios no coinciden entre las carreras."}
       </p>
       <ul className="space-y-1">
@@ -207,7 +207,7 @@ function FaltanDocentes({
   return (
     <>
       <p className="text-stone-900">
-        Falta la lista de docentes de «{subcomision ?? comision}»
+        Falta la lista de docentes de &quot;{subcomision ?? comision}&quot;
         {subcomision && `, en ${describirComision(comision)}`}.
       </p>
       <p>
@@ -222,7 +222,7 @@ function FaltanDocentes({
 function PorDesignar({ aviso: { texto, comisiones } }: { aviso: AvisoRevisionDe<"por-designar"> }) {
   return (
     <p>
-      «{texto}» en {enumerarComisiones(comisiones)}
+      &quot;{texto}&quot; en {enumerarComisiones(comisiones)}
     </p>
   );
 }
@@ -271,7 +271,7 @@ function RolDesconocido({
   return (
     <p>
       <span className="text-base tracking-tight text-stone-900">{nombreSiu}</span> figura como{" "}
-      {enumerar(roles.map((r) => `«${r}»`))}
+      {enumerar(roles.map((r) => `"${r}"`))}
     </p>
   );
 }

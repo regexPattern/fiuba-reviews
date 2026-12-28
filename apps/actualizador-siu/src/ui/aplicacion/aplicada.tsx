@@ -44,8 +44,8 @@ export function Aplicada({ resultado }: { resultado: Resultado }) {
           </ul>
         ) : (
           <p className="text-stone-600">
-            Ninguna oferta quedó procesada por completo. Las que tienen materias pendientes siguen
-            en proceso.
+            No se terminó de procesar ninguna oferta. Las que tienen materias pendientes siguen en
+            revisión.
           </p>
         )}
       </section>

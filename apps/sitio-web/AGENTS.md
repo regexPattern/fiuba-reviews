@@ -1,6 +1,6 @@
 # Sitio web
 
-Leé primero `../../AGENTS.md` y `../../CONTRIBUTING.md` (root del monorepo); lo de este archivo se suma a eso.
+Leé primero [las instrucciones del monorepo](../../AGENTS.md) y la [guía de contribución](../../CONTRIBUTING.md). Estas instrucciones complementan las de la raíz.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

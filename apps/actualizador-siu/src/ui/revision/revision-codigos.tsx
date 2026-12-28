@@ -68,8 +68,8 @@ export function RevisionCodigos({
           <p className="rotulo text-fiuba-oscuro">Paso 1 de 2</p>
           <h1 className="text-2xl/8 font-medium tracking-tight">Resumen de la preparación</h1>
           <p className="text-stone-600">
-            Revisá qué se encontró en las ofertas del SIU y resolvé los casos que requieren una
-            decisión.
+            Revisá los códigos de las materias de las ofertas del SIU y resolvé los casos
+            pendientes.
           </p>
         </header>
         <ResumenPreparacion
@@ -85,7 +85,7 @@ export function RevisionCodigos({
                 total={sincronizacionCodigos.sinRegistrar.length}
               />
             }
-            descripcion="Vinculá cada materia con una sin identificar, dala de alta en el plan vigente u omitila por esta vez."
+            descripcion="Vinculá cada materia con una materia no identificada, dala de alta en el plan vigente u omitila por esta vez."
           >
             {sincronizacionCodigos.sinRegistrar.length ? (
               <ul className="space-y-2">
@@ -122,7 +122,7 @@ export function RevisionCodigos({
               contador={
                 <Progreso resueltos={apartarConflictos ? conflictos : 0} total={conflictos} />
               }
-              descripcion="No se pudo decidir a qué materia sin identificar corresponden, así que sus códigos quedan como están."
+              descripcion="No pudimos sincronizar estos códigos. Las materias conservan sus códigos anteriores."
               abiertoPorDefecto
             >
               <ul className="space-y-2">
@@ -142,7 +142,7 @@ export function RevisionCodigos({
                   </Fila>
                 ))}
                 {sincronizacionCodigos.fallidos.map((c) => (
-                  <Fila key={c.a} codigo={`${c.de} → ${c.a}`} nombre={c.nombre}>
+                  <Fila key={c.a} codigo={`${c.de} a ${c.a}`} nombre={c.nombre}>
                     <p className="text-sm text-red-700">{c.error}</p>
                   </Fila>
                 ))}
@@ -157,7 +157,7 @@ export function RevisionCodigos({
 
           {pendientes.length > 0 && (
             <Seccion
-              titulo="Materias todavía sin identificar"
+              titulo="Materias no identificadas"
               contador={<Cantidad valor={pendientes.length} />}
               descripcion="Estas materias conservan su código provisorio."
             >
@@ -408,7 +408,7 @@ function SelectorAccion({
               {noIdentificadas.length > 0 && (
                 <Select.Group className="mt-1 border-t border-stone-200 pt-1">
                   <Select.GroupLabel className="px-2 pt-1.5 pb-1 rotulo text-stone-500">
-                    Vincular con materia sin identificar
+                    Vincular con materia no identificada
                   </Select.GroupLabel>
                   {noIdentificadas.map((p) => (
                     <Select.Item

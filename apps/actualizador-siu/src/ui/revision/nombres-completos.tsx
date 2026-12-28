@@ -18,14 +18,14 @@ const MOTIVOS: Record<
 > = {
   "contradice-regla": {
     texto: () =>
-      "Por la cantidad de palabras del nombre SIU, el apellido o el nombre elegido parece equivocado.",
+      "Revisá la separación entre apellido y nombre. No coincide con la prevista para esa cantidad de palabras.",
     indicador: () => (
       <AlertTriangle size={16} aria-hidden="true" className="shrink-0 text-red-600" />
     )
   },
   dudoso: {
     texto: (confianza) =>
-      `La IA no está segura del apellido y el nombre (${porcentaje(confianza ?? 0)}).`,
+      `La confianza del modelo al separar el apellido del nombre es del ${porcentaje(confianza ?? 0)}.`,
     indicador: (confianza) => (
       <span className="flex shrink-0 items-center gap-1">
         <span className="font-mono text-xs tabular-nums">{porcentaje(confianza ?? 0)}</span>
@@ -35,11 +35,12 @@ const MOTIVOS: Record<
   },
   "por-regla": {
     texto: () =>
-      "La IA no respondió o se contradijo: se tomó el primer apellido y el resto como nombre.",
+      "La IA no respondió o dio respuestas incompatibles. Usamos el primer apellido y tomamos el resto como nombre.",
     indicador: () => <Ruler size={16} aria-hidden="true" className="shrink-0 text-orange-500" />
   },
   "sin-formato": {
-    texto: () => "El formato de la IA no llegó o cambió letras: falta revisar los acentos.",
+    texto: () =>
+      "La IA no devolvió el nombre con el formato pedido o cambió letras. Revisá los acentos.",
     indicador: () => <SpellCheck size={16} aria-hidden="true" className="shrink-0 text-amber-500" />
   }
 };

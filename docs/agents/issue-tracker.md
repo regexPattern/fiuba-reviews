@@ -1,12 +1,25 @@
-# Issue tracker en GitHub
+# Seguimiento de issues en GitHub
 
-Los issues y las especificaciones que se comparten viven en [GitHub Issues de FIUBA Reviews](https://github.com/regexPattern/fiuba-reviews/issues). Son públicos. Usá `gh` con `--repo regexPattern/fiuba-reviews` para apuntar al repositorio correcto incluso desde un fork. Si el trabajo contiene contexto reservado, consultá con `regexPattern` antes de publicarlo.
+Los [issues de FIUBA Reviews](https://github.com/regexPattern/fiuba-reviews/issues) son públicos. Ahí compartimos las especificaciones. Si el trabajo incluye información reservada, consultá con `regexPattern` antes de publicarla.
 
-- **Consultar**. Usá `gh issue view <número> --json number,title,body,labels,comments,state,blockedBy`. Revisá el alcance, los criterios de aceptación y los bloqueos antes de implementar. Para encontrar issues existentes, usá `gh issue list` con los filtros que correspondan.
-- **Publicar**. Si te piden registrar trabajo, buscá duplicados y usá `gh issue create --title "<título>" --body-file <archivo>`. Escribí el problema, el resultado esperado y, cuando corresponda, los criterios de aceptación en español. Si una skill te pide publicar una spec, ponela en el cuerpo del issue.
-- **Dividir trabajo**. Si partís de un issue existente, creá los tickets con `gh issue create --parent <número>`. Para dependencias, usá `--blocked-by` al crear el issue o `gh issue edit <número> --add-blocked-by <bloqueante>`.
-- **Actualizar**. Usá `gh issue edit` para aplicar el [mapeo de triage](triage-labels.md). Cuando corresponda actualizar un issue con el resultado, usá `gh issue comment <número> --body-file <archivo>` para resumir el cambio y enlazar el PR. Si te piden cerrarlo, registrá el motivo y ejecutá `gh issue close <número>`.
+Agregá `--repo regexPattern/fiuba-reviews` a cada comando de `gh` para trabajar en el repositorio correcto incluso desde un fork.
+
+## Consultar un issue
+
+Buscá con `gh issue list` y los filtros que correspondan. Usá `gh issue view <número> --json number,title,body,labels,comments,state,blockedBy` para revisar el alcance, los criterios de aceptación y los bloqueos antes de implementar.
+
+## Publicar un issue
+
+Si te piden registrar trabajo, buscá duplicados antes de usar `gh issue create --title "<título>" --body-file <archivo>`. Escribí en español el problema y el resultado esperado. Incluí los criterios de aceptación cuando corresponda. Si una skill te pide publicar una especificación, ponela en el cuerpo del issue.
+
+## Dividir el trabajo
+
+Si partís de un issue existente, creá los subissues con `gh issue create --parent <número>`. Para indicar una dependencia, usá `--blocked-by` al crear el issue o `gh issue edit <número> --add-blocked-by <bloqueante>` después.
+
+## Actualizar un issue
+
+Aplicá las [etiquetas de triage](triage-labels.md) con `gh issue edit`. Cuando corresponda informar el resultado, resumí el cambio y enlazá el pull request con `gh issue comment <número> --body-file <archivo>`. Si te piden cerrar el issue, registrá el motivo y ejecutá `gh issue close <número>`.
 
 ## Pull requests as a triage surface
 
-**PRs as a request surface: no.** Las propuestas por PR se revisan en el propio PR. El triage de las skills se aplica a GitHub Issues.
+**PRs as a request surface: no.** Revisá cada propuesta en su pull request. Las skills de triage solo se aplican a los issues de GitHub.

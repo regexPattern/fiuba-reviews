@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/materias/[codigo]
     title: titulo,
     ...crearMetadataOpenGraph(
       `${titulo} | FIUBA Reviews`,
-      `Consultá las cátedras de ${materia.nombre} (${materia.codigo}) en la FIUBA. Leé comentarios y puntajes de sus docentes antes de elegir con quién cursar.`,
+      `Consultá las cátedras de ${materia.nombre}, código ${materia.codigo}, en la FIUBA. Leé las reseñas de cada docente antes de elegir con quién cursar.`,
       `/materias/${materia.codigo}`
     )
   };

@@ -40,8 +40,8 @@ export function BuscadorMaterias({
     (seleccion.query === debouncedQuery && seleccion.codigo) || (resultados[0]?.item.codigo ?? "");
 
   /*
-   * cmdk llama a `onSelect` tanto con Enter como con un click. Con un click ya navega el `<Link>`
-   * (que además respeta Cmd/Ctrl + click), así que solo hace falta navegar a mano con Enter.
+   * cmdk llama a `onSelect` con Enter y con un clic. El enlace ya procesa los clics,
+   * incluso con Cmd o Ctrl.
    */
   const esClick = useRef(false);
 
@@ -59,7 +59,7 @@ export function BuscadorMaterias({
         <Command.Input
           ref={inputRef}
           autoCapitalize="off"
-          aria-label="Buscar materias por código o título"
+          aria-label="Buscar materias por código o nombre"
           placeholder="Buscar materia o código…"
           value={query}
           onValueChange={onQueryChange}
@@ -74,15 +74,14 @@ export function BuscadorMaterias({
             : "Materias ordenadas por relevancia general"
         }
         /*
-         * cmdk mete los ítems dentro de un `div[cmdk-list-sizer]`, así que el `space-y` va en ese
-         * div y no en la lista (si no, solo separaría al sizer).
+         * cmdk agrupa los resultados en un `div[cmdk-list-sizer]`. Ese div es el único hijo
+         * directo de la lista.
          */
         className="min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain p-2 **:[[cmdk-list-sizer]]:space-y-1.5"
         /*
-         * En iOS, mientras el input de búsqueda tiene el foco (teclado abierto), deslizar el dedo
-         * sobre la lista scrollea la página entera en lugar de la lista. Para evitarlo, apenas el
-         * usuario empieza a deslizar sobre la lista le sacamos el foco al input, lo que cierra el
-         * teclado y el scroll pasa a la lista.
+         * En iOS, si el campo de búsqueda tiene el foco, deslizar el dedo sobre la lista
+         * desplaza toda la página. Al quitar el foco, el teclado se cierra y se puede
+         * desplazar la lista.
          */
         onTouchMove={() => {
           const activo = document.activeElement;

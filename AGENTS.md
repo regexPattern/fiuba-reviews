@@ -2,15 +2,15 @@
 
 ### Issue tracker
 
-Los issues y las specs que se comparten viven en GitHub Issues. Para consultar o publicar trabajo, seguí el [flujo de GitHub](docs/agents/issue-tracker.md).
+Usamos GitHub Issues para compartir especificaciones y registrar tareas. Para consultarlas o publicarlas, seguí el [flujo de GitHub](docs/agents/issue-tracker.md).
 
 ### Triage labels
 
-Para interpretar o aplicar un rol de triage, consultá el [mapeo de etiquetas de GitHub](docs/agents/triage-labels.md).
+Consultá qué [etiqueta de GitHub](docs/agents/triage-labels.md) corresponde a cada rol de triage.
 
 ### Domain docs
 
-Todo el monorepo comparte un `GLOSSARY.md` y los ADR de `docs/adr/`. Consultá la [documentación de dominio](docs/agents/domain.md) antes de explorar código o proponer cambios.
+Antes de explorar el código o proponer cambios, leé la [documentación de dominio](docs/agents/domain.md). Todo el monorepo comparte el glosario de `GLOSSARY.md` y las decisiones de arquitectura de `docs/adr/`.
 
 ## Contribuir
 

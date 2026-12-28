@@ -11,28 +11,28 @@ const FEATURES = [
     animacion: "spy",
     titulo: "Calificaciones anónimas",
     descripcion:
-      "Puntuá a tus docentes en nueve criterios y dejá tu comentario. Nadie sabe quién escribió qué."
+      "Calificá a cada docente en nueve criterios. Si querés, agregá un comentario. Tu reseña se publica sin tu nombre."
   },
   {
     icono: Sparkles,
     animacion: "sparkles",
     titulo: "Resúmenes con IA",
     descripcion:
-      "Cientos de docentes tienen un resumen de lo que opinan los estudiantes, para hacerte una idea sin leer todos los comentarios."
+      "Para cientos de docentes, podés leer un resumen de los comentarios que dejaron los estudiantes."
   },
   {
     icono: Layers,
     animacion: "layers",
-    titulo: "Nuevos planes, misma historia",
+    titulo: "Reseñas de Dolly",
     descripcion:
-      "Más de diez años de comentarios de Dolly siguen acá, también en las materias de los planes nuevos."
+      "Podés leer comentarios de Dolly desde 2014, incluso en las materias equivalentes de los planes nuevos."
   },
   {
     icono: Users,
     animacion: "users",
-    titulo: "Cátedras de la comunidad",
+    titulo: "Ofertas del SIU",
     descripcion:
-      "Las cátedras se arman con la oferta de comisiones que comparten los estudiantes. Si ves algo desactualizado, cargá la de tu carrera."
+      "Usamos las ofertas que envían los estudiantes para actualizar las cátedras. Si ves un dato desactualizado, mandá la de tu carrera."
   }
 ];
 

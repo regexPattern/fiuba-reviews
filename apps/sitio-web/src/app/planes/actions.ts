@@ -60,7 +60,7 @@ export async function enviarOferta(
   if (!carrera) {
     return {
       estado: "error",
-      mensaje: `No tenemos registrada la carrera «${metadata.carrera}».`
+      mensaje: `No tenemos registrada la carrera "${metadata.carrera}".`
     };
   }
 
@@ -99,7 +99,7 @@ export async function enviarOferta(
   if (yaExiste) {
     return {
       estado: "error",
-      mensaje: `Ya tenemos la oferta del ${formatearCuatrimestre(metadata.cuatrimestre)} (o una más nueva) para ${carrera.nombre}.`
+      mensaje: `Ya tenemos la oferta de ${carrera.nombre} del ${formatearCuatrimestre(metadata.cuatrimestre)} o una más reciente.`
     };
   }
 
@@ -159,7 +159,7 @@ async function buscarAdvertencia(
 
   const identica = buscarOfertaIdentica(materias, recibidas);
   if (identica) {
-    return `Es idéntica a la oferta de ${identica.carrera} del ${formatearCuatrimestre(identica.cuatrimestre)} que ya tenemos. Fijate que hayas copiado la de ${carrera.nombre}.`;
+    return `Esta oferta es idéntica a la de ${identica.carrera} del ${formatearCuatrimestre(identica.cuatrimestre)}. Fijate que hayas copiado la de ${carrera.nombre}.`;
   }
 
   if (materiasPlan.length > 0 && !tieneMateriasDelPlan(materias, materiasPlan)) {

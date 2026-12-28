@@ -28,14 +28,14 @@ const EXPLICACIONES = {
       No encontramos comisiones con docentes.{" "}
       {ultimaActualizacion
         ? "Conservamos la última oferta aplicada."
-        : "Todavía no se aplicó ninguna oferta de esta materia, así que el sitio queda como está."}
+        : "Todavía no aplicamos ninguna oferta de esta materia. El sitio sigue sin cambios."}
     </p>
   ),
   "error-lectura": ({ erroresLectura, aportes, carreras }) => (
     <>
       <p>
-        No pudimos leer los docentes de estas comisiones. Conservamos las cátedras activas hasta que
-        se revise el texto de la oferta.
+        No pudimos leer la lista de docentes de estas comisiones. Conservamos las cátedras activas
+        hasta que revises el texto de la oferta.
       </p>
       <ul className="list-disc space-y-0.5 pl-4">
         {erroresLectura.map(({ carrera, comision, subcomision }) => (
@@ -52,7 +52,7 @@ const EXPLICACIONES = {
   ),
   "oferta-anterior": ({ cuatrimestre, ultimaActualizacion }) => (
     <p>
-      Esta oferta es del {formatearCuatrimestre(cuatrimestre)} y ya está aplicada una posterior
+      Esta oferta es del {formatearCuatrimestre(cuatrimestre)}. Ya aplicamos una oferta posterior
       {ultimaActualizacion && `, del ${formatearCuatrimestre(ultimaActualizacion)}`}. Conservamos
       las cátedras activas.
     </p>

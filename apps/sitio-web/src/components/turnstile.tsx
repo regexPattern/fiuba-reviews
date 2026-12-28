@@ -13,8 +13,8 @@ export type TurnstileHandle = {
 type Espera = { resolve(token: string): void; reject(error: Error): void };
 
 /**
- * La espera del token se resuelve acá porque `getResponsePromise` de la librería rechaza si el
- * token todavía no está, por ejemplo mientras el usuario resuelve el challenge.
+ * Si el usuario todavía está resolviendo la verificación, no hay token y
+ * `getResponsePromise` rechaza la promesa.
  */
 export function Turnstile({
   ref,
@@ -48,8 +48,7 @@ export function Turnstile({
     reset() {
       tokenRef.current = null;
       /*
-       * Se oculta recién acá y no al resolver el challenge, porque Turnstile sigue mostrando el
-       * mensaje de éxito hasta el reset.
+       * Turnstile muestra el mensaje de éxito hasta que se llama a `reset`.
        */
       setVisible(false);
       widgetRef.current?.reset();
@@ -73,8 +72,8 @@ export function Turnstile({
   }
 
   /*
-   * Mientras es invisible no se oculta con `display: none`, porque el iframe del widget tiene que
-   * seguir corriendo, y se saca del flujo para que no sume espacios del layout.
+   * El iframe de Turnstile necesita seguir activo aunque el widget sea invisible.
+   * Con `display: none` deja de funcionar.
    */
   return (
     <div ref={contenedorRef} className={visible ? className : "absolute"}>

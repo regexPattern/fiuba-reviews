@@ -8,15 +8,15 @@ import { type Captura, MazoPolaroids } from "./mazo-polaroids";
 const CAPTURAS: Captura[] = [
   {
     imagen: dollyEncuesta,
-    alt: "Dolly FIUBA: el formulario para calificar a los docentes de un curso."
+    alt: "Formulario de Dolly para calificar a los docentes de una cátedra."
   },
   {
     imagen: dollyResultadosCurso,
-    alt: "Dolly FIUBA: los resultados de una materia, con el puntaje de cada curso y sus docentes."
+    alt: "Puntajes de las cátedras de una materia y de sus docentes en Dolly."
   },
   {
     imagen: dollyResultadosDocente,
-    alt: "Dolly FIUBA: el ranking de todos los docentes que dieron una materia."
+    alt: "Docentes de una materia ordenados por puntaje en Dolly."
   }
 ];
 
@@ -36,29 +36,23 @@ export function AcercaDelProyecto() {
         </h2>
         <div className="mt-5 space-y-4 text-base/relaxed text-pretty text-stone-600">
           <p>
-            Cuando entré a la facu,{" "}
-            <LinkExterno href="https://github.com/lugfi/dolly">Dolly FIUBA</LinkExterno> era la
-            herramienta que todos usábamos para ver calificaciones y comentarios de los docentes
-            antes de inscribirnos en las materias cada cuatrimestre. Era una herramienta
-            increíblemente útil si no sabías nada de las cátedras de las materias en las que te
-            inscribías, como siempre me pasaba a mí.
+            Cuando entré a la facu, casi nunca conocía las cátedras de las materias que quería
+            cursar. Antes de inscribirme, entraba a{" "}
+            <LinkExterno href="https://github.com/lugfi/dolly">Dolly</LinkExterno> para ver cómo
+            habían calificado a cada docente y leer los comentarios de otros estudiantes.
           </p>
           <p>
-            En 2023 me propuse ayudar a los chicos de Dolly con algunas propuestas de mejora que
-            tenía en mente. Fue así como, con el{" "}
+            En 2023 quise colaborar con Dolly. Con el{" "}
             <LinkExterno href="https://github.com/lugfi/dolly/issues/80">
-              aval de los autores originales de Dolly
+              aval de sus autores
             </LinkExterno>
-            , nació FIUBA Reviews. La idea era proponer cambios para mejorar la aplicación original,
-            pero se terminó convirtiendo en un proyecto nuevo casi desde cero. Gracias a Dolly,
-            FIUBA Reviews tiene comentarios que datan desde 2014.
+            , empecé a trabajar en algunos cambios. Terminé haciendo FIUBA Reviews casi desde cero.
+            De Dolly conservé las calificaciones y los comentarios, algunos de 2014.
           </p>
           <p>
-            Ahora que Dolly ya no está en funcionamiento, me parece necesario mantener activa una
-            plataforma donde los alumnos puedan comentar sobre sus experiencias con las diferentes
-            cátedras. Dolly fue una herramienta invaluable para mí, especialmente durante mis
-            primeros años en la facultad, y espero que FIUBA Reviews mantenga vivo su legado para
-            los futuros ingenieros e ingenieras.
+            Dolly cerró. Sigo manteniendo FIUBA Reviews porque esas reseñas me ayudaron a elegir con
+            quién cursar, sobre todo en los primeros años. Si ya cursaste una materia, podés contar
+            cómo te fue para que otros tengan esa misma ayuda.
           </p>
         </div>
       </div>

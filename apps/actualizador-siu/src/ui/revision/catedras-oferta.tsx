@@ -13,7 +13,7 @@ import { Desplegable, Seccion } from "./seccion";
 import { describirComision, enumerarCarreras } from "./textos";
 
 const MOTIVOS = {
-  recortado: "Vinculado con un nombre del SIU recortado",
+  recortado: "Vinculado con un nombre SIU incompleto",
   "nombre-distinto": "Vinculado con un nombre que no se parece al del SIU",
   "otra-grafia": "Vinculado con la otra grafía",
   "sin-vinculo": "Sin vínculo en la materia"
@@ -57,8 +57,8 @@ function Desactivaciones({ nombres }: { nombres: string[] | null }) {
       <p className="flex items-start gap-2 font-medium">
         <MinusCircle size={18} aria-hidden="true" className="mt-px shrink-0" />
         {nombres.length === 1
-          ? "Se desactivaría 1 cátedra que hoy está activa"
-          : `Se desactivarían ${nombres.length} cátedras que hoy están activas`}
+          ? "Se desactivaría una cátedra"
+          : `Se desactivarían ${nombres.length} cátedras`}
       </p>
       <ul className="space-y-0.5 pl-6.5 wrap-anywhere uppercase">
         {nombres.map((nombre, i) => (

@@ -11,7 +11,7 @@ import { Resaltado } from "./_componentes/resaltado";
 
 export const metadata = crearMetadataOpenGraph(
   "FIUBA Reviews",
-  "Elegí con quién cursar en la Facultad de Ingeniería de la UBA. Consultá opiniones y puntajes de docentes y cátedras de la FIUBA escritos por estudiantes.",
+  "Consultá las cátedras de cada materia de la Facultad de Ingeniería de la UBA. Leé las reseñas de estudiantes de la FIUBA antes de elegir con quién cursar.",
   "/"
 );
 
@@ -20,11 +20,11 @@ export default function Page() {
     <main>
       <Hero className="mx-auto flex max-w-6xl flex-col items-center gap-5 px-4 pt-10 pb-32 text-center sm:gap-6 sm:pt-16 sm:pb-30 md:px-6 md:pt-24 md:pb-38">
         <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-balance text-stone-900 md:text-5xl">
-          <Resaltado>Elegí con quién cursar, sabiendo lo que opinan los que ya cursaron.</Resaltado>
+          <Resaltado>Elegí con quién cursar en la FIUBA.</Resaltado>
         </h1>
         <p className="max-w-2xl text-lg/relaxed text-pretty text-stone-600">
-          Encontrá calificaciones y comentarios de los docentes de la FIUBA, escritos por
-          estudiantes. Basado en el legendario Dolly FIUBA.
+          Buscá una materia para ver sus cátedras y leer las reseñas que dejaron otros estudiantes
+          sobre cada docente. También podés consultar las reseñas de Dolly.
         </p>
         <BuscadorInicio />
       </Hero>

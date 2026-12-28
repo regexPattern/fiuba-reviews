@@ -12,15 +12,13 @@ export function Inicio({
   return (
     <main className="mx-auto w-full max-w-4xl space-y-4 px-6 pt-8">
       <div className="space-y-1">
-        <h1 className="text-2xl/8 font-medium tracking-tight">
-          Actualizador de oferta de comisiones
-        </h1>
+        <h1 className="text-2xl/8 font-medium tracking-tight">Actualizador de ofertas del SIU</h1>
         <p className="text-stone-600">
-          Esta herramienta toma las ofertas de comisiones que mandan los usuarios desde el SIU a
-          través de FIUBA Reviews y actualiza la base de datos de FIUBA Reviews con la información
-          más actual para cada materia. Para cada materia arma sus cátedras y vincula a los docentes
-          con los que ya están registrados. Además, les asigna su código del SIU a las materias que
-          todavía están sin identificar desde Dolly y las versiones anteriores de FIUBA Reviews.
+          El actualizador usa las ofertas del SIU que los estudiantes mandan por FIUBA Reviews. Para
+          cada materia, reúne las comisiones del cuatrimestre más reciente y arma las cátedras.
+          Antes de guardar los cambios, revisá los vínculos entre los nombres SIU y los docentes
+          registrados. También podés asignarles el código del SIU a las materias que quedaron sin
+          identificar en Dolly o en versiones anteriores de FIUBA Reviews.
         </p>
       </div>
 

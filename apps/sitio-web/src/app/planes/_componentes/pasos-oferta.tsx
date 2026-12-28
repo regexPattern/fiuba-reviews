@@ -27,8 +27,7 @@ const INSTRUCCIONES_COPIA: Record<Plataforma, { seleccionar: ReactNode; copiar: 
   android: {
     seleccionar: (
       <Instruccion>
-        Mantené presionada cualquier palabra y tocá <Opcion>Seleccionar todo</Opcion> en el menú que
-        aparece.
+        Mantené presionada una palabra y tocá <Opcion>Seleccionar todo</Opcion>.
       </Instruccion>
     ),
     copiar: (
@@ -40,8 +39,8 @@ const INSTRUCCIONES_COPIA: Record<Plataforma, { seleccionar: ReactNode; copiar: 
   ios: {
     seleccionar: (
       <Instruccion>
-        Mantené presionada la primera palabra de la página y arrastrá el final de la selección hasta
-        abajo de todo, para que entre desde tu carrera hasta la última comisión.
+        Mantené presionada la primera palabra de la página. Arrastrá la selección hasta el final de
+        la página. Incluí el nombre de tu carrera y la última comisión.
       </Instruccion>
     ),
     copiar: (
@@ -61,7 +60,7 @@ function copiarConTeclado(modificador: string) {
     ),
     copiar: (
       <Instruccion>
-        Apretá <Shortcut teclas={[modificador, "C"]} /> para copiar todo lo seleccionado.
+        Apretá <Shortcut teclas={[modificador, "C"]} /> para copiar la selección.
       </Instruccion>
     )
   };

@@ -10,7 +10,7 @@ export function esDeCursada({ nombre }: { nombre: string }) {
   return !/condicional/i.test(nombre);
 }
 
-/** El SIU publica las comisiones para estudiantes extranjeros como «Internacionales» o «01i». */
+/** El SIU publica las comisiones para estudiantes extranjeros como "Internacionales" o "01i". */
 export function esInternacional(nombre: string) {
   return /\binternacional(es)?\b/i.test(nombre) || /\b\d+i\b/.test(nombre);
 }

@@ -3,19 +3,19 @@ import { MATERIA_INEXISTENTE } from "./catedras";
 import { type CatedrasMateria, schemasApi } from "./schemas";
 
 const DESCRIPCION = `
-Las cátedras de cada materia de la Facultad de Ingeniería de la Universidad de Buenos Aires (FIUBA), con los horarios que publica el SIU, el sistema de inscripciones de la facultad. Son las mismas cátedras que muestra [FIUBA Reviews](https://fiuba-reviews.regexpattern.dev).
+La API de [FIUBA Reviews](https://fiuba-reviews.regexpattern.dev) devuelve las cátedras de cada materia de la Facultad de Ingeniería de la Universidad de Buenos Aires. Incluye los horarios que publica el SIU, el sistema de inscripciones de la facultad.
 
-La API es pública y de solo lectura. No hace falta autenticarse y se puede consultar desde el navegador en cualquier sitio.
+La API es pública y de solo lectura. Podés consultarla desde el navegador en cualquier sitio sin autenticarte.
 
 ## Cátedras y comisiones
 
-Una **comisión** es la unidad en la que el SIU publica el dictado de una materia, con sus docentes y horarios. Es a lo que se inscriben los estudiantes.
+Los estudiantes se inscriben en una comisión de una materia. El SIU publica los docentes y los horarios de cada comisión.
 
-Una **cátedra** es un grupo de docentes que dictan juntos una materia. El SIU no las publica: FIUBA Reviews las deduce de los docentes de cada comisión, así que una cátedra puede tener varias comisiones.
+Una cátedra reúne a los docentes que dictan juntos una materia. FIUBA Reviews agrupa en una sola cátedra las comisiones que tienen exactamente los mismos docentes.
 
 ## Datos incompletos
 
-Los horarios salen de las ofertas del SIU que envían los estudiantes, y no siempre están completos. Cuando no hay un dato opcional, el campo se omite: nunca viene en \`null\` ni como una lista vacía. La descripción de cada campo aclara qué significa que falte.
+Los estudiantes envían las ofertas del SIU y a veces faltan horarios o sedes. Cuando falta un dato opcional, la API omite el campo. Nunca devuelve un campo opcional con el valor \`null\` ni con una lista vacía. La descripción de cada campo explica qué significa su ausencia.
 `.trim();
 
 export const EJEMPLO_CON_HORARIOS: CatedrasMateria = {
@@ -69,7 +69,7 @@ export function crearDocumentoOpenApi(baseUrl: string) {
           tags: ["Materias"],
           summary: "Listar las cátedras de una materia y sus horarios",
           description:
-            "Devuelve las cátedras de la materia, ordenadas alfabéticamente, con las comisiones y los horarios que se conocen de cada una. `ultimaActualizacion` indica de qué cuatrimestre son.",
+            "La respuesta enumera las cátedras en orden alfabético. Incluye las comisiones con horarios conocidos. El campo `ultimaActualizacion` indica a qué cuatrimestre corresponden.",
           parameters: [
             {
               name: "codigo",
@@ -89,11 +89,11 @@ export function crearDocumentoOpenApi(baseUrl: string) {
                   schema: { $ref: rutaSchema("CatedrasMateria") },
                   examples: {
                     conHorarios: {
-                      summary: "Materia con horarios, aunque incompletos",
+                      summary: "Materia con horarios incompletos",
                       value: EJEMPLO_CON_HORARIOS
                     },
                     sinOferta: {
-                      summary: "Materia que todavía no apareció en ninguna oferta",
+                      summary: "Materia sin oferta",
                       value: EJEMPLO_SIN_OFERTA
                     }
                   }
@@ -124,11 +124,11 @@ function rutaSchema(id: string) {
 function crearSchemas() {
   const { schemas } = z.toJSONSchema(schemasApi, {
     uri: rutaSchema,
-    // Con `output`, Zod prohíbe las propiedades extra y sumar un campo rompería a los clientes.
+    // Con `output`, Zod rechaza campos nuevos que los clientes aún no conocen.
     io: "input"
   });
 
-  // Zod le pone a cada uno un `$id` con fragmento, que JSON Schema 2020-12 no admite.
+  // Zod agrega un fragmento a cada `$id`. JSON Schema 2020-12 no lo admite.
   return Object.fromEntries(
     Object.entries(schemas).map(([id, { $id: _id, $schema: _schema, ...schema }]) => [id, schema])
   );

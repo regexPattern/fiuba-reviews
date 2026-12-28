@@ -29,8 +29,8 @@ export type Clase = {
 };
 
 /**
- * `sin-docentes` es lo que publica el SIU cuando no hay nadie asignado. `ausente` indica que el
- * campo no apareció o no se pudo leer, salvo en una comisión con subcomisiones, donde es normal.
+ * El SIU publica "Sin docentes" cuando no hay nadie asignado. El valor `ausente` indica que
+ * falta el campo o que el parser no pudo leerlo. Es normal que falte si hay subcomisiones.
  */
 export type CampoDocentes = "publicado" | "sin-docentes" | "ausente";
 
@@ -42,9 +42,9 @@ export type Subcomision = {
 };
 
 /**
- * Algunas comisiones se dividen en subcomisiones, cada una con sus docentes y sus clases: en
- * general una con el mismo nombre que la comisión (la teórica común) y otras por cada práctica.
- * En esos casos los docentes y las clases están en las subcomisiones y no en la comisión.
+ * Cuando el SIU divide una comisión, publica los docentes y las clases en cada subcomisión.
+ * La teórica común suele llevar el nombre de la comisión. Cada práctica tiene su propia
+ * subcomisión.
  */
 export type Comision = Subcomision & {
   subcomisiones: Subcomision[];

@@ -6,7 +6,7 @@ import { TablaOfertas } from "./_componentes/tabla-ofertas";
 export const metadata: Metadata = {
   title: "Ofertas de comisiones",
   description:
-    "Ayudá a mantener al día las cátedras de FIUBA Reviews enviando la oferta de comisiones de tu carrera.",
+    "Enviá la oferta de comisiones de tu carrera para actualizar las cátedras de FIUBA Reviews.",
   robots: { index: false, follow: false }
 };
 
@@ -21,11 +21,9 @@ export default async function Page() {
           Ofertas de comisiones
         </h1>
         <p className="text-base/relaxed text-stone-700">
-          Ni la facultad ni el SIU publican las ofertas de comisiones de cada cuatrimestre, así que
-          la única forma de conseguirlas es sacarlas del SIU. Pero cada alumno solo puede ver la de
-          su propia carrera: yo, por ejemplo, solo tengo acceso a la de Ingeniería en Informática.
-          Por eso, desde el 1C2025 las ofertas se actualizan gracias a alumnos de cada carrera que
-          comparten la suya.
+          El SIU solo te muestra la oferta de comisiones de tu carrera. Yo solo puedo ver la de
+          Ingeniería en Informática. Desde el primer cuatrimestre de 2025, actualizo las cátedras
+          con las ofertas que me mandan estudiantes de cada carrera.
         </p>
       </header>
 

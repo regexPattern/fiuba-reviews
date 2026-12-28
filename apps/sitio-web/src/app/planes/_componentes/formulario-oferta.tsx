@@ -56,7 +56,7 @@ function validarOferta(
   if (!carrera) {
     return {
       variante: "aviso",
-      mensaje: <>No tenemos registrada la carrera «{metadata.carrera}».</>,
+      mensaje: <>No tenemos registrada la carrera &quot;{metadata.carrera}&quot;.</>,
       enviable: false
     };
   }
@@ -69,7 +69,7 @@ function validarOferta(
       variante: "gracias",
       mensaje: (
         <>
-          Es la oferta de {nombre} del {cuatrimestre}, pero ya tenemos la del{" "}
+          Pegaste la oferta de {nombre} del {cuatrimestre}. Ya tenemos la del{" "}
           <Cuatri cuatrimestre={ultima} />. ¡Gracias igual!
         </>
       ),
@@ -81,10 +81,10 @@ function validarOferta(
     variante: "ok",
     mensaje: (
       <>
-        Oferta de {nombre} del {cuatrimestre}
+        Pegaste la oferta de {nombre} del {cuatrimestre}
         {ultima ? (
           <>
-            , más nueva que la que tenemos (<Cuatri cuatrimestre={ultima} />)
+            . Es más reciente que la del <Cuatri cuatrimestre={ultima} />
           </>
         ) : null}
         .
@@ -153,8 +153,8 @@ export function FormularioOferta({ ofertas }: { ofertas: OfertaCarrera[] }) {
           />
           <p>
             <span className="font-medium">¡Gracias!</span> Recibimos la oferta de{" "}
-            {respuesta.carrera} del <Cuatri cuatrimestre={respuesta.cuatrimestre} />. Las ofertas no
-            se procesan al instante, así que puede tardar unos días en verse en las materias.
+            {respuesta.carrera} del <Cuatri cuatrimestre={respuesta.cuatrimestre} />. Los cambios
+            pueden tardar unos días en aparecer en las materias.
           </p>
         </output>
       )}

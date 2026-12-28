@@ -1,23 +1,23 @@
 # FIUBA Reviews
 
-[FIUBA Reviews](https://fiuba-reviews.regexpattern.dev) es un sitio donde los estudiantes de la Facultad de Ingeniería de la UBA califican y comentan a los docentes de cada materia. La idea es que, antes de inscribirte a una materia, podás ver qué cátedras la dictan y qué opinan de cada docente quienes ya la cursaron.
+En [FIUBA Reviews](https://fiuba-reviews.regexpattern.dev) podés ver qué cátedras dictan cada materia de la Facultad de Ingeniería de la UBA. Antes de inscribirte, leé las reseñas de quienes ya cursaron con cada docente. Después de cursar, podés dejar la tuya.
 
 ![FIUBA Reviews](https://assets.regexpattern.dev/fiuba-reviews/README.webp)
 
-El sitio arrancó con los comentarios y calificaciones heredados de [Dolly FIUBA](https://github.com/lugfi/dolly), el sitio de reseñas que había cuando yo entré a la facultad. Ahora que Dolly cerró, FIUBA Reviews intenta continuar su legado como una herramienta de y para los futuros ingenieros e ingenieras de la FIUBA.
+Cuando entré a la facu, usaba [Dolly](https://github.com/lugfi/dolly) para elegir con quién cursar. Dolly cerró, pero en FIUBA Reviews todavía podés consultar sus calificaciones y leer comentarios desde 2014.
 
-## Acerca del repositorio
+## Cómo se organiza el repositorio
 
-Este proyecto es un monorepo de pnpm con dos aplicaciones en el directorio [`apps`](apps/) y algunos paquetes compartidos en el directorio [`packages`](packages/).
+Usamos pnpm para administrar el monorepo. En [`apps`](apps/) están [el sitio web](apps/sitio-web/) y [el actualizador del SIU](apps/actualizador-siu/). Las dos aplicaciones comparten los paquetes de [`packages`](packages/).
 
 ## API pública
 
-El sitio tiene una API de solo lectura para consultar las cátedras de cada materia, con los horarios que se conocen de cada una. Está documentada con OpenAPI en [`/api/v1/openapi.json`](https://fiuba-reviews.regexpattern.dev/api/v1/openapi.json).
+La API es de solo lectura. Para consultar las cátedras de una materia y sus horarios, usá `/api/v1/materias/{codigo}/catedras`. Por ejemplo, [Análisis Matemático II](https://fiuba-reviews.regexpattern.dev/api/v1/materias/CB001/catedras) tiene el código `CB001`. La [especificación OpenAPI](https://fiuba-reviews.regexpattern.dev/api/v1/openapi.json) describe los campos de la respuesta.
 
-## Contribuir
+## Cómo contribuir
 
 Consultá la [guía de contribución](CONTRIBUTING.md) para proponer un cambio por pull request.
 
 ## Licencia
 
-Todo el código de este repositorio es de código abierto y se distribuye bajo la [licencia MIT](LICENSE). Podés tomar lo que quieras de él, sea para continuar este proyecto o para empezar uno nuevo.
+Podés usar el código de este repositorio para continuar el proyecto o empezar otro según los términos de la [licencia MIT](LICENSE).

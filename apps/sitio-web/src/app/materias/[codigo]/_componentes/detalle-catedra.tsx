@@ -162,8 +162,8 @@ function Comentario({ comentario }: { comentario: ComentarioDocente }) {
               {"\u00A0\u00A0"}
               <Image
                 src={dollyLogo}
-                alt="Dolly FIUBA"
-                title="Comentario importado de Dolly FIUBA"
+                alt="Dolly"
+                title="Comentario importado de Dolly"
                 draggable={false}
                 className="inline-block h-4 w-auto align-[-3px] select-none"
               />

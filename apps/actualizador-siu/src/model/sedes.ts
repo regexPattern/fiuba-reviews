@@ -5,7 +5,7 @@ export function leerSedes(aula: string | null): Sede[] {
 }
 
 function leerSede(aula: string): Sede | null {
-  // El SIU publica las clases virtuales como «Clase Virtual-PC».
+  // El SIU publica las clases virtuales como "Clase Virtual-PC".
   if (/virtual/i.test(aula)) {
     return "virtual";
   }

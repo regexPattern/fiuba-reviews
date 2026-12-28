@@ -77,7 +77,7 @@ function ParDeGrafias({
       )}
       {dudosas.aparecenJuntas && (
         <p className="text-stone-900">
-          Aparecen juntas en una misma lista, lo que indica que serían personas distintas.
+          Las dos grafías figuran en la misma lista. Pueden ser personas distintas.
         </p>
       )}
       <div aria-live="polite">
@@ -190,9 +190,9 @@ function DecisionTomada({
   onDeshacer: () => void;
 }) {
   const problema = vinculosEnConflicto.length
-    ? `Ya hay vínculos con docentes distintos (${enumerar(vinculosEnConflicto.map((v) => v.docente.nombre))}). La materia queda pendiente hasta que se corrijan esos vínculos en la base. Las reseñas no se mueven solas.`
+    ? `Las grafías ya tienen vínculos con docentes distintos: ${enumerar(vinculosEnConflicto.map((v) => v.docente.nombre))}. La materia queda pendiente hasta que corrijas los vínculos en la base. El actualizador no reasigna las reseñas por su cuenta.`
     : contradiceOtraDecision
-      ? "Otras decisiones de esta materia juntan a las dos grafías. Deshacé la que no corresponda."
+      ? "Otras decisiones de esta materia asignan ambas grafías a la misma persona. Deshacé la que no corresponda."
       : null;
   const elegida = grafias.find(
     (g) => conservada !== null && normalizarNombre(g.nombreSiu) === normalizarNombre(conservada)
@@ -205,7 +205,7 @@ function DecisionTomada({
             <Check size={16} aria-hidden="true" className="shrink-0 text-green-700" />
             <span>
               {conservada === null ? (
-                "Son personas distintas. Cada una necesita su propio docente."
+                "Son personas distintas. Elegí un docente distinto para cada grafía."
               ) : (
                 <>
                   Es la misma persona. Conservamos{" "}

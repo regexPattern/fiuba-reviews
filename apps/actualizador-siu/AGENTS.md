@@ -1,21 +1,25 @@
 # Actualizador SIU
 
-Leé primero `../../AGENTS.md` y `../../CONTRIBUTING.md` (root del monorepo); lo de este archivo se suma a eso.
+Leé primero [las instrucciones del monorepo](../../AGENTS.md) y la [guía de contribución](../../CONTRIBUTING.md). Estas instrucciones complementan las de la raíz.
 
-Herramienta administrativa local, sin autenticación, que aplica a la base las ofertas de comisiones que mandan los usuarios desde el SIU. Tres etapas: **preparación** (leer ofertas y emparejar docentes), **revisión** (decidir códigos de materia y revisar cátedras y docentes) y **aplicación** (escribir el resultado en la base).
+El actualizador se ejecuta en forma local y no requiere autenticación. Usalo para actualizar la base con las ofertas del SIU que envían los estudiantes por FIUBA Reviews.
+
+1. En la preparación, el actualizador lee las ofertas y busca candidatos para cada nombre SIU.
+2. En la revisión, resolvés los códigos de las materias y revisás las cátedras y los docentes.
+3. En la aplicación, el actualizador guarda los cambios en la base.
 
 ## Estructura
 
-El código se separa por capa y, dentro de cada capa, por etapa (`preparacion/`, `revision/`, `aplicacion/`). Lo compartido entre etapas va en la raíz de la capa o en `ui/shared/`.
+Organizá el código por capa y, dentro de cada capa, por etapa. Usá los directorios `preparacion/`, `revision/` y `aplicacion/`. Dejá lo que comparten varias etapas en la raíz de la capa o en `ui/shared/`.
 
-- `src/app/`: solo ruteo.
-- `src/model/`: lógica de dominio y sus tests; no importa de `ui/`, `server/` ni `app/`.
-- `src/server/`: server actions, base y servicios externos: obtiene datos, llama al modelo y persiste. Lo que no es server action lleva `import "server-only"`.
-- `src/ui/`: componentes; `ui/actualizador.tsx` elige la etapa visible.
+- Reservá `src/app/` para las rutas.
+- Escribí la lógica de dominio y sus tests en `src/model/`. No importes módulos de `ui/`, `server/` ni `app/` desde esa capa.
+- En `src/server/` van las server actions y el acceso a la base y a los servicios externos. Esta capa obtiene los datos, llama al modelo y guarda los cambios. Agregá `import "server-only"` a los módulos que no sean server actions.
+- Poné los componentes en `src/ui/`. El componente de `ui/actualizador.tsx` elige qué etapa mostrar.
 
 ## Logs
 
-El modelo loguea el paso a paso en `debug` con `model/log.ts`. El server loguea en `info` y `warn` los hitos de cada etapa.
+El modelo registra cada paso en `debug` con `model/log.ts`. El servidor registra los eventos principales de cada etapa en `info` y `warn`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

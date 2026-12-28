@@ -62,7 +62,8 @@ function OpcionesCarrera({
       </legend>
       {!hayDiferenciasVisibles && (
         <p className="text-sm text-stone-500">
-          Los docentes y los horarios coinciden: solo cambia cómo se escriben las comisiones.
+          Los docentes y los horarios coinciden. Solo cambia cómo se escriben los nombres de las
+          comisiones.
         </p>
       )}
       <div className={`grid gap-3 ${opciones.length > 1 ? "lg:grid-cols-2" : ""}`}>
